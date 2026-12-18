@@ -1,0 +1,180 @@
+@import "tailwindcss";
+
+/* ──────────────────────────────────────────────
+   MYTKIN — дизайн-токены. Палитра Tailwind по умолчанию отключена.
+   ────────────────────────────────────────────── */
+@theme {
+  --color-*: initial;
+  --color-paper: #f4f2ee;
+  --color-stone: #e7e3db;
+  --color-stone-deep: #dcd6cb;
+  --color-line: #d6d0c5;
+  --color-mute: #5a554e; /* AA и на paper, и на stone */
+  --color-ink: #141414;
+  --color-clay: #8f5236; /* единственный акцент */
+  --color-white: #ffffff;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --font-*: initial;
+  --font-serif: var(--font-serif-face), Georgia, serif;
+  --font-sans: var(--font-sans-face), "Helvetica Neue", Arial, sans-serif;
+
+  --text-*: initial;
+  --text-micro: 0.6875rem; /* 11px — капс-подписи */
+  --text-micro--line-height: 1.4;
+  --text-small: 0.8125rem; /* 13px */
+  --text-small--line-height: 1.5;
+  --text-body: 0.9375rem; /* 15px */
+  --text-body--line-height: 1.6;
+  --text-lead: clamp(1.125rem, 0.9rem + 0.6vw, 1.375rem);
+  --text-lead--line-height: 1.45;
+  --text-h3: clamp(1.5rem, 1.1rem + 1.2vw, 2.25rem);
+  --text-h3--line-height: 1.08;
+  --text-h2: clamp(2.25rem, 1.4rem + 3vw, 4.5rem);
+  --text-h2--line-height: 1;
+  --text-h1: clamp(3rem, 1.2rem + 7vw, 10rem);
+  --text-h1--line-height: 0.94;
+
+  --tracking-caps: 0.14em;
+  --tracking-tight: -0.02em;
+
+  --spacing: 0.25rem;
+  --spacing-gutter: clamp(1.25rem, 0.6rem + 2.6vw, 4rem); /* поля страницы */
+  --spacing-gap: clamp(1rem, 0.7rem + 0.9vw, 1.5rem); /* промежуток колонок */
+  --spacing-section: clamp(5rem, 3rem + 8vw, 12rem); /* между секциями */
+  --spacing-header: 3.75rem;
+
+  --radius-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+
+  --ease-*: initial;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --breakpoint-*: initial;
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 80rem;
+  --breakpoint-2xl: 96rem;
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    font-feature-settings: "ss01" 0;
+  }
+  ::selection {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+  :focus-visible {
+    outline: 1px solid var(--color-clay);
+    outline-offset: 3px;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  input,
+  textarea,
+  select {
+    border-radius: 0;
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-mute);
+  }
+}
+
+@utility caps {
+  font-size: var(--text-micro);
+  line-height: 1.4;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  font-weight: 450;
+}
+
+@utility display {
+  font-family: var(--font-serif);
+  font-weight: 300;
+  letter-spacing: var(--tracking-tight);
+}
+
+@utility grid-12 {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--spacing-gap);
+}
+
+@utility px-page {
+  padding-inline: var(--spacing-gutter);
+}
+
+@utility link-line {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -2px;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.5s var(--ease-out);
+  }
+  &:hover::after,
+  &:focus-visible::after,
+  &[aria-current="page"]::after {
+    transform: scaleX(1);
+  }
+}
+
+/* Lenis */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* Hero: построчное появление из-под маски */
+@keyframes line-up {
+  from {
+    transform: translateY(105%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+.hero-line {
+  animation: line-up 0.9s var(--ease-out) both;
+}
