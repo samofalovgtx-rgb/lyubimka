@@ -168,6 +168,21 @@ select { appearance: none; padding-right: 30px;
 .pick-grid tbody tr[aria-selected="true"] { background: var(--slate-2); box-shadow: inset 3px 0 0 var(--brass); }
 .pick-grid td.place { color: var(--fog); width: 4.5em; }
 .pick-note { margin-top: 12px; }
+.val-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: -4px 0 16px; color: var(--fog); font-size: var(--step--1); }
+.val-status p { margin: 0; max-width: 78ch; }
+.val-progress { flex: 1 0 100%; height: 3px; background: var(--rule); max-width: 520px; }
+.val-progress i { display: block; height: 100%; background: var(--brass); transition: width .4s ease; }
+.val-sort { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 12px; }
+.val-sort .seg { margin-left: 0; flex-wrap: wrap; }
+.val-grid tbody tr { cursor: pointer; }
+.val-facts { grid-template-columns: repeat(4, auto 1fr); max-width: none; margin-bottom: 14px; }
+.val-facts dd { text-align: left; }
+.val-feed { margin: 0 0 14px; max-width: 78ch; }
+.val-items tr.is-up td:first-child { color: var(--paper); }
+.val-items tr:not(.is-up):not(.val-line) td { color: var(--fog); }
+.val-items tr.val-line td { padding: 4px 10px; color: var(--brass); font-size: var(--step--1); border-top: 1px solid var(--brass); border-bottom: 0; text-align: center; }
+.val-items tbody tr.val-line:hover { background: none; }
+@media (max-width: 1080px) { .val-facts { grid-template-columns: auto 1fr; } }
 .pick-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--rule); }
 .pick-cols h3 { margin: 0 0 6px; font: 500 var(--step-0)/1.3 var(--display); }
 .pick-cols .hint { margin-bottom: 12px; max-width: 62ch; }

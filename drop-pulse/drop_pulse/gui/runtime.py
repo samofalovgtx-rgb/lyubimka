@@ -11,6 +11,7 @@ from pathlib import Path
 from ..config import load_site
 from ..feed import pump
 from ..live import drain, overlay_fn, viewer_cfg, wants_window
+from .. import contents as contentsmod
 from .. import plan as planmod
 from ..caseinfo import norm
 from ..parse import Parser
@@ -65,6 +66,7 @@ class Runtime:
         self._odds_cache: dict[str, tuple[float, dict]] = {}
         self._count_cache: tuple[float, dict[str, int]] = (0.0, {})
         self._price_cache: dict[str, tuple[float, dict]] = {}
+        self._crawlers: dict[str, contentsmod.Crawler] = {}
 
     # ---------- статусы ----------
 
@@ -192,6 +194,9 @@ class Runtime:
             if sr and sr.task and not sr.task.done():
                 sr.task.cancel()
                 tasks.append(sr.task)
+        if name == "*":
+            for c in self._crawlers.values():
+                tasks.append(asyncio.create_task(c.stop()))
         if tasks:
             await asyncio.wait(tasks, timeout=15)
         for n in names:
@@ -251,3 +256,36 @@ class Runtime:
                 "upgrade": planmod.upgrade_plan(inv, saved["checks"], target),
                 "inventory": saved["inventory"], "checks": saved["checks"],
                 "feed_upgrades": upgrades, "budget": budget}
+
+    # ---------- выгода по составу ----------
+
+    def crawler(self, name: str) -> contentsmod.Crawler | None:
+        sr = self.sites.get(name)
+        if not sr:
+            return None
+        if name not in self._crawlers:
+            self._crawlers[name] = contentsmod.Crawler(sr.cfg)
+        return self._crawlers[name]
+
+    def crawl(self, name: str, force: bool = False) -> bool:
+        c = self.crawler(name)
+        return bool(c and c.start(force))
+
+    async def value(self, name: str, budget: float | None = None, sort: str = "floor") -> dict | None:
+        sr = self.sites.get(name)
+        if not sr:
+            return None
+        odds = await self.odds(name)
+        feed = {c["key"]: {"profit": c.get("profit"), "n": c.get("np") or 0, "filtered": c.get("filtered")}
+                for c in (odds or {}).get("cases", []) if c.get("key")}
+        table = await asyncio.to_thread(contentsmod.value_table, sr.cfg, budget, sort, feed)
+        table.update({"site": name, "title": sr.title, "currency": sr.cfg.get("currency", ""), "budget": budget,
+                      "crawl": self.crawler(name).state(), "window": wants_window(sr.cfg) or sr.cfg["source"]["type"] == "dom",
+                      "running": sr.state in ("starting", "check", "running"), "url": sr.cfg.get("url")})
+        return table
+
+    async def value_case(self, name: str, case: str) -> dict | None:
+        sr = self.sites.get(name)
+        if not sr:
+            return None
+        return await asyncio.to_thread(contentsmod.case_detail, sr.cfg, case)

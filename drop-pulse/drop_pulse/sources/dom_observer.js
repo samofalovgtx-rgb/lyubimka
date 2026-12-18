@@ -3,6 +3,7 @@
 //   {"event":"dom","data":{item, price, case, rarity, kind, uid}}  — новый дроп
 //   {"event":"dom-status","data":{...}}                             — служебное
 //   {"event":"dom-cases","data":{cards:[{name, slug, alt, price}]}}  — цены кейсов с карточек на странице
+//   {"event":"dom-contents","data":{title, slug, path, price, items:[{name, price, rarity, chance}]}} — состав открытого кейса
 // Ники, аватарки и ссылки на профили не читаются: такие элементы пропускаются.
 (() => {
   const CFG = __CFG__;
@@ -291,6 +292,64 @@
     } catch (e) { }
   }
 
+  // Состав кейса: на странице /case/<slug> ищем родителя с повторяющимися карточками «картинка + цена».
+  // Карточки со ссылкой на другой кейс (карусель «другие кейсы») и сама лента дропов не считаются.
+  const CHANCE_RE = /^(\d{1,2}(?:[.,]\d+)?|100)\s*%$/;
+  function scanContents() {
+    const m = location.pathname.match(CASE_HREF);
+    if (!m) return null;
+    const groups = new Map();
+    for (const img of document.querySelectorAll("img")) {
+      const alt = (img.getAttribute("alt") || img.getAttribute("title") || "").trim();
+      if (alt.length < 3 || (locked && locked.contains(img)) || userishNear(img, 5)) continue;
+      // поднимаемся до карточки: первый предок, где есть цена
+      let unit = img.parentElement, hit = null;
+      for (let i = 0; unit && i < 5; i++, unit = unit.parentElement) {
+        if (unit.querySelectorAll("img").length > 2) break;
+        const texts = textsOf(unit);
+        const price = unit.getAttribute("data-price") || ((texts.find(pricey) || {}).t);
+        if (price) { hit = { unit, texts, price, alt }; break; }
+      }
+      if (!hit || !hit.unit.parentElement) continue;
+      if ([hit.unit, ...hit.unit.querySelectorAll("a[href]")].some((a) => CASE_HREF.test((a.getAttribute && a.getAttribute("href")) || ""))) continue;
+      const g = groups.get(hit.unit.parentElement) || [];
+      if (!g.some((x) => x.unit === hit.unit)) g.push(hit);
+      groups.set(hit.unit.parentElement, g);
+    }
+    let best = null;
+    for (const g of groups.values()) if (g.length >= 4 && (!best || g.length > best.length)) best = g;
+    if (!best) return null;
+    const items = best.slice(0, 300).map((x) => {
+      const d = extract(x.unit);
+      const pipe = x.texts.find((t) => / \| /.test(t.t));
+      const ch = x.texts.find((t) => CHANCE_RE.test(t.t));
+      return { name: (/ \| /.test(x.alt) || !pipe ? x.alt : pipe.t), price: x.price, rarity: d.rarity,
+        chance: ch ? ch.t : null };
+    });
+    const h1 = document.querySelector("h1");
+    const title = ((h1 && h1.textContent) || "").replace(/[«»"]/g, " ").replace(/\s+/g, " ").trim()
+      || decodeURIComponent(m[2]).replace(/\.html?$/, "");
+    const slug = decodeURIComponent(m[2]).toLowerCase().replace(/\.html?$/, "");
+    // цена кейса с кнопки «Открыть за …» (только одиночное открытие, без x2/x5)
+    let price = null;
+    for (const b of document.querySelectorAll("button, a, [class*=open], [class*=btn]")) {
+      const t = (b.textContent || "").replace(/\s+/g, " ").trim();
+      if (t.length > 40 || !/(открыть|open)/i.test(t) || /(x|х|×)\s*\d|\d\s*(x|х|×)\b|раз/i.test(t)) continue;
+      const pm = t.match(/(\d[\d\s\u00a0.,]*)\s*(₽|руб|\$|€|₸|₴)/i) || t.match(/(₽|\$|€)\s*(\d[\d\s\u00a0.,]*)/);
+      if (pm) { price = pm[0]; break; }
+    }
+    return { title: title.slice(0, 120), slug, path: location.pathname, price, items };
+  }
+  let lastContents = "";
+  function emitContents() {
+    try {
+      const c = scanContents();
+      if (!c) return;
+      const key = JSON.stringify(c);
+      if (key !== lastContents) { lastContents = key; emit("dom-contents", c); }
+    } catch (e) { }
+  }
+
   function tryLock() {
     const c = document.querySelector(CFG.container);
     if (c) lock(c, "selector"); else setTimeout(tryLock, 1000);
@@ -301,6 +360,7 @@
     if (CFG.container) tryLock();
     else finder.observe(document.body, { childList: true, subtree: true });
     setTimeout(emitCases, 3000);
+    setInterval(emitContents, 4000);
     setInterval(() => {
       emitCases();
       if (locked && !document.contains(locked)) {  // компонент ленты перерисован целиком — ищем заново

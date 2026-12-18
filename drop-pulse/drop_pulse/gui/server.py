@@ -170,6 +170,36 @@ def make_app(runtime: Runtime, token: str) -> web.Application:
         top = sorted(got[0].values(), key=lambda x: -x["n"])[:2500]
         return _json({"items": [{"name": x["name"], "price": x["price"]} for x in top]})
 
+    async def value(req):
+        rt: Runtime = req.app[ST].runtime
+        q = req.query
+        try:
+            budget = _opt_num(q.get("budget"))
+        except ValueError:
+            return _json({"error": "бюджет — число больше нуля"}, 400)
+        res = await rt.value(q.get("site", ""), budget, str(q.get("sort", "floor"))[:10])
+        return _json(res) if res is not None else _json({"error": "нет такого сайта"}, 404)
+
+    async def value_case(req):
+        rt: Runtime = req.app[ST].runtime
+        site = req.query.get("site", "")
+        if site not in rt.sites:
+            return _json({"error": "нет такого сайта"}, 404)
+        res = await rt.value_case(site, str(req.query.get("name", ""))[:160])
+        return _json(res) if res is not None else _json({"error": "состав этого кейса ещё не прочитан"}, 404)
+
+    async def value_crawl(req):
+        rt: Runtime = req.app[ST].runtime
+        body = await _body(req)
+        site = str(body.get("site", ""))
+        c = rt.crawler(site)
+        if c is None:
+            return _json({"ok": False, "error": "нет такого сайта"}, 404)
+        if not c.available:
+            return _json({"ok": False, "error": "у этого сайта составы читаются только из окна сайта"}, 400)
+        started = rt.crawl(site, bool(body.get("force")))
+        return _json({"ok": True, "started": started, "crawl": c.state()})
+
     async def keygen(req):
         s: AppState = req.app[ST]
         priv = lic.find_owner()
@@ -208,6 +238,9 @@ def make_app(runtime: Runtime, token: str) -> web.Application:
     app.router.add_get("/api/plan", plan_get)
     app.router.add_post("/api/plan", plan_post)
     app.router.add_get("/api/items", items)
+    app.router.add_get("/api/value", value)
+    app.router.add_get("/api/value/case", value_case)
+    app.router.add_post("/api/value/crawl", value_crawl)
     app.router.add_post("/api/keygen", keygen)
     app.router.add_post("/api/selftest", selftest)
     app.router.add_static("/assets/", root, follow_symlinks=False)

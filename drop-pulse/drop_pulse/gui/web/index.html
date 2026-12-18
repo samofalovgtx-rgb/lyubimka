@@ -39,6 +39,7 @@
     <div class="rail-brand"><span class="wordmark">HeadLessDROP</span></div>
     <a href="#home" data-view="home" class="rail-link">Главная</a>
     <a href="#pick" data-view="pick" class="rail-link">Подбор</a>
+    <a href="#value" data-view="value" class="rail-link">Выгода</a>
     <a href="#feed" data-view="feed" class="rail-link">Лента и сайты</a>
     <a href="#odds" data-view="odds" class="rail-link">Шансы по кейсам</a>
     <a href="#keys" data-view="keys" class="rail-link" id="rail-keys" hidden>Ключи</a>
@@ -141,6 +142,34 @@
         </div>
       </div>
       <p class="rule-note">Это подсказка по накопленной ленте, а не прогноз: каждое открытие и апгрейд независимы, и в среднем все варианты в минусе. Лучший — тот, что теряет меньше. Программа ничего не открывает и не ставит.</p>
+    </section>
+
+    <!-- Выгода: какой кейс лучше по ценам предметов внутри, без ленты -->
+    <section class="view" id="view-value" data-title="Выгода" hidden>
+      <div class="panel">
+        <div class="panel-head">
+          <h2 id="val-title">Выгода по составу кейса</h2>
+          <label class="inline">Бюджет до, ₽<input id="val-budget" inputmode="decimal" placeholder="любой" autocomplete="off"></label>
+        </div>
+        <div class="val-status" id="val-status"></div>
+        <div class="answer" id="val-answer"></div>
+        <div class="val-sort" id="val-sort-wrap" hidden>
+          <span class="hint">Сортировать</span>
+          <div class="seg" role="tablist" aria-label="Сортировка" id="val-sort">
+            <button type="button" role="tab" data-sort="floor" aria-selected="true">Худший дроп дороже</button>
+            <button type="button" role="tab" data-sort="above" aria-selected="false">Больше предметов дороже кейса</button>
+            <button type="button" role="tab" data-sort="top" aria-selected="false">Самый дорогой предмет</button>
+            <button type="button" role="tab" data-sort="ev" aria-selected="false" id="val-sort-ev" hidden>Возврат по шансам сайта</button>
+          </div>
+        </div>
+        <table class="grid pick-grid val-grid" id="val-table" hidden>
+          <thead><tr><th class="r">Место</th><th>Кейс</th><th class="r">Цена</th><th class="r">Худший дроп</th><th class="r">Дороже кейса</th><th class="r">Самый дорогой</th><th class="r" id="val-ev-head" hidden>По шансам сайта</th></tr></thead>
+          <tbody id="val-body"></tbody>
+        </table>
+        <p class="hint pick-note" id="val-note"></p>
+      </div>
+      <div class="panel" id="val-case" hidden></div>
+      <p class="rule-note">Рейтинг считается по ценам предметов, которые сайт показывает в кейсе. Шансов предметов сайты обычно не показывают, а дорогие предметы выпадают реже дешёвых. Поэтому «дороже кейса» — это число предметов, а не шанс окупиться, и надёжнее всего тот кейс, где худший дроп ближе к цене кейса. Программа только читает страницы и ничего не открывает.</p>
     </section>
 
     <!-- Лента -->

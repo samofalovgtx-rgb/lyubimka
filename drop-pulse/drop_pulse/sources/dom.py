@@ -105,6 +105,7 @@ class DOMSource:
         self.overlay_state: dict = {}
         self.overlay_pushes = 0
         self.on_cases: Callable[[list[dict]], None] | None = None
+        self.on_contents: Callable[[dict], None] | None = None
         self.page = None
         self.cfg = cfg
         self.notify = notify or (lambda msg: log.warning("%s: %s", self.name, msg))
@@ -163,6 +164,21 @@ class DOMSource:
         else:
             from ..caseinfo import save_dom_prices
             save_dom_prices(self.cfg, cards)
+
+    def _handle_contents(self, text: str) -> None:
+        try:
+            data = json.loads(text).get("data") or {}
+        except ValueError:
+            return
+        if self.on_contents:
+            self.on_contents(data)
+            return
+        from ..contents import save_dom_contents
+        try:
+            if save_dom_contents(self.cfg, data):
+                self.notify(f"состав кейса прочитан: {data.get('title') or data.get('slug')} ({len(data.get('items') or [])} предм.)")
+        except OSError as e:
+            log.warning("состав кейса не сохранён: %r", e)
 
     async def _wait_check(self, page) -> None:
         deadline = time.monotonic() + self.check_wait
@@ -259,6 +275,9 @@ class DOMSource:
                                             self.notify(f"лента найдена: {self.status.get('selector')}")
                                 elif ev == "dom-cases":
                                     self._handle_cases(text)
+                                elif ev == "dom-contents":
+                                    self._handle_contents(text)
+                                    out = False
                                 elif ev == "dom-overlay":
                                     self.overlay_state = json.loads(text).get("data", {}) or {}
                                     out = False

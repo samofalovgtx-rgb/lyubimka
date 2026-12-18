@@ -50,3 +50,12 @@ case_prices:
   card: "<a data-title='(?P<title>[^']*)'[^>]*href='/case/[^']+'(?P<body>.*?)</a>"
   price: "<span class='__currency'>\\s*(?P<price>[\\d\\s.,]+)\\s*</span>"
   cache_hours: 12
+
+# Состав кейсов для вкладки «Выгода»: публичные страницы кейсов, по одной раз в 3 секунды, кэш 12 часов.
+# Шансов предметов case-battle не публикует, поэтому берутся только предметы, цены и редкость.
+case_contents:
+  list_url: https://case-battle.cl/
+  link: "<a data-title='(?P<title>[^']*)'[^>]*href='(?P<href>/case/[^']+)'"
+  unit: "<div class=\"unit (?P<rarity>[\\w-]+)\"\\s+data-price=\"(?P<price>[\\d.]+)\"[^>]*>.*?alt=\"(?P<name>[^\"]*)\""
+  delay_s: 3
+  cache_hours: 12

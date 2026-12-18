@@ -139,3 +139,51 @@ def test_plan_needs_license(env):
         assert (await c.get("/api/plan?site=casebattle", headers=H)).status == 403
         assert (await c.post("/api/plan", headers=H, json={"site": "casebattle"})).status == 403
     run(env, sc)
+
+
+def test_value_api(env, monkeypatch):
+    import json as _json
+    import time as _time
+    from drop_pulse import contents as C
+    from drop_pulse.config import load_site
+    priv, wd = env
+    (wd / "owner.key").write_text(L.owner_key_text(priv))
+    (wd / "data").mkdir(exist_ok=True)
+    # цены кейсов из кэша главной — без запросов к сайту
+    (wd / "data" / "casebattle.cases.json").write_text(_json.dumps(
+        {"fetched": _time.time(), "prices": {"GTA VI": 2499, "Дешёвый": 100}}), encoding="utf-8")
+    cfg = load_site(wd / "sites" / "casebattle.yaml")
+    C.save_case(cfg, "GTA VI", [{"name": "AK-47 | Музей элиты", "price": 5698.99, "rarity": "covert"},
+                                {"name": "MP9 | Буря", "price": 530.18, "rarity": "mil-spec"}])
+    C.save_case(cfg, "Дешёвый", [{"name": "A", "price": 90}, {"name": "B", "price": 300}])
+    runs = []
+
+    async def fake_run(self, force):
+        runs.append(force)
+        self.running = False
+    monkeypatch.setattr(C.Crawler, "_run", fake_run)
+
+    async def sc(c, app):
+        d = await (await c.get("/api/value?site=casebattle", headers=H)).json()
+        assert [r["name"] for r in d["rows"]] == ["Дешёвый", "GTA VI"] and d["crawl"]["available"]
+        assert d["title"] == "case-battle" and d["window"] is True and d["sort"] == "floor"
+        d = await (await c.get("/api/value?site=casebattle&sort=top&budget=500", headers=H)).json()
+        assert [r["name"] for r in d["rows"]] == ["Дешёвый"] and d["over_budget"] == 1
+        assert (await c.get("/api/value?site=casebattle&budget=-1", headers=H)).status == 400
+        assert (await c.get("/api/value?site=nope", headers=H)).status == 404
+        r = await (await c.get("/api/value/case?site=casebattle&name=GTA%20VI", headers=H)).json()
+        assert r["items"][0]["name"] == "AK-47 | Музей элиты" and abs(r["floor"] - 530.18 / 2499) < 1e-9
+        assert (await c.get("/api/value/case?site=casebattle&name=xxx", headers=H)).status == 404
+        r = await (await c.post("/api/value/crawl", headers=H, json={"site": "casebattle", "force": True})).json()
+        assert r["ok"] and r["started"]
+        await asyncio.sleep(0)
+        assert runs == [True]
+        assert (await c.post("/api/value/crawl", headers=H, json={"site": "nope"})).status == 404
+    run(env, sc)
+
+
+def test_value_needs_license(env):
+    async def sc(c, app):
+        assert (await c.get("/api/value?site=casebattle", headers=H)).status == 403
+        assert (await c.post("/api/value/crawl", headers=H, json={"site": "casebattle"})).status == 403
+    run(env, sc)

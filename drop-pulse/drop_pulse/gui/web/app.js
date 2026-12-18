@@ -163,6 +163,7 @@ function go(name) {
   if (name === "odds") loadOdds();
   if (name === "home") refreshHome();
   if (name === "pick") refreshPick();
+  if (name === "value") refreshValue();
 }
 window.addEventListener("hashchange", () => go(location.hash.slice(1)));
 
@@ -194,12 +195,13 @@ function pickSite(name) {
   if (name === curSite) return;
   curSite = name;
   localStorage.setItem("hld-site", curSite);
-  homeCase = "*"; oddsCase = "";
+  homeCase = "*"; oddsCase = ""; valCase = "";
   $("#odds-case").hidden = true;
   renderLamps();
   if (view === "home") refreshHome();
   if (view === "odds") loadOdds();
   if (view === "pick") refreshPick();
+  if (view === "value") refreshValue();
 }
 
 document.addEventListener("click", (e) => {
@@ -635,6 +637,174 @@ document.addEventListener("click", (e) => {
   clearTimeout(refreshPick._t); refreshPick._t = setTimeout(refreshPick, 450);
 }));
 
+// ---------- выгода: какой кейс лучше по ценам предметов внутри (только выбранный сайт) ----------
+let val = null, valCase = "";
+let valSort = localStorage.getItem("hld-val-sort") || "floor";
+const valCrawlAsked = new Set();
+const xTxt = (x) => x == null ? "—" : `x${fmtNum(x, x >= 10 ? 0 : 1)}`;
+const toCase = (x) => x == null ? "—" : x >= 1 ? xTxt(x) : `${pct(x, 0)} цены`;
+const ago = (t) => {
+  if (!t) return "";
+  const m = Math.round((Date.now() / 1000 - t) / 60);
+  if (m < 1) return "только что";
+  if (m < 60) return `${m} мин назад`;
+  if (m < 1440) return `${Math.round(m / 60)} ч назад`;
+  return `${Math.round(m / 1440)} дн назад`;
+};
+const itemWord = (n) => (n % 10 === 1 && n % 100 !== 11 ? "предмет" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "предмета" : "предметов");
+// лента — только для сравнения: сколько открытий этого кейса на самом деле окупилось
+const feedNote = (r) => r.feed && r.feed.profit != null && r.feed.n >= 30 && r.feed.filtered === false
+  ? `По ленте окупилось ${pct(r.feed.profit, 0)} открытий этого кейса (${fmtNum(r.feed.n)} с ценой): дорогие предметы выпадают реже, чем их доля в составе.` : "";
+
+async function refreshValue() {
+  if (!state) return;
+  pickDefaultSite();
+  if (!curSite) return;
+  const site = curSite, q = new URLSearchParams({ site, sort: valSort });
+  const budget = $("#val-budget").value.trim();
+  if (budget) q.set("budget", budget);
+  let d;
+  try { d = await api(`/api/value?${q}`); } catch (e) { if (e.message !== "license") toast(e.message); return; }
+  if (site !== curSite) return;
+  val = d;
+  // Первый заход на вкладку: составы сайта читаются сами (свежие, моложе 12 часов, не перечитываются).
+  if (d.crawl.available && !d.crawl.running && !valCrawlAsked.has(site)) {
+    valCrawlAsked.add(site);
+    crawlValue(false);
+  }
+  renderValue();
+  clearTimeout(refreshValue._t);
+  if (d.crawl.running && view === "value") refreshValue._t = setTimeout(refreshValue, 4000);
+}
+
+async function crawlValue(force) {
+  const site = curSite;
+  try {
+    const r = await api("/api/value/crawl", { method: "POST", body: { site, force } });
+    if (val && val.site === site) { val.crawl = r.crawl; renderValueStatus(val); }
+    clearTimeout(refreshValue._t); refreshValue._t = setTimeout(refreshValue, 1500);
+  } catch (e) { toast(e.message); }
+}
+
+function renderValueStatus(d) {
+  const c = d.crawl, box = $("#val-status");
+  let html;
+  if (c.available && c.running) {
+    const left = Math.max(0, c.total - c.done), mins = Math.ceil(left * 3 / 60);
+    html = `<p>Читаю составы кейсов ${esc(d.title)}: ${fmtNum(c.done)} из ${fmtNum(c.total || 0)}. ` +
+      `Одна страница раз в 3 секунды${left ? `, осталось около ${mins} мин` : ""}.</p>` +
+      `<div class="val-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${c.total || 1}" aria-valuenow="${c.done}"><i style="width:${c.total ? Math.round(c.done / c.total * 100) : 0}%"></i></div>`;
+  } else if (c.available) {
+    const err = c.message && !/прочитаны/.test(c.message) ? ` ${esc(c.message)}.` : "";
+    html = `<p>${d.total ? `Составы ${fmtNum(d.total)} ${caseWord(d.total)} ${esc(d.title)}, обновлены ${ago(d.updated)}.` : `Составы ${esc(d.title)} ещё не прочитаны.`}${err}</p>` +
+      `<button class="btn btn-quiet btn-sm" type="button" data-val-crawl>Обновить составы</button>`;
+  } else {
+    html = `<p>Составы ${esc(d.title)} читаются из окна сайта. ${d.running ? "Откройте" : "Запустите сайт кнопкой вверху и откройте"} в его окне страницы кейсов, которые хотите сравнить: каждый открытый кейс появится здесь сам.` +
+      `${d.total ? ` Прочитано: ${fmtNum(d.total)} ${caseWord(d.total)}.` : ""}</p>`;
+  }
+  if (box.dataset.html !== html) { box.innerHTML = html; box.dataset.html = html; }
+}
+
+function renderValue() {
+  const d = val, cur = d.currency, rows = d.rows, box = $("#val-answer");
+  $("#val-title").textContent = `Выгода по составу на ${d.title}`;
+  renderValueStatus(d);
+  valSort = d.sort;
+  $("#val-sort-ev").hidden = !d.with_odds;
+  $$("#val-sort button").forEach((b) => b.setAttribute("aria-selected", b.dataset.sort === d.sort));
+  $("#val-sort-wrap").hidden = rows.length < 2;
+  $("#val-ev-head").hidden = !d.with_odds;
+
+  if (!rows.length) {
+    if (!d.total) answer(box, "", "", d.crawl.running ? "Рейтинг появится, когда прочитаются первые кейсы." :
+      d.crawl.available ? "Составы ещё не прочитаны: нажмите «Обновить составы»." : "Пока не прочитан ни один состав. Откройте страницу кейса в окне сайта.", "dim");
+    else if (d.over_budget) answer(box, "", "", "В бюджет не помещается ни один кейс. Увеличьте бюджет или очистите поле.", "dim");
+    else answer(box, "", "", `У прочитанных кейсов нет цены, поэтому их не с чем сравнить. Цены кейсов программа берёт с карточек на главной странице ${d.title}: откройте её в окне сайта.`, "dim");
+  } else {
+    const b = rows[0];
+    const floorTxt = `Самый дешёвый предмет — ${b.min_item}, ${money(b.min, cur)}: это ${pct(b.floor, 0)} цены кейса ${money(b.price, cur)}.`;
+    const aboveTxt = `Дороже кейса ${b.above} из ${b.n} ${itemWord(b.n)}.`;
+    let label, text;
+    if (d.sort === "ev") {
+      label = "Больше всего возвращает по шансам сайта";
+      text = `По шансам, которые показывает ${d.title}, кейс в среднем возвращает ${pct(b.ev, 0)} цены, окупается ${pct(b.profit, 0)} открытий, примерно ${oneIn(b.profit)}.` +
+        (b.ev < 1 ? " В среднем всё равно минус: лучший — тот, что теряет меньше." : "");
+    } else if (d.sort === "above") {
+      label = "Больше всего предметов дороже кейса";
+      text = `${aboveTxt} Это число предметов, а не шанс: как часто выпадает каждый, сайт не показывает. ${floorTxt}`;
+    } else if (d.sort === "top") {
+      label = "Самый дорогой предмет внутри";
+      text = `${b.top_item} за ${money(b.max, cur)} — ${xTxt(b.top_x)} к цене кейса. Шанс такого предмета сайт не показывает, обычно он очень мал. ${floorTxt}`;
+    } else {
+      label = "Надёжнее всего по составу";
+      text = `${floorTxt} Меньше этого с открытия не потерять. ${aboveTxt} Самый дорогой — ${b.top_item}, ${xTxt(b.top_x)} к цене.` +
+        (b.floor < 1 ? " Гарантированного плюса нет: худший дроп дешевле кейса." : "");
+    }
+    const fn = feedNote(b);
+    answer(box, label, b.name, fn ? `${text} ${fn}` : text);
+  }
+
+  if (!rows.some((r) => r.name === valCase)) valCase = rows.length ? rows[0].name : "";
+  $("#val-table").hidden = !rows.length;
+  $("#val-body").innerHTML = rows.map((r, i) => `<tr data-val-case="${esc(r.name)}" aria-selected="${r.name === valCase}">
+    <td class="r place">${i + 1}</td><td class="item" title="${esc(r.name)}"><b>${esc(r.name)}</b></td><td class="r">${money(r.price, cur)}</td>
+    <td class="r">${pct(r.floor, 0)} цены</td><td class="r">${r.above} из ${r.n}</td><td class="r">${xTxt(r.top_x)}</td>
+    ${d.with_odds ? `<td class="r">${r.chances ? `${pct(r.ev, 0)} цены` : "—"}</td>` : ""}</tr>`).join("");
+  $("#val-note").textContent = !d.total ? "" : `Сравнено ${rows.length} ${caseWord(rows.length)} из ${d.total}` +
+    (d.no_price.length ? `; без цены кейса: ${d.no_price.length}` : "") + (d.over_budget ? `; дороже бюджета: ${d.over_budget}` : "") +
+    ". Нажмите на кейс, чтобы увидеть все предметы.";
+  loadValueCase();
+}
+
+async function loadValueCase() {
+  const box = $("#val-case");
+  if (!valCase) { box.hidden = true; return; }
+  const site = curSite, name = valCase;
+  let c;
+  try { c = await api(`/api/value/case?${new URLSearchParams({ site, name })}`); } catch (e) { box.hidden = true; return; }
+  if (site !== curSite || name !== valCase) return;
+  renderValueCase(c);
+}
+
+function renderValueCase(c) {
+  const box = $("#val-case"), cur = val ? val.currency : "₽", row = val && val.rows.find((r) => r.name === c.name);
+  const items = c.items;
+  let body = "", marked = false;
+  const cols = c.chances ? 4 : 3;
+  for (const it of items) {
+    if (!marked && c.price && it.price < c.price) {
+      marked = true;
+      body += `<tr class="val-line"><td colspan="${cols}">цена кейса ${money(c.price, cur)}: выше — дороже кейса, ниже — дешевле</td></tr>`;
+    }
+    const col = RAR[(it.rarity || "").toLowerCase()];
+    body += `<tr class="${c.price && it.price >= c.price ? "is-up" : ""}"><td class="item" title="${esc(it.name)}"><span class="rar" ${col ? `style="background: var(${col})"` : ""}></span>${esc(it.name)}</td>
+      <td class="r">${money(it.price, cur)}</td><td class="r">${toCase(it.x)}</td>${c.chances ? `<td class="r">${pct(it.chance, 2)}</td>` : ""}</tr>`;
+  }
+  const fn = row ? feedNote(row) : "";
+  box.innerHTML = `
+    <div class="panel-head"><h2>${esc(c.name)}</h2><span class="hint">цена ${money(c.price, cur)}, ${c.n} ${itemWord(c.n)}, состав прочитан ${ago(c.fetched)}${c.source === "window" ? " из окна сайта" : ""}</span></div>
+    <dl class="facts val-facts">
+      <dt>Худший дроп</dt><dd>${money(c.min, cur)}, ${pct(c.floor, 0)} цены</dd>
+      <dt>Лучший дроп</dt><dd>${money(c.max, cur)}, ${xTxt(c.top_x)}</dd>
+      <dt>Дороже кейса</dt><dd>${c.above ?? "—"} из ${c.n} ${itemWord(c.n)}</dd>
+      ${c.chances ? `<dt>По шансам сайта</dt><dd>возврат ${pct(c.ev, 0)} цены, окупается ${pct(c.profit, 0)}</dd>` : `<dt>Шансы предметов</dt><dd>сайт не показывает</dd>`}
+    </dl>
+    ${fn ? `<p class="hint val-feed">${esc(fn)}</p>` : ""}
+    <table class="grid val-items"><thead><tr><th>Предмет</th><th class="r">Цена</th><th class="r">К цене кейса</th>${c.chances ? `<th class="r">Шанс на сайте</th>` : ""}</tr></thead>
+    <tbody>${body}</tbody></table>`;
+  box.hidden = false;
+}
+
+document.addEventListener("click", (e) => {
+  const r = e.target.closest("#val-body tr[data-val-case]");
+  if (r) { valCase = r.dataset.valCase; $$("#val-body tr").forEach((x) => x.setAttribute("aria-selected", x === r)); loadValueCase(); return; }
+  const s = e.target.closest("#val-sort button[data-sort]");
+  if (s) { valSort = s.dataset.sort; localStorage.setItem("hld-val-sort", valSort); valCase = ""; refreshValue(); return; }
+  if (e.target.closest("[data-val-crawl]")) crawlValue(true);
+});
+
+$("#val-budget").addEventListener("input", () => { clearTimeout(refreshValue._t); refreshValue._t = setTimeout(refreshValue, 450); });
+
 // ---------- главная: апгрейд ----------
 const num = (s) => { const v = parseFloat(String(s).replace(/\s/g, "").replace(",", ".")); return Number.isFinite(v) ? v : null; };
 
@@ -713,7 +883,7 @@ async function start() {
   go((location.hash || "#home").slice(1));
   refreshUpgrade();
   clearInterval(start._p); start._p = setInterval(poll, 2000);
-  clearInterval(start._o); start._o = setInterval(() => { if (view === "home") refreshHome(); if (view === "odds") loadOdds(); if (view === "pick") refreshPick(); }, 12000);
+  clearInterval(start._o); start._o = setInterval(() => { if (view === "home") refreshHome(); if (view === "odds") loadOdds(); if (view === "pick") refreshPick(); if (view === "value") refreshValue(); }, 12000);
 }
 
 start().catch((e) => { if (e.message !== "license") { $("#boot").innerHTML = `<p class="error">Не удалось связаться с программой: ${esc(e.message)}. Закройте окно и запустите HeadLessDROP снова.</p>`; } });

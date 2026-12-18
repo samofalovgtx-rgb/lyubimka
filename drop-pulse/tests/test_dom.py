@@ -181,3 +181,30 @@ async def test_window_closed_stops_site(root, tmp_path):
             if src.page is not None and '"locked"' in m.data:
                 await src.page.close()
     await agen.aclose()
+
+
+async def test_case_contents_from_window(root, tmp_path, monkeypatch):
+    # Страница кейса: состав с ценами и шансами читается, «другие кейсы» и победители — нет.
+    from drop_pulse import contents
+    monkeypatch.chdir(tmp_path)
+    cfg = _cfg(root, tmp_path, "case/chroma.html", watch_feed=False)
+    notes = []
+    src = DOMSource(cfg, notify=notes.append)
+    await _collect(src, 7)
+    saved = contents.load(cfg)["cases"]
+    assert list(saved) == ["Chroma Case"], saved
+    items = {it["name"]: it for it in saved["Chroma Case"]["items"]}
+    assert set(items) == {"AK-47 | Redline", "AWP | Asiimov", "Glock-18 | Fade", "P250 | Sand Dune",
+                          "MP9 | Storm", "USP-S | Cortex"}
+    assert items["AK-47 | Redline"]["price"] == 1250 and items["P250 | Sand Dune"]["price"] == 5.5
+    assert items["AWP | Asiimov"]["chance"] == pytest.approx(0.005)
+    assert items["Glock-18 | Fade"]["rarity"] == "restricted"
+    assert saved["Chroma Case"]["source"] == "window" and saved["Chroma Case"]["price"] == 250  # с кнопки, не x5
+    assert any("состав кейса прочитан" in n for n in notes)
+    raw = json.dumps(saved, ensure_ascii=False)
+    assert "Player" not in raw and "Nick" not in raw and "Revolution" not in raw
+    row = contents.value_table(cfg)["rows"][0]                      # карточки кейса не было — цена с кнопки
+    assert row["name"] == "Chroma Case" and row["price"] == 250
+    v = contents.case_value(saved["Chroma Case"]["items"], 250)
+    assert v["chances"] and v["profit"] == pytest.approx(0.10)       # 2% + 0,5% + 7,5%
+    assert v["ev"] == pytest.approx((25 + 25 + 67.5 + 2.75 + 3.6 + 18) / 250)
