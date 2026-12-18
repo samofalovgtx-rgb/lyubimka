@@ -21,13 +21,21 @@ async def _dom_check(page: Path, seconds: float = 10) -> tuple[int, str, list[st
             "profile_dir": str(Path(tmp) / "profile"), "status_ms": 1000}})
         notes: list[str] = []
         src = DOMSource(cfg, notify=notes.append)
+        src.overlay_every = 1
+        src.overlay = lambda: {"site": "selftest", "currency": "", "updated": "", "min": 30, "total": 0,
+                               "bad": 0, "checked": 0, "since": None, "cases": []}
+        src.on_cases = lambda cards: None
         parser = Parser(cfg)
         drops = []
+        panel: list[bool] = []
         agen = src.messages()
 
         async def go():
             async for m in agen:
                 drops.extend(parser.parse(m.data, m.t))
+                if src.page is not None and not panel:
+                    if await src.page.evaluate("() => !!document.getElementById('__dp_overlay')"):
+                        panel.append(True)
 
         try:
             await asyncio.wait_for(go(), timeout=seconds)
@@ -35,7 +43,7 @@ async def _dom_check(page: Path, seconds: float = 10) -> tuple[int, str, list[st
             pass
         finally:
             await agen.aclose()
-        return len(drops), src.browser_used or "?", [str(d.item) for d in drops[:3]]
+        return len(drops), src.browser_used or "?", [str(d.item) for d in drops[:3]], bool(panel)
 
 
 def selftest(console) -> int:
@@ -50,10 +58,11 @@ def selftest(console) -> int:
 
     console.rule("2. DOM-режим: браузер и поиск ленты на тестовой странице")
     try:
-        cnt, browser, sample = asyncio.run(_dom_check(base / "selftest" / "feed.html"))
-        good = cnt >= 20
+        cnt, browser, sample, panel = asyncio.run(_dom_check(base / "selftest" / "feed.html"))
+        good = cnt >= 20 and panel
         console.print(("[green]OK[/]" if good else "[red]ОШИБКА[/]") +
-                      f" — браузер: {browser}, найдено дропов: {cnt}, например: {', '.join(sample)}")
+                      f" — браузер: {browser}, найдено дропов: {cnt}, например: {', '.join(sample)}; "
+                      f"панель шансов в окне: {'есть' if panel else 'НЕТ'}", soft_wrap=True)
     except Exception as e:  # noqa: BLE001
         good = False
         console.print(f"[red]ОШИБКА[/] — {e}")

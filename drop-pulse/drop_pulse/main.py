@@ -6,12 +6,13 @@ import asyncio
 import logging
 import sys
 from collections import Counter
+from datetime import datetime
 from pathlib import Path
 
 from rich.console import Console
 from rich.table import Table
 
-from .config import load_site
+from .config import load_site, site_from_dict
 from .feed import print_drops, pump
 from .parse import Parser
 from .sources import ProtectionError, SourceError, make_source
@@ -39,19 +40,92 @@ async def _guard(cfg: dict, coro) -> None:
         console.print(f"[bold red][{cfg['name']}] источник:[/] {e}")
 
 
+def _overlay_fn(cfg: dict, db_path: str):
+    """Данные для панели шансов в окне сайта: считаются по базе в отдельном потоке."""
+    def fn() -> dict:
+        from .odds import site_odds, to_payload
+        stats, drops = site_odds(cfg, db_path)
+        return to_payload(cfg, stats, drops)
+    return fn
+
+
+def _viewer_cfg(cfg: dict) -> dict:
+    """Окно сайта только для панели шансов (лента идёт из WS/HTTP)."""
+    w = cfg.get("browser_window")
+    opts = dict(w) if isinstance(w, dict) else {}
+    opts.pop("enabled", None)
+    return site_from_dict({"name": cfg["name"], "url": cfg.get("url"), "currency": cfg.get("currency", ""),
+                           "cases": cfg.get("cases") or {}, "case_prices": cfg.get("case_prices"),
+                           "source": {"type": "dom", "url": opts.pop("url", None) or cfg.get("url"),
+                                      "watch_feed": False, **opts}})
+
+
+def _wants_window(cfg: dict) -> bool:
+    w = cfg.get("browser_window")
+    return bool(w.get("enabled", True)) if isinstance(w, dict) else bool(w)
+
+
+async def _drain(src) -> None:
+    async for _ in src.messages():
+        pass
+
+
+def _summary_text(cfg: dict, db_path: str) -> str | None:
+    from .odds import overall_filter, site_odds
+    stats, drops = site_odds(cfg, db_path)
+    if not drops:
+        return None
+    bad, checked = overall_filter(stats)
+    enough = sum(1 for s in stats if s.enough)
+    text = f"шансы: открытий кейсов {len(drops)}, кейсов с данными (≥30 открытий) {enough}"
+    if checked:
+        text += f", похожи на витрину {bad} из {checked} проверенных"
+    return text + ". Подробно — панель в окне сайта или пункт 3 меню (можно во втором окне программы)."
+
+
+async def _summary_loop(cfg: dict, db_path: str, every: float) -> None:
+    while True:
+        await asyncio.sleep(every)
+        try:
+            text = await asyncio.to_thread(_summary_text, cfg, db_path)
+        except Exception as e:  # noqa: BLE001 — сводка не главное
+            logging.getLogger("drop_pulse").warning("сводка шансов: %r", e)
+            continue
+        if text:
+            console.print(f"[bold cyan][{cfg['name']}][/] {text}", soft_wrap=True)
+
+
 def cmd_live(args) -> int:
+    from .sources.dom import DOMSource
     cfgs = [load_site(s) for s in args.site]
     many = len(cfgs) > 1
-    jobs = []
+    jobs, summaries = [], []
     for cfg in cfgs:
-        store = Store(_db_path(cfg, None if many else args.db))
+        db = _db_path(cfg, None if many else args.db)
+        store = Store(db)
         console.print(f"[bold]live[/] {cfg['name']} ← {cfg['source'].get('url')}")
         cb = print_drops(console, cfg.get("currency", ""), tag=cfg["name"] if many else None)
-        jobs.append(_guard(cfg, pump(make_source(cfg, _notify(cfg)), Parser(cfg), store, cb)))
+        src = make_source(cfg, _notify(cfg))
+        overlay = _overlay_fn(cfg, db)
+        if isinstance(src, DOMSource):
+            src.overlay = overlay
+        jobs.append(_guard(cfg, pump(src, Parser(cfg), store, cb)))
+        if not args.no_window and not isinstance(src, DOMSource) and _wants_window(cfg):
+            viewer = DOMSource(_viewer_cfg(cfg), _notify(cfg))
+            viewer.overlay = overlay
+            console.print(f"[dim][{cfg['name']}] открываю окно сайта с панелью шансов "
+                          "(лента читается отдельно; окно можно закрыть)[/]")
+            jobs.append(_guard(cfg, _drain(viewer)))
+        summaries.append((cfg, db))
     console.print("[dim]Ctrl+C — остановить[/]")
 
     async def run():
-        await asyncio.gather(*jobs)
+        bg = [asyncio.create_task(_summary_loop(c, d, args.summary_every)) for c, d in summaries]
+        try:
+            await asyncio.gather(*jobs)
+        finally:
+            for t in bg:
+                t.cancel()
 
     asyncio.run(run())
     return 0
@@ -92,6 +166,11 @@ def cmd_report(args) -> int:
     for c, v in cases.most_common(args.top):
         t.add_row(c or "—", str(v))
     console.print(t)
+    from .odds_view import render_case, render_summary
+    stats, _ = _odds_for(cfg, args.db)
+    if stats:
+        render_summary(console, cfg["name"], stats, cfg.get("currency", ""), top=args.top)
+        render_case(console, stats[0], cfg.get("currency", ""))
     return 0
 
 
@@ -113,6 +192,43 @@ def cmd_record(args) -> int:
         await asyncio.gather(*jobs)
 
     asyncio.run(run())
+    return 0
+
+
+def _odds_for(cfg: dict, db: str | None):
+    from .odds import site_odds
+    return site_odds(cfg, _db_path(cfg, db))
+
+
+def cmd_odds(args) -> int:
+    from .odds_view import render_case, render_summary
+    cfg = load_site(args.site)
+    stats, drops = _odds_for(cfg, args.db)
+    cur = cfg.get("currency", "")
+    if not stats:
+        console.print(f"В базе пока нет открытий кейсов ({cfg['name']}). Сначала запустите просмотр ленты "
+                      "(пункт 1 или 2 меню) и подождите 20–30 минут: шансы считаются по накопленным открытиям.")
+        return 1
+    first, last = min(d.ts for d in drops), max(d.ts for d in drops)
+    console.print(f"[dim]{cfg['name']}: открытий кейсов в базе {len(drops)}, "
+                  f"с {datetime.fromtimestamp(first):%d.%m %H:%M} по {datetime.fromtimestamp(last):%d.%m %H:%M}[/]")
+    if args.case:
+        found = [s for s in stats if s.case.lower() == args.case.lower()] or \
+                [s for s in stats if args.case.lower() in s.case.lower()]
+        if not found:
+            console.print(f"кейс «{args.case}» в ленте не встречался")
+            return 1
+        render_case(console, found[0], cur, top=args.top)
+        return 0
+    render_summary(console, cfg["name"], stats, cur, top=args.top)
+    if args.pick:
+        from rich.prompt import Prompt
+        while True:
+            k = Prompt.ask("Номер кейса для подробностей (Enter — назад)", default="", show_default=False)
+            if not k.strip():
+                break
+            if k.isdigit() and 1 <= int(k) <= len(stats):
+                render_case(console, stats[int(k) - 1], cur)
     return 0
 
 
@@ -152,6 +268,8 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("live", help="подключиться к ленте и показывать её (можно несколько --site)")
     s.add_argument("--site", required=True, action="append")
     s.add_argument("--db")
+    s.add_argument("--no-window", action="store_true", help="не открывать окно сайта с панелью шансов (для WS-сайтов)")
+    s.add_argument("--summary-every", type=float, default=600, help="как часто печатать сводку шансов, с")
     s.set_defaults(func=cmd_live)
 
     s = sub.add_parser("replay", help="прогнать запись из fixtures/ без сети")
@@ -167,6 +285,14 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--db")
     s.add_argument("--top", type=int, default=30)
     s.set_defaults(func=cmd_report)
+
+    s = sub.add_parser("odds", help="шансы по кейсам по ленте (с проверкой, полная ли лента)")
+    s.add_argument("--site", required=True)
+    s.add_argument("--db")
+    s.add_argument("--case", help="название кейса (или часть)")
+    s.add_argument("--top", type=int, default=25)
+    s.add_argument("--pick", action="store_true", help="после таблицы спросить номер кейса")
+    s.set_defaults(func=cmd_odds)
 
     s = sub.add_parser("record", help="записать сырые сообщения в fixtures/ (можно несколько --site)")
     s.add_argument("--site", required=True, action="append")

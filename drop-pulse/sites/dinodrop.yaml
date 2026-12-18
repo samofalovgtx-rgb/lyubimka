@@ -10,6 +10,7 @@ currency: ""           # допишите после первого запуск
 source:
   type: dom
   headless: false
+  overlay: true       # панель шансов в окне сайта (false — без неё)
   # channel: chrome    # взять установленный Google Chrome вместо Chromium от Playwright
   # container: "…"     # CSS-селектор блока ленты (печатается при запуске: «лента найдена: …»)
   # item: "…"

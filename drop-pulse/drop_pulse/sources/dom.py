@@ -9,7 +9,13 @@
 - если сайт показывает проверку («Just a moment», «Один момент», ServicePipe),
   программа её НЕ проходит: она ждёт, пока пройдёт человек в открытом окне.
   В headless-режиме проходить некому, поэтому сразу остановка;
-- если сайт отвечает «Forbidden», остановка (ProtectionError).
+- если сайт отвечает «Forbidden», остановка (ProtectionError);
+- в окне показывается панель шансов (overlay.js): программа присылает в неё посчитанное
+  по накопленной ленте. Панель только показывает, на сайте ничего не нажимает;
+- окно можно закрыть — тогда этот сайт останавливается.
+
+watch_feed: false — окно только для панели шансов, а лента берётся из другого источника
+(например, WS у case-battle).
 """
 from __future__ import annotations
 
@@ -19,12 +25,14 @@ import os
 import sys
 import time
 from pathlib import Path
-from typing import AsyncIterator
+from typing import AsyncIterator, Callable
+from urllib.parse import urlsplit
 
 from ..model import RawMessage
 from .base import Backoff, ProtectionError, SourceError, log
 
 OBSERVER_JS = (Path(__file__).with_name("dom_observer.js")).read_text(encoding="utf-8")
+OVERLAY_JS = (Path(__file__).with_name("overlay.js")).read_text(encoding="utf-8")
 
 CHECK_TITLES = ("just a moment", "один момент", "attention required", "проверка", "checking your browser",
                 "ddos-guard", "please wait")
@@ -43,6 +51,19 @@ def page_state(title: str, html: str, body: str) -> str:
         if len(b) < 2500 or any(m in t for m in CHECK_TITLES):
             return "check"
     return "ok"
+
+
+class WindowClosed(SourceError):
+    pass
+
+
+def _event(text: str) -> str | None:
+    i = text.find('"event"')
+    if i < 0:
+        return None
+    j = text.find('"', text.find(":", i) + 1)
+    k = text.find('"', j + 1)
+    return text[j + 1:k] if j >= 0 and k > j else None
 
 
 def _proxy() -> dict | None:
@@ -76,6 +97,16 @@ class DOMSource:
         self.search_timeout = float(s.get("search_timeout", 300))
         self.idle_timeout = float(s.get("idle_timeout", 300))
         self.reload_every = float(s.get("reload_every", 3 * 3600))
+        self.watch_feed = bool(s.get("watch_feed", True))
+        self.overlay_on = bool(s.get("overlay", True))
+        self.overlay_every = float(s.get("overlay_every", 20))
+        # функция без аргументов → данные для панели (dict); вызывается в отдельном потоке
+        self.overlay: Callable[[], dict] | None = None
+        self.overlay_state: dict = {}
+        self.overlay_pushes = 0
+        self.on_cases: Callable[[list[dict]], None] | None = None
+        self.page = None
+        self.cfg = cfg
         self.notify = notify or (lambda msg: log.warning("%s: %s", self.name, msg))
         self.connected = False
         self.reconnects = 0
@@ -108,10 +139,37 @@ class DOMSource:
     def _init_script(self) -> str:
         return OBSERVER_JS.replace("__CFG__", json.dumps(self.js_cfg, ensure_ascii=False))
 
+    def _same_site(self, url: str) -> bool:
+        a, b = urlsplit(url), urlsplit(self.url)
+        return a.scheme == b.scheme and a.netloc.removeprefix("www.") == b.netloc.removeprefix("www.")
+
+    async def _push_overlay(self, page, payload: dict | None) -> None:
+        if payload is None or page.is_closed():
+            return
+        try:
+            await page.evaluate("([d, s]) => window.__dpOverlay ? window.__dpOverlay(d, s) : false",
+                                [payload, self.overlay_state])
+            self.overlay_pushes += 1
+        except Exception as e:  # noqa: BLE001 — страница перезагружается
+            log.debug("overlay: %r", e)
+
+    def _handle_cases(self, text: str) -> None:
+        try:
+            cards = json.loads(text).get("data", {}).get("cards") or []
+        except ValueError:
+            return
+        if self.on_cases:
+            self.on_cases(cards)
+        else:
+            from ..caseinfo import save_dom_prices
+            save_dom_prices(self.cfg, cards)
+
     async def _wait_check(self, page) -> None:
         deadline = time.monotonic() + self.check_wait
         told = False
         while True:
+            if page.is_closed():
+                raise WindowClosed("окно закрыто во время проверки")
             try:
                 state = page_state(await page.title(), await page.content(), await page.inner_text("body"))
             except Exception:  # noqa: BLE001 — страница перезагружается во время проверки
@@ -148,38 +206,78 @@ class DOMSource:
             if _proxy():
                 kw["proxy"] = _proxy()
             ctx = await self._launch(p, kw)
+            payload: dict | None = None
             try:
                 await ctx.expose_binding("__dp_emit", lambda _src, s: q.put_nowait(s))
                 await ctx.add_init_script(self._init_script())
+                if self.overlay_on:
+                    await ctx.add_init_script(OVERLAY_JS)
                 hooked: set[int] = set()
+                first = True
                 while True:
-                    page = ctx.pages[0] if ctx.pages else await ctx.new_page()
+                    try:
+                        page = ctx.pages[0] if ctx.pages else None
+                        if page is None:
+                            if not first:
+                                raise WindowClosed("окно браузера закрыто — этот сайт остановлен")
+                            page = await ctx.new_page()
+                    except WindowClosed:
+                        raise
+                    except Exception as e:  # noqa: BLE001 — браузер закрыт пользователем
+                        raise WindowClosed("окно браузера закрыто — этот сайт остановлен") from e
+                    self.page = page
                     if id(page) not in hooked:
                         hooked.add(id(page))
                         page.on("websocket", lambda ws: self.page_ws_urls.append(ws.url.split("?")[0]))
+                        page.on("domcontentloaded",
+                                lambda pg: asyncio.ensure_future(self._push_overlay(pg, payload)))
                     try:
-                        await page.goto(self.url, wait_until="domcontentloaded", timeout=90_000)
+                        if first or not self._same_site(page.url):
+                            await page.goto(self.url, wait_until="domcontentloaded", timeout=90_000)
+                        else:  # пользователь мог уйти на другую страницу сайта — не уводим его на главную
+                            await page.reload(wait_until="domcontentloaded", timeout=90_000)
+                        first = False
                         await self._wait_check(page)
                         self.connected = True
                         opened = last_drop = time.monotonic()
+                        last_ov = 0.0
                         while True:
                             try:
-                                text = await asyncio.wait_for(q.get(), timeout=10)
+                                text = await asyncio.wait_for(q.get(), timeout=5)
                             except asyncio.TimeoutError:
                                 text = None
                             now_m = time.monotonic()
                             if text is not None:
                                 self.last_message_at = time.time()
-                                if '"event": "dom-status"' in text or '"event":"dom-status"' in text:
+                                ev = _event(text)
+                                out = True
+                                if ev == "dom-status":
                                     self.status = json.loads(text).get("data", {})
                                     if self.status.get("state") == "locked":
                                         backoff.reset()
-                                        self.notify(f"лента найдена: {self.status.get('selector')}")
-                                else:
+                                        if self.watch_feed:
+                                            self.notify(f"лента найдена: {self.status.get('selector')}")
+                                elif ev == "dom-cases":
+                                    self._handle_cases(text)
+                                elif ev == "dom-overlay":
+                                    self.overlay_state = json.loads(text).get("data", {}) or {}
+                                    out = False
+                                elif ev == "dom":
                                     last_drop = now_m
-                                yield RawMessage(self.last_message_at, text)
+                                    out = self.watch_feed
+                                if out:
+                                    yield RawMessage(self.last_message_at, text)
                             if page.is_closed():
-                                raise SourceError("окно закрыто")
+                                raise WindowClosed("окно закрыто")
+                            if self.overlay and now_m - last_ov >= self.overlay_every:
+                                last_ov = now_m
+                                try:
+                                    payload = await asyncio.to_thread(self.overlay)
+                                except Exception as e:  # noqa: BLE001 — панель не главное
+                                    log.warning("панель шансов: %r", e)
+                                await self._push_overlay(page, payload)
+                            if not self.watch_feed:
+                                continue
                             locked = self.status.get("state") in ("locked", "watching")
                             if not locked and now_m - opened > self.search_timeout:
                                 raise SourceError("блок ленты не найден — задайте source.container в yaml")
@@ -189,20 +287,23 @@ class DOMSource:
                                 raise SourceError("плановая перезагрузка")
                     except ProtectionError:
                         raise
-                    except Exception as e:  # noqa: BLE001 — переоткрываем страницу
+                    except WindowClosed:
+                        if not ctx.pages:
+                            raise WindowClosed("окно браузера закрыто — этот сайт остановлен") from None
+                        continue  # закрыта одна вкладка, осталась другая
+                    except Exception as e:  # noqa: BLE001 — перезагружаем страницу
                         self.notify(f"{e}")
                         self.connected = False
                         self.reconnects += 1
                         self.status = {}
                         await asyncio.sleep(backoff.next())
-                        try:
-                            if page.is_closed():
-                                continue
-                            await page.goto("about:blank")
-                        except Exception:  # noqa: BLE001
-                            pass
             finally:
-                await ctx.close()
+                self.connected = False
+                self.page = None
+                try:
+                    await ctx.close()
+                except Exception:  # noqa: BLE001 — уже закрыт
+                    pass
 
 
 def dom_message(data: dict) -> str:

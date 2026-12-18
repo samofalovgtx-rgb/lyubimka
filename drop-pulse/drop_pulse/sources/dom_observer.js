@@ -2,6 +2,7 @@
 // Ставится через add_init_script, переживает перезагрузки. Шлёт в Python:
 //   {"event":"dom","data":{item, price, case, rarity, kind, uid}}  — новый дроп
 //   {"event":"dom-status","data":{...}}                             — служебное
+//   {"event":"dom-cases","data":{cards:[{name, slug, alt, price}]}}  — цены кейсов с карточек на странице
 // Ники, аватарки и ссылки на профили не читаются: такие элементы пропускаются.
 (() => {
   const CFG = __CFG__;
@@ -247,6 +248,49 @@
     if (best) lock(best, "auto");
   });
 
+  // Карточки кейсов на странице: ссылка /case/<slug> (или её родитель с одной ссылкой) с ценой.
+  // Нужны, чтобы знать цену кейса и проверить, полная ли лента.
+  const userishNear = (el, depth) => {
+    for (let e = el, i = 0; e && i < depth; e = e.parentElement, i++) {
+      if (USERISH.test(cls(e))) return true;
+      const href = e.getAttribute && e.getAttribute("href");
+      if (href && USER_HREF.test(href)) return true;
+    }
+    return false;
+  };
+  function scanCases() {
+    const seen = new Map();
+    for (const a of document.querySelectorAll("a[href]")) {
+      if (seen.size >= 400) break;
+      const m = (a.getAttribute("href") || "").match(CASE_HREF);
+      if (!m || (locked && locked.contains(a)) || userishNear(a, 4)) continue;
+      const slug = decodeURIComponent(m[2]).toLowerCase().replace(/\.html?$/, "");
+      if (seen.has(slug)) continue;
+      let card = a, texts = textsOf(a), pr = texts.filter(pricey);
+      const parent = a.parentElement;
+      if (!pr.length && parent && parent.querySelectorAll("a[href]").length === 1) {
+        card = parent; texts = textsOf(card); pr = texts.filter(pricey);
+      }
+      if (!pr.length) continue;
+      const img = card.querySelector("img");
+      const named = texts.find((x) => !isNumText(x.t) && NAME_CLS.test(cls(x.el)) && x.t.length >= 2)
+        || texts.find((x) => !isNumText(x.t) && x.t.length >= 2);
+      const alt = img ? (img.getAttribute("alt") || img.getAttribute("title") || null) : null;
+      const name = a.getAttribute("data-title") || a.getAttribute("title") || (named && named.t) || alt || slug;
+      seen.set(slug, { slug, name, alt, price: pr[pr.length - 1].t });  // последняя цена — текущая
+    }
+    return [...seen.values()];
+  }
+  let lastCards = "";
+  function emitCases() {
+    try {
+      const cards = scanCases();
+      window.__dpCards = (window.__dpCards || []).filter((c) => !cards.some((n) => n.slug === c.slug)).concat(cards);
+      const key = JSON.stringify(cards);
+      if (cards.length && key !== lastCards) { lastCards = key; emit("dom-cases", { cards }); }
+    } catch (e) { }
+  }
+
   function tryLock() {
     const c = document.querySelector(CFG.container);
     if (c) lock(c, "selector"); else setTimeout(tryLock, 1000);
@@ -256,14 +300,16 @@
     if (!document.body) return setTimeout(start, 200);
     if (CFG.container) tryLock();
     else finder.observe(document.body, { childList: true, subtree: true });
+    setTimeout(emitCases, 3000);
     setInterval(() => {
+      emitCases();
       if (locked && !document.contains(locked)) {  // компонент ленты перерисован целиком — ищем заново
         locked = null; feedObserver.disconnect(); stats = new Map();
         emit("dom-status", { state: "lost" });
         if (CFG.container) tryLock();
       }
       emit("dom-status", { state: locked ? "watching" : "searching", idle_s: Math.round((Date.now() - lastAdd) / 1000),
-        visible: locked ? cardsOf(locked).length : 0 });
+        visible: locked ? cardsOf(locked).length : 0, path: location.pathname });
     }, CFG.status_ms || 30000);
   }
   start();

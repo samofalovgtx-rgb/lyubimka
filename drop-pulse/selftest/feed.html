@@ -5,6 +5,13 @@
 <header><span class="online">Онлайн: <b id="on">100</b></span></header>
 <div class="chat"><div class="chat-list" id="chat"></div></div>
 <ul class="notices" id="notices"></ul>
+<nav class="cases-grid">
+  <a class="case-card" href="/case/revolution" data-title="Revolution Case"><img src="/c/revolution.png" alt="Revolution Case">
+    <span class="case-card__name">Revolution Case</span><s class="case-card__old">300 ₽</s><span class="case-card__price">250 ₽</span></a>
+  <div class="case-card"><a href="/case/chroma"><img src="/c/chroma.png" alt="Chroma Case"></a>
+    <span class="case-card__name">Chroma Case</span><span class="case-card__price">99,90 ₽</span></div>
+  <a class="case-card" href="/case/free"><span class="case-card__name">Free Case</span></a>
+</nav>
 <section class="live-drops"><div class="live-drops__list" id="feed"></div></section>
 <script>
 const MODE = new URLSearchParams(location.search).get("mode") || "append";

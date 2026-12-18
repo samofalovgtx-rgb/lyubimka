@@ -95,3 +95,89 @@ def test_page_state():
     assert page_state("", '<script src="https://servicepipe.tech/x.js"></script><js-challenge-loader>', "") == "check"
     assert page_state("", "", "Forbidden\nIP: 1.2.3.4\nIf you are not a bot, please copy") == "blocked"
     assert page_state("Case site", "<div>" + "x" * 5000, "Кейсы " * 600) == "ok"
+
+
+OVERLAY_TEXT = "() => { const h = document.getElementById('__dp_overlay'); return h && h.shadowRoot ? h.shadowRoot.textContent : null; }"
+
+
+def _payload(filtered=True):
+    return {"site": "domtest", "currency": "₽", "updated": "12:00", "min": 30, "total": 120, "bad": 1, "checked": 1,
+            "since": 1_700_000_000,
+            "cases": [{"name": "Revolution Case", "key": "revolutioncase", "n": 120, "price": 250, "avg": 400,
+                       "rtp": 1.6, "cheap": 0.1, "filtered": filtered, "enough": True,
+                       "reasons": ["дешевле цены кейса только 10% дропов"], "declared_rtp": None,
+                       "items": [{"item": "AK-47 | Redline", "count": 60, "share": 0.5, "lo": 0.41, "hi": 0.59,
+                                  "avg": 1250, "n50": 1, "n90": 4, "declared": None, "verdict": None}]}]}
+
+
+async def test_dom_case_prices_and_overlay_summary(root, tmp_path):
+    cfg = _cfg(root, tmp_path, "feed.html?mode=append", overlay_every=1)
+    src = DOMSource(cfg)
+    cards: list = []
+    src.on_cases = cards.extend
+    src.overlay = _payload
+    texts = []
+    agen = src.messages()
+
+    async def go():
+        async for m in agen:
+            if src.page is not None:
+                t = await src.page.evaluate(OVERLAY_TEXT)
+                if t:
+                    texts.append(t)
+
+    try:
+        await asyncio.wait_for(go(), timeout=8)
+    except asyncio.TimeoutError:
+        pass
+    finally:
+        await agen.aclose()
+    by_slug = {c["slug"]: c for c in cards}
+    assert by_slug["revolution"]["name"] == "Revolution Case" and by_slug["revolution"]["price"] == "250 ₽"
+    assert by_slug["chroma"]["name"] == "Chroma Case" and by_slug["chroma"]["price"] == "99,90 ₽"
+    assert "free" not in by_slug  # без цены — не карточка кейса
+    assert src.overlay_pushes >= 1 and texts
+    last = texts[-1]
+    assert "Drop Pulse" in last and "Revolution Case" in last and "похожи на витрину" in last
+
+
+async def test_overlay_on_case_page_viewer_mode(root, tmp_path):
+    # watch_feed: false — окно только для панели (как у case-battle, где лента идёт из WS)
+    cfg = _cfg(root, tmp_path, "case/revolution.html", watch_feed=False, overlay_every=1)
+    src = DOMSource(cfg)
+    src.overlay = _payload
+    texts = []
+    agen = src.messages()
+
+    async def go():
+        async for m in agen:
+            assert '"event": "dom"' not in m.data and '"event":"dom",' not in m.data
+            if src.page is not None:
+                t = await src.page.evaluate(OVERLAY_TEXT)
+                if t:
+                    texts.append(t)
+
+    try:
+        await asyncio.wait_for(go(), timeout=6)
+    except asyncio.TimeoutError:
+        pass
+    finally:
+        await agen.aclose()
+    assert texts, "панель не появилась"
+    last = texts[-1]
+    # на странице кейса — его предметы и предупреждение, что лента — витрина
+    assert "AK-47 | Redline" in last and "Это не шансы" in last and "открытий в ленте: 120" in last
+    # панель не попадает в DOM страницы сайта (Shadow DOM)
+    assert src.page is None  # после закрытия источника
+
+
+async def test_window_closed_stops_site(root, tmp_path):
+    from drop_pulse.sources.dom import WindowClosed
+    cfg = _cfg(root, tmp_path, "feed.html?mode=append")
+    src = DOMSource(cfg)
+    agen = src.messages()
+    with pytest.raises(WindowClosed):
+        async for m in agen:
+            if src.page is not None and '"locked"' in m.data:
+                await src.page.close()
+    await agen.aclose()

@@ -5,3 +5,5 @@ data/*.db
 data/*.db-*
 fixtures/*.partial*
 data/browser/
+data/*.cases*.json
+data/*.tmp

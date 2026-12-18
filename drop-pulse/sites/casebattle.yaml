@@ -16,6 +16,11 @@ source:
   protocol: raw
   idle_timeout: 60
 
+# Окно сайта с панелью шансов: при просмотре ленты открывается case-battle.cl в отдельном окне
+# браузера, в углу — панель «Drop Pulse» с шансами по кейсу, который открыт на странице.
+# Лента всё равно читается из WS (там все дропы, а не только 8 самых дорогих). Отключить: false.
+browser_window: true
+
 scrub_extra: [image]   # картинки не нужны, а запись без них в 2 раза меньше
 
 parse:
@@ -37,3 +42,11 @@ parse:
                 "32": distinguished, "40": restricted, "42": exceptional, "50": classified,
                 "52": superior, "60": covert, "62": master, "70": remarkable, "75": exotic,
                 "85": extraordinary, "90": contraband, "100": exceedingly-rare}
+
+# Цены кейсов: один запрос к главной раз в 12 часов (карточки <a data-title=… href='/case/…'>).
+# Шансов по предметам case-battle на страницах кейсов не публикует (проверено 2026-12-18).
+case_prices:
+  url: https://case-battle.cl/
+  card: "<a data-title='(?P<title>[^']*)'[^>]*href='/case/[^']+'(?P<body>.*?)</a>"
+  price: "<span class='__currency'>\\s*(?P<price>[\\d\\s.,]+)\\s*</span>"
+  cache_hours: 12
