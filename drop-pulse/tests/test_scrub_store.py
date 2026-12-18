@@ -38,3 +38,19 @@ def test_store_dedup_by_uid():
     assert st.add_drops([a, b]) == [b]  # без uid — не дедуплицируется
     assert st.count("s") == 3
     assert [d.ts for d in st.drops("s", since=1.5)] == [2.0, 2.0]
+
+
+def test_sync_sites_keeps_user_edits(tmp_path):
+    from drop_pulse.resources import sync_sites
+    src, dst = tmp_path / "src", tmp_path / "dst"
+    src.mkdir()
+    (src / "a.yaml").write_text("v1", encoding="utf-8")
+    (src / "b.yaml").write_text("v1", encoding="utf-8")
+    sync_sites(src, dst)
+    assert (dst / "a.yaml").read_text() == "v1"
+    (dst / "b.yaml").write_text("мои правки", encoding="utf-8")  # пользователь правил b
+    (src / "a.yaml").write_text("v2", encoding="utf-8")
+    (src / "b.yaml").write_text("v2", encoding="utf-8")
+    sync_sites(src, dst)
+    assert (dst / "a.yaml").read_text() == "v2"           # не правил — обновился
+    assert (dst / "b.yaml").read_text() == "мои правки"   # правил — не тронут

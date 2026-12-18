@@ -21,15 +21,17 @@ def fmt_price(p: float | None) -> str:
     return s[:-3] if s.endswith(".00") else s
 
 
-def drop_line(d: Drop, currency: str = "", high: float | None = None) -> Text:
+def drop_line(d: Drop, currency: str = "", high: float | None = None, tag: str | None = None) -> Text:
     t = datetime.fromtimestamp(d.ts).strftime("%H:%M:%S")
     hot = high is not None and d.price is not None and d.price >= high
     line = Text()
+    if tag:
+        line.append(f"{tag[:10]:<10} ", style="bold cyan")
     line.append(f"{t}  ", style="dim")
     line.append(f"{d.kind:<8} ", style=KIND_STYLE.get(d.kind, "white"))
-    line.append(f"{(d.case or '—')[:20]:<20}  ", style="bright_black")
-    line.append(f"{d.item[:34]:<34} ", style="bold yellow" if hot else "white")
-    line.append(f"{fmt_price(d.price):>10} {currency}", style="bold yellow" if hot else "green")
+    line.append(f"{fmt_price(d.price):>10} {currency:<2}", style="bold yellow" if hot else "green")
+    line.append(f"  {d.item[:40]:<40}", style="bold yellow" if hot else "white")
+    line.append(f"  {(d.case or '—')[:22]}", style="bright_black")
     if d.rarity:
         line.append(f"  {d.rarity}", style="dim")
     return line
@@ -47,8 +49,8 @@ async def pump(source, parser: Parser, store: Store,
     return total
 
 
-def print_drops(console: Console, currency: str):
+def print_drops(console: Console, currency: str, tag: str | None = None):
     def _cb(new: list[Drop], _t: float) -> None:
         for d in new:
-            console.print(drop_line(d, currency), no_wrap=True, overflow="ellipsis")
+            console.print(drop_line(d, currency, tag=tag), no_wrap=True, overflow="ellipsis")
     return _cb

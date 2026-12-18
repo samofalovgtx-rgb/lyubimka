@@ -1,4 +1,4 @@
-"""CLI: live / replay / report / record / probe."""
+"""CLI: live / replay / report / record / probe / har / selftest. Без аргументов — меню."""
 from __future__ import annotations
 
 import argparse
@@ -29,12 +29,31 @@ def _db_path(cfg: dict, arg: str | None, suffix: str = "") -> str:
     return arg or str(Path("data") / f"{cfg['name']}{suffix}.db")
 
 
+async def _guard(cfg: dict, coro) -> None:
+    """Ошибка одного сайта не останавливает остальные."""
+    try:
+        await coro
+    except ProtectionError as e:
+        console.print(f"[bold red][{cfg['name']}] стоп:[/] {e}")
+    except SourceError as e:
+        console.print(f"[bold red][{cfg['name']}] источник:[/] {e}")
+
+
 def cmd_live(args) -> int:
-    cfg = load_site(args.site)
-    store = Store(_db_path(cfg, args.db))
-    source = make_source(cfg, _notify(cfg))
-    console.print(f"[bold]live[/] {cfg['name']} ← {cfg['source'].get('url')}  (Ctrl+C — выход)")
-    asyncio.run(pump(source, Parser(cfg), store, print_drops(console, cfg.get("currency", ""))))
+    cfgs = [load_site(s) for s in args.site]
+    many = len(cfgs) > 1
+    jobs = []
+    for cfg in cfgs:
+        store = Store(_db_path(cfg, None if many else args.db))
+        console.print(f"[bold]live[/] {cfg['name']} ← {cfg['source'].get('url')}")
+        cb = print_drops(console, cfg.get("currency", ""), tag=cfg["name"] if many else None)
+        jobs.append(_guard(cfg, pump(make_source(cfg, _notify(cfg)), Parser(cfg), store, cb)))
+    console.print("[dim]Ctrl+C — остановить[/]")
+
+    async def run():
+        await asyncio.gather(*jobs)
+
+    asyncio.run(run())
     return 0
 
 
@@ -77,12 +96,28 @@ def cmd_report(args) -> int:
 
 def cmd_record(args) -> int:
     from .record import record
-    cfg = load_site(args.site)
-    out = Path(args.out or f"fixtures/{cfg['name']}.jsonl")
-    console.print(f"[bold]запись[/] {cfg['name']} → {out} на {args.minutes:g} мин (ники и ID вычищаются)")
-    res = asyncio.run(record(cfg, make_source(cfg, _notify(cfg)), out, args.minutes))
-    console.print(f"готово: сообщений {res['messages']}, дропов {res['drops']}")
+    cfgs = [load_site(s) for s in args.site]
+    jobs = []
+    for cfg in cfgs:
+        out = Path(args.out if (args.out and len(cfgs) == 1) else f"fixtures/{cfg['name']}.jsonl.gz")
+        console.print(f"[bold]запись[/] {cfg['name']} → {out} на {args.minutes:g} мин (ники и ID вычищаются)")
+
+        async def one(cfg=cfg, out=out):
+            res = await record(cfg, make_source(cfg, _notify(cfg)), out, args.minutes)
+            console.print(f"[green][{cfg['name']}] готово:[/] сообщений {res['messages']}, дропов {res['drops']} → {out}")
+
+        jobs.append(_guard(cfg, one()))
+
+    async def run():
+        await asyncio.gather(*jobs)
+
+    asyncio.run(run())
     return 0
+
+
+def cmd_selftest(args) -> int:
+    from .selftest import selftest
+    return selftest(console)
 
 
 def cmd_probe(args) -> int:
@@ -113,8 +148,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("-v", "--verbose", action="store_true")
     sub = p.add_subparsers(dest="cmd", required=True)
 
-    s = sub.add_parser("live", help="подключиться к ленте и показывать её")
-    s.add_argument("--site", required=True)
+    s = sub.add_parser("live", help="подключиться к ленте и показывать её (можно несколько --site)")
+    s.add_argument("--site", required=True, action="append")
     s.add_argument("--db")
     s.set_defaults(func=cmd_live)
 
@@ -132,8 +167,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--top", type=int, default=30)
     s.set_defaults(func=cmd_report)
 
-    s = sub.add_parser("record", help="записать сырые сообщения в fixtures/")
-    s.add_argument("--site", required=True)
+    s = sub.add_parser("record", help="записать сырые сообщения в fixtures/ (можно несколько --site)")
+    s.add_argument("--site", required=True, action="append")
     s.add_argument("--minutes", type=float, default=25)
     s.add_argument("--out")
     s.set_defaults(func=cmd_record)
@@ -150,10 +185,20 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--fixture", help="сохранить сообщения WS в fixture (.jsonl или .jsonl.gz)")
     s.add_argument("--url", help="часть адреса нужного WS для --fixture")
     s.set_defaults(func=cmd_har)
+
+    s = sub.add_parser("selftest", help="проверка работы: запись-пример и DOM-режим на тестовой странице")
+    s.set_defaults(func=cmd_selftest)
     return p
 
 
 def main(argv: list[str] | None = None) -> int:
+    from .resources import ensure_workspace
+    ensure_workspace()
+    if argv is None:
+        argv = sys.argv[1:]
+    if not argv:
+        from .app import menu
+        return menu(console, main)
     args = build_parser().parse_args(argv)
     logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING,
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")

@@ -1,0 +1,72 @@
+# Сборка DropPulse.exe для Windows: тесты → PyInstaller → самотест exe → артефакт и черновик релиза.
+name: drop-pulse-exe
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["drop-pulse/**", ".github/workflows/drop-pulse-exe.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  PYTHONUTF8: "1"
+  PYTHONIOENCODING: utf-8
+
+jobs:
+  windows-exe:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: drop-pulse
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Зависимости
+        run: |
+          python -m pip install --upgrade pip
+          pip install websockets httpx pyyaml rich playwright pyinstaller pytest pytest-asyncio
+          python -m playwright install chromium
+
+      - name: Тесты
+        run: python -m pytest -q
+
+      - name: Сборка exe
+        run: pyinstaller --noconfirm packaging/DropPulse.spec
+
+      - name: Самотест exe (Microsoft Edge)
+        run: |
+          ./dist/DropPulse.exe selftest
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Файлы для выдачи
+        run: |
+          Copy-Item ИНСТРУКЦИЯ.txt dist/Instrukciya.txt
+          Get-ChildItem dist | Format-Table Name, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DropPulse-windows
+          path: |
+            drop-pulse/dist/DropPulse.exe
+            drop-pulse/dist/Instrukciya.txt
+
+      - name: Черновик релиза (виден только владельцу репозитория)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "drop-pulse-build-${{ github.run_number }}"
+          gh release create $tag dist/DropPulse.exe dist/Instrukciya.txt --draft `
+            --title "Drop Pulse для Windows (сборка ${{ github.run_number }})" `
+            --notes "Сборка из ${{ github.sha }}. Скачайте DropPulse.exe и Instrukciya.txt." `
+            --target ${{ github.sha }}
+          $old = gh api "repos/${{ github.repository }}/releases?per_page=100" | ConvertFrom-Json |
+            Where-Object { $_.draft -and $_.tag_name -like "drop-pulse-build-*" -and $_.tag_name -ne $tag }
+          foreach ($r in $old) { gh api -X DELETE "repos/${{ github.repository }}/releases/$($r.id)" }

@@ -16,6 +16,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import sys
 import time
 from pathlib import Path
 from typing import AsyncIterator
@@ -66,7 +67,9 @@ class DOMSource:
             "status_ms": int(s.get("status_ms", 30000)),
         }
         self.headless = bool(s.get("headless", False))
-        self.channel = s.get("channel")  # "chrome" — взять установленный Google Chrome
+        # Какой браузер открыть. По умолчанию в Windows — Microsoft Edge (есть в каждой Windows 10/11),
+        # затем Google Chrome, затем Chromium от Playwright. "chromium" — только Chromium от Playwright.
+        self.channel = s.get("channel")
         self.executable_path = s.get("executable_path")
         self.profile_dir = Path(s.get("profile_dir") or Path("data") / "browser" / self.name)
         self.check_wait = float(s.get("check_wait", 600))
@@ -79,6 +82,28 @@ class DOMSource:
         self.last_message_at: float | None = None
         self.page_ws_urls: list[str] = []
         self.status: dict = {}
+        self.browser_used: str | None = None
+
+    def channels(self) -> list[str | None]:
+        if self.executable_path or self.channel == "chromium":
+            return [None]
+        if self.channel:
+            return [self.channel]
+        if sys.platform == "win32":
+            return ["msedge", "chrome", None]
+        return [None]
+
+    async def _launch(self, p, kw: dict):
+        errors = []
+        for ch in self.channels():
+            try:
+                ctx = await p.chromium.launch_persistent_context(str(self.profile_dir), **({**kw, "channel": ch} if ch else kw))
+                self.browser_used = ch or "chromium"
+                return ctx
+            except Exception as e:  # noqa: BLE001 — пробуем следующий браузер
+                errors.append(f"{ch or 'chromium'}: {str(e).splitlines()[0]}")
+        raise SourceError("не удалось открыть браузер (" + "; ".join(errors) + "). "
+                          "Нужен Microsoft Edge или Google Chrome, либо: python -m playwright install chromium")
 
     def _init_script(self) -> str:
         return OBSERVER_JS.replace("__CFG__", json.dumps(self.js_cfg, ensure_ascii=False))
@@ -118,13 +143,11 @@ class DOMSource:
         self.profile_dir.mkdir(parents=True, exist_ok=True)
         async with async_playwright() as p:
             kw: dict = {"headless": self.headless, "locale": "ru-RU", "viewport": {"width": 1440, "height": 900}}
-            if self.channel:
-                kw["channel"] = self.channel
             if self.executable_path:
                 kw["executable_path"] = self.executable_path
             if _proxy():
                 kw["proxy"] = _proxy()
-            ctx = await p.chromium.launch_persistent_context(str(self.profile_dir), **kw)
+            ctx = await self._launch(p, kw)
             try:
                 await ctx.expose_binding("__dp_emit", lambda _src, s: q.put_nowait(s))
                 await ctx.add_init_script(self._init_script())
