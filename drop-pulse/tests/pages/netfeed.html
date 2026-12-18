@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ru">
+<head><meta charset="utf-8"><title>Сайт без ленты на странице: дропы приходят только данными</title></head>
+<body>
+<h1>Кейсы</h1>
+<p>На этой странице нет блока ленты. Дропы приходят по WebSocket или ответами на запросы.</p>
+<div id="log"></div>
+<script>
+  const q = new URLSearchParams(location.search), port = q.get("port"), mode = q.get("mode") || "ws";
+  const log = (t) => { document.getElementById("log").textContent = t; };
+  if (mode === "ws") {
+    const ws = new WebSocket(`ws://127.0.0.1:${port}/socket.io/?EIO=4&transport=websocket&token=SECRET-TOKEN-123456`);
+    let n = 0;
+    ws.onmessage = () => log(`сообщений: ${++n}`);
+  } else {
+    let n = 0;
+    const poll = () => fetch(`http://127.0.0.1:${port}/api/live-drops?limit=20`).then((r) => r.json()).then(() => log(`ответов: ${++n}`)).catch(() => {});
+    poll(); setInterval(poll, 400);
+    fetch(`http://127.0.0.1:${port}/api/cases/revolution`).catch(() => {});
+    fetch(`http://127.0.0.1:${port}/api/users/SecretNick/inventory`).catch(() => {});
+  }
+</script>
+</body>
+</html>

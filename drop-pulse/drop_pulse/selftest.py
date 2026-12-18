@@ -1,4 +1,5 @@
-"""Самопроверка: запись-пример без сети, DOM-режим и состав кейса на встроенных страницах, окно приложения."""
+"""Самопроверка: запись-пример без сети, DOM-режим и состав кейса на встроенных страницах, окно приложения,
+распознавание дропов в данных сайта."""
 from __future__ import annotations
 
 import asyncio
@@ -125,6 +126,27 @@ async def _app_check() -> tuple[bool, str]:
         await runner.cleanup()
 
 
+def _net_check() -> tuple[bool, str]:
+    """Сообщение сайта о дропе → предмет, цена, кейс; ник и ID игрока не читаются; каталог предметов — не лента."""
+    import json
+
+    from .netfeed import NetWatcher
+    w = NetWatcher("selftest")
+    user = {"id": 76561198000000001, "name": "Nick", "avatar": "https://avatars.steamstatic.com/a.jpg"}
+    msg = '42' + json.dumps(["live_drop", {"id": 1, "user": user, "case": {"name": "Chroma Case", "price": 5},
+                                          "item": {"market_hash_name": "AK-47 | Redline", "price": 12.5}}])
+    drops, cases = w.feed("ws", "wss://site.example/socket.io/?token=x", msg, now=1.0)
+    catalog = '42' + json.dumps(["case", {"items": [{"id": i, "name": f"P250 | Sand Dune {i}", "price": 1} for i in range(5)]}])
+    extra = w.feed("ws", "wss://site.example/socket.io/?token=x", catalog, now=2.0)[0] \
+        + w.feed("ws", "wss://site.example/socket.io/?token=x", catalog, now=3.0)[0]
+    dump = json.dumps([drops, w.debug(4.0)], ensure_ascii=False)
+    good = (len(drops) == 1 and drops[0]["item"] == "AK-47 | Redline" and drops[0]["price"] == 12.5
+            and drops[0]["case"] == "Chroma Case" and cases == {"Chroma Case": 5.0} and not extra
+            and "Nick" not in dump and "7656119" not in dump and "avatars" not in dump)
+    return good, (f"дроп распознан: {drops[0]['item']}, {drops[0]['price']}, {drops[0]['case']}; "
+                  "каталог предметов в ленту не попал; ник и ID игрока не прочитаны" if good else f"получено: {drops}")
+
+
 def selftest(console) -> int:
     ok = True
     base = bundle_dir()
@@ -160,6 +182,14 @@ def selftest(console) -> int:
     console.rule("4. Окно приложения HeadLessDROP")
     try:
         good, text = asyncio.run(_app_check())
+        console.print(("[green]OK[/]" if good else "[red]ОШИБКА[/]") + " — " + text, soft_wrap=True)
+    except Exception as e:  # noqa: BLE001
+        good = False
+        console.print(f"[red]ОШИБКА[/] — {e!r}")
+    ok &= good
+    console.rule("5. Данные сайта: распознавание дропов в сообщениях")
+    try:
+        good, text = _net_check()
         console.print(("[green]OK[/]" if good else "[red]ОШИБКА[/]") + " — " + text, soft_wrap=True)
     except Exception as e:  # noqa: BLE001
         good = False

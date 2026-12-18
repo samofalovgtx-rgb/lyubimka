@@ -1,7 +1,8 @@
 # dinodrop.info — для облачных адресов закрыт ServicePipe («Forbidden… not a bot»), поэтому
 # DOM-режим: запуск на вашем ПК, в видимом окне браузера. Если сайт покажет проверку,
 # пройдите её сами в этом окне: программа её не проходит и не обходит.
-# Блок ленты и поля карточек находятся автоматически (sources/dom_observer.js).
+# Лента читается из данных сайта в этом окне (netfeed.py); запасной способ — блок на странице
+# (sources/dom_observer.js), он находится автоматически.
 # Если автопоиск ошибётся, задайте вручную: source.container / source.item / source.fields.
 name: dinodrop
 url: https://dinodrop.info/ru
@@ -11,6 +12,19 @@ source:
   type: dom
   headless: false
   overlay: true       # панель шансов в окне сайта (false — без неё)
+  # Лента берётся из данных, которые сайт сам присылает в это окно (как у case-battle): предмет, цена, кейс.
+  # Программа их только слушает, сама ничего не запрашивает. Дропы распознаются автоматически.
+  # Что она видит, записано в data/dinodrop.net-debug.json (имена полей и типы, без текста и ников).
+  # feed_from: auto     # auto — данные сайта, а пока их нет — блок на странице; net — только данные; dom — только блок
+  # net: off            # не слушать данные сайта
+  # net:                # если автораспознавание ошиблось — правила как в parse.rules (см. sites/casebattle.yaml)
+  #   price_scale: 0.01 # цены в копейках/центах
+  #   skip: [top]       # не читать каналы и события с такими словами в названии
+  #   rules:
+  #     - url: "ws."            # часть адреса канала (необязательно)
+  #       event: live_drop      # имя события
+  #       items: drops          # путь к списку дропов в сообщении
+  #       fields: {uid: id, item: item.name, price: item.price, case: case.name, kind: {path: type, map: {"1": case, "2": upgrade}}}
   # channel: chrome    # взять установленный Google Chrome вместо Chromium от Playwright
   # container: "…"     # CSS-селектор блока ленты (печатается при запуске: «лента найдена: …»)
   # item: "…"

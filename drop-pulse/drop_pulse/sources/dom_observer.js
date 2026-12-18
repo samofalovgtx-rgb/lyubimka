@@ -254,7 +254,8 @@
         if (isUserish(n, n)) { g.skipped++; continue; }
         if (++work > FINDER_CAP) { perf.capped++; continue; }
         let s = stats.get(m.target);
-        if (!s) { s = { adds: 0, good: 0 }; stats.set(m.target, s); }
+        if (!s) { s = { adds: 0, good: 0, ticks: 0, tick: -1e9 }; stats.set(m.target, s); }
+        if (t0 - s.tick > 250) { s.ticks++; s.tick = t0; }
         s.adds++;
         const d = extract(n);
         if (d.item && d.price) { s.good++; g.good++; }
@@ -264,7 +265,8 @@
     let best = null, bestGood = 0;
     for (const [el, s] of stats) {
       if (!document.contains(el)) { stats.delete(el); continue; }
-      if (s.good >= (CFG.min_adds || 3) && s.good / s.adds >= 0.5 && s.good > bestGood) { best = el; bestGood = s.good; }
+      // лента пополняется раз за разом; блок, нарисованный один раз целиком (окно с предметами, сетка кейсов), — не лента
+      if (s.good >= (CFG.min_adds || 3) && s.ticks >= 2 && s.good / s.adds >= 0.5 && s.good > bestGood) { best = el; bestGood = s.good; }
     }
     if (best) lock(best, "auto");
   });

@@ -68,7 +68,10 @@ DOM_PARSE = {
     "event_path": "event",
     "payload_path": "data",
     "rules": [{"event": "dom", "fields": {"item": "item", "price": "price", "case": "case",
-                                          "rarity": "rarity", "kind": "kind", "uid": "uid"}}],
+                                          "rarity": "rarity", "kind": "kind", "uid": "uid"}},
+              # дропы из данных, которые сайт прислал в окно (netfeed.py); время события — если сайт его дал
+              {"event": "net", "fields": {"item": "item", "price": "price", "case": "case",
+                                          "rarity": "rarity", "kind": "kind", "uid": "uid", "ts": "ts"}}],
 }
 
 

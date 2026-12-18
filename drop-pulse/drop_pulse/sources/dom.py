@@ -18,6 +18,13 @@
 
 watch_feed: false — окно только для панели шансов, а лента берётся из другого источника
 (например, WS у case-battle).
+
+Лента из данных сайта (netfeed.py). Сайт сам присылает в окно сообщения о дропах: по WebSocket или
+ответами на запросы страницы. Программа их слушает и берёт из них предмет, цену и кейс — так же, как
+у case-battle, только без собственного подключения. Она ничего не запрашивает и не отправляет, а
+на чужих адресах (Steam, оплата) не слушает вовсе. Когда такая лента пошла, чтение блока со
+страницы отключается: в данных сайта есть цена и кейс, которых на странице может не быть.
+source.feed_from: auto (по умолчанию) | net | dom; source.net: off — не слушать.
 """
 from __future__ import annotations
 
@@ -31,6 +38,7 @@ from typing import AsyncIterator, Callable
 from urllib.parse import urlsplit
 
 from ..model import RawMessage
+from ..netfeed import NetWatcher
 from .base import Backoff, ProtectionError, SourceError, log
 
 OBSERVER_JS = (Path(__file__).with_name("dom_observer.js")).read_text(encoding="utf-8")
@@ -130,6 +138,16 @@ class DOMSource:
         self._recfg = False                 # настройки поиска ленты изменились: передать их в открытую страницу
         # снимок строения страницы для настройки поиска ленты (без текста и ников)
         self.debug_path = Path(s.get("debug_path") or Path("data") / f"{self.name}.dom-debug.json")
+        # лента из данных, которые сайт присылает в окно (WebSocket и ответы на запросы страницы)
+        self.feed_from = str(s.get("feed_from", "auto"))   # auto | net | dom
+        self.net = NetWatcher(self.name, "off" if (self.feed_from == "dom" or not self.watch_feed) else s.get("net"),
+                              s.get("default_kind", "other"))
+        self.net_active = False              # дропы из данных сайта пошли: блок на странице больше не читаем
+        self.net_drops = 0
+        self.net_debug_path = Path(s.get("net_debug_path") or Path("data") / f"{self.name}.net-debug.json")
+        self._q: asyncio.Queue | None = None
+        self._tasks: set = set()
+        self._net_cases: dict[str, float] = {}
         self.cfg = cfg
         self.notify = notify or (lambda msg: log.warning("%s: %s", self.name, msg))
         self.connected = False
@@ -170,11 +188,95 @@ class DOMSource:
         """Новые container / item / fields из файла сайта. Применяются к открытой странице без перезагрузки."""
         new = {"container": s.get("container"), "item": s.get("item"), "fields": dict(s.get("fields") or {}),
                "default_kind": s.get("default_kind", "other"), "min_adds": int(s.get("min_adds", 3))}
+        changed = False
+        feed_from = str(s.get("feed_from", "auto"))
+        net_cfg = "off" if (feed_from == "dom" or not self.watch_feed) else s.get("net")
+        if self.net.configure(net_cfg) or feed_from != self.feed_from:
+            self.feed_from = feed_from
+            if not self.net.on:
+                self.net_active = False
+            changed = True
+            self.notify("настройки чтения данных сайта взяты из файла сайта")
         if all(self.js_cfg.get(k) == v for k, v in new.items()):
-            return False
+            return changed
         self.js_cfg.update(new)
         self._recfg = True
         return True
+
+    # ----- лента из данных сайта: программа только слушает то, что страница уже получила
+
+    def _listening(self) -> bool:
+        page = self.page
+        if not self.net.on or page is None or self.away_host is not None:
+            return False
+        try:
+            return self._same_site(page.url)     # на странице входа Steam и на оплате не слушаем ничего
+        except Exception:  # noqa: BLE001 — страница закрывается
+            return False
+
+    def _on_ws(self, ws) -> None:
+        url = ws.url
+        self.page_ws_urls.append(url.split("?")[0])
+        ws.on("framereceived", lambda payload: self._net_in("ws", url, payload))   # слушать или нет — решает _listening
+
+    def _on_response(self, resp) -> None:
+        if not self._listening():
+            return
+        try:
+            if resp.status != 200 or resp.request.resource_type not in ("xhr", "fetch"):
+                return
+            h = resp.headers
+            ct = (h.get("content-type") or "").lower()
+            if "json" not in ct and "text/plain" not in ct:
+                return
+            if int(h.get("content-length") or 0) > 2_000_000:
+                return
+        except Exception:  # noqa: BLE001 — ответ без заголовков, страница закрывается
+            return
+        task = asyncio.ensure_future(self._read_response(resp))
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
+
+    async def _read_response(self, resp) -> None:
+        try:
+            text = await resp.text()
+        except Exception:  # noqa: BLE001 — тело ответа уже недоступно (переход на другую страницу)
+            return
+        self._net_in("http", resp.url, text)
+
+    def _net_in(self, kind: str, url: str, payload) -> None:
+        if not self._listening():
+            return
+        try:
+            drops, cases = self.net.feed(kind, url, payload)
+        except Exception as e:  # noqa: BLE001 — непонятное сообщение не должно ронять чтение
+            log.debug("данные сайта: %r", e)
+            return
+        fresh = {k: v for k, v in cases.items() if self._net_cases.get(k) != v}
+        if fresh:
+            self._net_cases.update(fresh)
+            cards = [{"name": k, "price": v} for k, v in fresh.items()]
+            try:
+                if self.on_cases:
+                    self.on_cases(cards)
+                else:
+                    from ..caseinfo import save_dom_prices
+                    save_dom_prices(self.cfg, cards)
+            except Exception as e:  # noqa: BLE001
+                log.debug("цены кейсов из данных сайта: %r", e)
+        if drops and self._q is not None:
+            for d in drops:
+                self._q.put_nowait((None, json.dumps({"event": "net", "data": d}, ensure_ascii=False)))
+
+    def _save_net_debug(self) -> None:
+        if not self.net.on or not self.net.changed:
+            return
+        self.net.changed = False
+        try:
+            self.net_debug_path.parent.mkdir(parents=True, exist_ok=True)
+            self.net_debug_path.write_text(json.dumps(self.net.debug(), ensure_ascii=False, indent=1), encoding="utf-8")
+        except OSError as e:
+            log.debug("устройство сообщений сайта не сохранено: %r", e)
 
     def _user_busy(self, now_m: float) -> bool:
         """Окном сайта сейчас пользуются: перезагрузка сбила бы открытие кейса, апгрейд или вход."""
@@ -312,6 +414,7 @@ class DOMSource:
         except ImportError as e:  # pragma: no cover
             raise SourceError("DOM-режим требует: pip install playwright && python -m playwright install chromium") from e
         q: asyncio.Queue[str] = asyncio.Queue()
+        self._q = q
         backoff = Backoff(start=5, cap=120)
         self.profile_dir.mkdir(parents=True, exist_ok=True)
         async with async_playwright() as p:
@@ -351,7 +454,8 @@ class DOMSource:
                     self.page = page
                     if id(page) not in hooked:
                         hooked.add(id(page))
-                        page.on("websocket", lambda ws: self.page_ws_urls.append(ws.url.split("?")[0]))
+                        page.on("websocket", self._on_ws)
+                        page.on("response", self._on_response)
                         page.on("domcontentloaded", lambda pg: self._on_loaded(pg, lambda: payload))
                     try:
                         if first:
@@ -370,6 +474,7 @@ class DOMSource:
                         self.connected = True
                         opened = last_drop = time.monotonic()
                         last_ov = 0.0
+                        last_net_dbg = opened - 10      # первый раз — через 20 с, потом раз в полминуты
                         nofeed_told = idle_told = False
                         while True:
                             try:
@@ -405,9 +510,19 @@ class DOMSource:
                                 elif ev == "dom-overlay":
                                     self.overlay_state = json.loads(text).get("data", {}) or {}
                                     out = False
+                                elif ev == "net":
+                                    last_drop = now_m
+                                    self.net_drops += 1
+                                    out = self.watch_feed
+                                    if not self.net_active:
+                                        self.net_active = True
+                                        backoff.reset()
+                                        self.notify("лента читается из данных сайта, как на case-battle "
+                                                    f"({self.net.first_from}): там есть цена и кейс")
                                 elif ev == "dom":
                                     last_drop = now_m
-                                    out = self.watch_feed
+                                    # данные сайта полнее блока на странице; два источника сразу дали бы повторы
+                                    out = self.watch_feed and not self.net_active and self.feed_from != "net"
                                 if out:
                                     yield RawMessage(self.last_message_at, text)
                             if page.is_closed():
@@ -437,9 +552,12 @@ class DOMSource:
                                     self.notify("настройки поиска ленты взяты из файла сайта, страница не перезагружалась")
                                 except Exception as e:  # noqa: BLE001 — страница перезагружается: возьмёт настройки сама
                                     log.debug("настройки: %r", e)
+                            if now_m - last_net_dbg >= 30:
+                                last_net_dbg = now_m
+                                self._save_net_debug()
                             if not self.watch_feed:
                                 continue
-                            locked = self.status.get("state") in ("locked", "watching")
+                            locked = self.status.get("state") in ("locked", "watching") or self.net_active
                             if locked:
                                 ever_locked, nofeed_told = True, False
                             elif now_m - max(opened, self._loaded_at) > self.search_timeout and not nofeed_told:
@@ -449,8 +567,9 @@ class DOMSource:
                                     self.notify("на открытой странице сайта нет ленты дропов. Чтение продолжится, "
                                                 "когда откроете страницу с лентой, например главную")
                                 else:
-                                    self.notify("лента на странице пока не найдена: продолжаю искать, страницу не "
-                                                f"перезагружаю. Что программа видит на странице: {self.debug_path}")
+                                    self.notify("лента пока не найдена ни в данных сайта, ни на странице: продолжаю "
+                                                "искать, страницу не перезагружаю. Что программа видит: "
+                                                f"{self.net_debug_path} и {self.debug_path}")
                             due = None
                             if locked and now_m - last_drop > self.idle_timeout:
                                 due = f"нет новых дропов {self.idle_timeout:.0f} с — перезагружаю"
@@ -477,6 +596,9 @@ class DOMSource:
             finally:
                 self.connected = False
                 self.page = None
+                self._save_net_debug()
+                for t in list(self._tasks):
+                    t.cancel()
                 try:
                     await ctx.close()
                 except Exception:  # noqa: BLE001 — уже закрыт

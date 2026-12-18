@@ -127,7 +127,11 @@ class Runtime:
         def cb(new, _t):
             now = time.time()
             for d in new:
-                book.add(now, d.kind, d.item, d.price, d.case)   # время прихода: часы сайта могут врать
+                # Время прихода: часы сайта могут врать. Но событие из истории, которую сайт прислал при
+                # открытии страницы (оно старше на минуты), ложится на своё время, а не на «сейчас».
+                age = now - d.ts
+                if age <= book.window:
+                    book.add(d.ts if age > 5 else now, d.kind, d.item, d.price, d.case)
                 sr.session_drops += 1
                 sr.last_drop_at = d.ts
                 if sr.state in ("starting", "check"):
