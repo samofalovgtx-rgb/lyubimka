@@ -5,7 +5,7 @@ from rich.panel import Panel
 from rich.table import Table
 
 from .feed import fmt_price
-from .odds import CaseStat, overall_filter
+from .odds import CaseStat, overall_filter, site_overall
 
 FOOTER = ("Каждое открытие независимо: шанс не растёт оттого, что предмет давно не выпадал, "
           "и не зависит от времени суток или «активности» ленты.")
@@ -44,6 +44,12 @@ def render_summary(console, site: str, stats: list[CaseStat], currency: str, top
                           "в основном дорогие дропы. Для них показывается доля в ленте, а не шанс открытия.")
         else:
             console.print(f"[green]{checked} проверенных кейсов похожи на полную ленту.[/]")
+    ov = site_overall(stats)
+    if ov["profit"] is not None:
+        console.print(f"[bold]Шанс окупить открытие на {site}: {_pct(ov['profit'], 0)}[/] "
+                      f"(95%: {_pct(ov['profit_lo'], 0)}–{_pct(ov['profit_hi'], 0)}), кейс в среднем возвращает "
+                      f"{_pct(ov['rtp'], 0)} цены. Посчитано по {ov['cases_used']} из {ov['cases_total']} кейсов этого "
+                      "сайта: витрина и кейсы с малым числом открытий не считаются.", soft_wrap=True)
 
 
 def render_case(console, s: CaseStat, currency: str, top: int = 25) -> None:

@@ -94,6 +94,9 @@ class CaseStat:
     profit: float | None = None      # доля дропов не дешевле цены кейса = шанс окупить открытие
     profit_lo: float | None = None
     profit_hi: float | None = None
+    n_priced: int = 0                # дропов с известной ценой
+    k_profit: int = 0                # из них не дешевле цены кейса
+    sum_priced: float = 0.0          # сумма их цен
 
 
 def _declared(case_cfg: dict) -> tuple[dict[str, float], dict[str, float]]:
@@ -131,11 +134,12 @@ def case_stats(drops: list[Drop], cases_cfg: dict | None = None, prices: dict[st
         avg = sum(priced) / len(priced) if priced else None
         rtp = avg / price if (avg is not None and price) else None
         cheap = sum(p < price for p in priced) / len(priced) if (priced and price) else None
-        st = CaseStat(case, n, price, avg, rtp, cheap, None, enough=n >= min_openings)
+        st = CaseStat(case, n, price, avg, rtp, cheap, None, enough=n >= min_openings,
+                      n_priced=len(priced), sum_priced=sum(priced))
         if priced and price:
-            k_profit = sum(p >= price for p in priced)
-            st.profit = k_profit / len(priced)
-            st.profit_lo, st.profit_hi = wilson(k_profit, len(priced))
+            st.k_profit = sum(p >= price for p in priced)
+            st.profit = st.k_profit / len(priced)
+            st.profit_lo, st.profit_hi = wilson(st.k_profit, len(priced))
         if price is None:
             st.reasons.append("цена кейса неизвестна — полноту ленты проверить нельзя")
         elif st.enough:
@@ -188,6 +192,33 @@ def overall_filter(stats: list[CaseStat]) -> tuple[int, int]:
     return sum(1 for s in checked if s.filtered), len(checked)
 
 
+def site_overall(stats: list[CaseStat]) -> dict:
+    """Общий шанс окупить открытие на одном сайте.
+
+    Считается только по кейсам этого сайта, лента которых похожа на полную и набрала MIN_OPENINGS
+    открытий: витрина завысила бы шанс. Кейсы весят столько, сколько их открывают.
+    """
+    used = [s for s in stats if s.filtered is False and s.enough and s.price and s.n_priced]
+    out = {"cases_total": len(stats), "cases_used": len(used),
+           "showcase": sum(1 for s in stats if s.enough and s.filtered),
+           "little": sum(1 for s in stats if not s.enough),
+           "no_price": sum(1 for s in stats if s.enough and s.filtered is None),
+           "opens_total": sum(s.n for s in stats), "opens_used": sum(s.n for s in used),
+           "profit": None, "profit_lo": None, "profit_hi": None, "rtp": None,
+           "avg_price": None, "avg_return": None}
+    n = sum(s.n_priced for s in used)
+    if not n:
+        return out
+    k = sum(s.k_profit for s in used)
+    spent = sum(s.n_priced * s.price for s in used)
+    got = sum(s.sum_priced for s in used)
+    out["profit"] = k / n
+    out["profit_lo"], out["profit_hi"] = wilson(k, n)
+    out["rtp"] = got / spent
+    out["avg_price"], out["avg_return"] = spent / n, got / n
+    return out
+
+
 def site_odds(cfg: dict, db_path: str | Path) -> tuple[list[CaseStat], list[Drop]]:
     """Шансы по базе сайта: открытия кейсов из SQLite + цены кейсов (yaml, страница сайта)."""
     from .caseinfo import case_prices
@@ -208,11 +239,17 @@ def to_payload(cfg: dict, stats: list[CaseStat], drops: list[Drop], max_cases: i
                max_items: int = 15, license_label: str = "") -> dict:
     """Данные для панели шансов в окне сайта (overlay.js) и для окна приложения."""
     bad, checked = overall_filter(stats)
+    ov = site_overall(stats)
+    for key in ("profit", "profit_lo", "profit_hi", "rtp"):
+        ov[key] = _r(ov[key])
+    for key in ("avg_price", "avg_return"):
+        ov[key] = _r(ov[key], 2)
     return {
         "site": cfg["name"], "currency": cfg.get("currency", ""), "updated": time.strftime("%H:%M"),
         "license": license_label,
         "min": MIN_OPENINGS, "total": len(drops), "bad": bad, "checked": checked,
         "since": min((d.ts for d in drops), default=None),
+        "overall": ov,
         "cases": [{
             "name": s.case, "key": norm(s.case), "n": s.n, "price": s.price, "avg": _r(s.avg_drop, 2),
             "rtp": _r(s.rtp_feed, 3), "cheap": _r(s.cheap_share, 3), "filtered": s.filtered, "enough": s.enough,

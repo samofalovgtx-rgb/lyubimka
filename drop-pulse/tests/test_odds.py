@@ -6,8 +6,8 @@ import httpx
 
 from drop_pulse.caseinfo import case_prices, norm, parse_case_prices, save_dom_prices
 from drop_pulse.model import Drop
-from drop_pulse.odds import (binom_two_sided, case_stats, opens_needed, overall_filter, site_odds, to_payload,
-                             upgrade_math, wilson)
+from drop_pulse.odds import (binom_two_sided, case_stats, opens_needed, overall_filter, site_odds, site_overall,
+                             to_payload, upgrade_math, wilson)
 from drop_pulse.store import Store
 
 
@@ -183,3 +183,23 @@ def test_upgrade_math():
         except ValueError:
             continue
         raise AssertionError(bad)
+
+
+def test_site_overall_uses_only_full_feed_cases_of_one_site():
+    full = _drops("Full", [("Knife", 2000, 2), ("AK", 120, 18), ("P250", 20, 80)])      # окупается 20%
+    full2 = _drops("Second", [("M4", 400, 30), ("Glock", 50, 70)])                      # окупается 30%
+    show = _drops("Show", [("Dragon", 9000, 40)])                                       # витрина: одни выигрыши
+    small = _drops("Small", [("Deagle", 500, 5)])                                       # мало данных
+    stats = case_stats(full + full2 + show + small, prices={"Full": 100, "Second": 200, "Show": 500, "Small": 100})
+    ov = site_overall(stats)
+    assert ov["cases_total"] == 4 and ov["cases_used"] == 2
+    assert ov["showcase"] == 1 and ov["little"] == 1 and ov["no_price"] == 0
+    assert math.isclose(ov["profit"], (20 + 30) / 200)               # витрина и «мало данных» не входят
+    assert ov["profit_lo"] < ov["profit"] < ov["profit_hi"]
+    spent = 100 * 100 + 100 * 200
+    got = 2 * 2000 + 18 * 120 + 80 * 20 + 30 * 400 + 70 * 50
+    assert math.isclose(ov["rtp"], got / spent) and math.isclose(ov["avg_price"], spent / 200)
+    assert ov["opens_used"] == 200 and ov["opens_total"] == 245
+    only_show = site_overall(case_stats(show, prices={"Show": 500}))
+    assert only_show["profit"] is None and only_show["showcase"] == 1
+    assert site_overall([])["profit"] is None

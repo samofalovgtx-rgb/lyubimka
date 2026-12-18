@@ -75,7 +75,7 @@ def test_activate_and_use(env):
         st = await (await c.get("/api/state", headers=H)).json()
         assert [x["name"] for x in st["sites"]] == ["casebattle"]
         o = await (await c.get("/api/odds?site=casebattle", headers=H)).json()
-        assert o["license"] == "Тестер" and o["title"]
+        assert o["license"] == "Тестер" and o["title"] and o["overall"]["cases_total"] == 0
         assert (await c.get("/api/odds?site=nope", headers=H)).status == 404
         u = await (await c.get("/api/upgrade?stake=500&target=1500&chance=31", headers=H)).json()
         assert u["fair"] == pytest.approx(1 / 3) and u["ev"] == pytest.approx(0.93)

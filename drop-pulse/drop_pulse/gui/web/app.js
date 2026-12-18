@@ -5,7 +5,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmtNum = (v, d = 0) => v == null ? "—" : Number(v).toLocaleString("ru-RU", { minimumFractionDigits: d, maximumFractionDigits: d });
-const money = (v, cur = "₽") => v == null ? "—" : `${fmtNum(v, Math.abs(v) < 100 && v % 1 ? 2 : 0)} ${cur || ""}`.trim();
+const money = (v, cur = "₽") => v == null ? "—" : `${fmtNum(v, Math.abs(v) < 100 && v % 1 ? 2 : 0)}\u00a0${cur || ""}`.trim();
 const pct = (x, d = 1) => {
   if (x == null) return "—";
   const v = x * 100;
@@ -168,12 +168,42 @@ window.addEventListener("hashchange", () => go(location.hash.slice(1)));
 // ---------- состояние сайтов ----------
 const STATE_WORD = { stopped: "выключен", starting: "запускается", check: "ждёт проверку", running: "идёт", error: "ошибка" };
 
-function renderLamps() {
-  const anyOn = state.sites.some((s) => s.state !== "stopped" && s.state !== "error");
-  $("#lamps").innerHTML = state.sites.map((s) =>
-    `<span class="lamp" data-state="${esc(s.state)}" title="${esc(s.message)}"><i></i><b>${esc(s.title)}</b>${esc(STATE_WORD[s.state] || s.state)}</span>`).join("") +
-    `<button class="btn btn-sm ${anyOn ? "btn-quiet" : "btn-brass"}" data-site-action="${anyOn ? "stop" : "start"}" data-site="*">${anyOn ? "Остановить все" : "Запустить все"}</button>`;
+// Выбранный сайт: главная и «Шансы по кейсам» считают только по нему.
+let curSite = localStorage.getItem("hld-site") || localStorage.getItem("hld-home-site") || "";
+
+function pickDefaultSite() {
+  if (state.sites.some((s) => s.name === curSite)) return;
+  curSite = (state.sites.slice().sort((a, b) => b.case_openings - a.case_openings)[0] || {}).name || "";
 }
+
+const siteTitle = (name) => ((state && state.sites.find((s) => s.name === name)) || { title: name }).title;
+
+function renderLamps() {
+  pickDefaultSite();
+  const cur = state.sites.find((s) => s.name === curSite);
+  const on = cur && cur.state !== "stopped" && cur.state !== "error";
+  const html = `<div class="sitebar" role="tablist" aria-label="Сайт для подсчёта">` + state.sites.map((s) =>
+    `<button type="button" role="tab" class="lamp" aria-selected="${s.name === curSite}" data-pick-site="${esc(s.name)}" data-state="${esc(s.state)}" title="${esc(s.message)}"><i></i><b>${esc(s.title)}</b>${esc(STATE_WORD[s.state] || s.state)}</button>`).join("") +
+    `</div>` + (cur ? `<button class="btn btn-sm ${on ? "btn-quiet" : "btn-brass"}" data-site-action="${on ? "stop" : "start"}" data-site="${esc(cur.name)}">${on ? "Остановить" : "Запустить"} ${esc(cur.title)}</button>` : "");
+  const box = $("#lamps");
+  if (box.dataset.html !== html) { box.innerHTML = html; box.dataset.html = html; }
+}
+
+function pickSite(name) {
+  if (name === curSite) return;
+  curSite = name;
+  localStorage.setItem("hld-site", curSite);
+  homeCase = "*"; oddsCase = "";
+  $("#odds-case").hidden = true;
+  renderLamps();
+  if (view === "home") refreshHome();
+  if (view === "odds") loadOdds();
+}
+
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-pick-site]");
+  if (t) pickSite(t.dataset.pickSite);
+});
 
 function renderSites() {
   $("#sites-body").innerHTML = state.sites.map((s) => {
@@ -205,7 +235,8 @@ document.addEventListener("click", async (e) => {
     const action = b.dataset.siteAction;
     state = await api("/api/sites", { method: "POST", body: { name: b.dataset.site, action } });
     renderState();
-    if (action === "start") toast("Запускаю. Сайты с проверкой откроются в отдельных окнах");
+    if (action === "start") toast(b.dataset.site === "*" ? "Запускаю. Сайты с проверкой откроются в отдельных окнах"
+      : `Запускаю ${siteTitle(b.dataset.site)}. Если сайт откроется в отдельном окне с проверкой, пройдите её там`);
   } catch (ex) { toast(ex.message); }
   finally { b.disabled = false; }
 });
@@ -213,7 +244,6 @@ document.addEventListener("click", async (e) => {
 function renderState() {
   renderLamps();
   if (view === "feed") { renderSites(); renderFeed(); }
-  if (view === "home") fillCaseSites();
 }
 
 async function poll() {
@@ -235,17 +265,16 @@ function feedTag(c) {
   return c.filtered ? `<span class="tag tag-bad">витрина</span>` : `<span class="tag tag-ok">похожа на полную</span>`;
 }
 
-let oddsSite = localStorage.getItem("hld-odds-site") || "";
 let oddsCase = "";
 
 async function loadOdds() {
   if (!state) return;
-  const sites = state.sites;
-  if (!sites.some((s) => s.name === oddsSite)) oddsSite = (sites.slice().sort((a, b) => b.case_openings - a.case_openings)[0] || {}).name || "";
-  $("#odds-sites").innerHTML = sites.map((s) =>
-    `<button role="tab" aria-selected="${s.name === oddsSite}" data-odds-site="${esc(s.name)}">${esc(s.title)}</button>`).join("");
-  if (!oddsSite) return;
-  const d = await getOdds(oddsSite);
+  pickDefaultSite();
+  if (!curSite) return;
+  const site = curSite;
+  $("#odds-title").textContent = `Шансы по кейсам на ${siteTitle(site)}`;
+  const d = await getOdds(site);
+  if (site !== curSite) return;
   $("#odds-empty").hidden = d.cases.length > 0;
   const warn = $("#odds-warn");
   warn.hidden = !d.bad;
@@ -259,10 +288,8 @@ async function loadOdds() {
 }
 
 document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-odds-site]");
-  if (t) { oddsSite = t.dataset.oddsSite; oddsCase = ""; localStorage.setItem("hld-odds-site", oddsSite); $("#odds-case").hidden = true; loadOdds(); return; }
   const r = e.target.closest("#odds-body tr[data-case]");
-  if (r) { oddsCase = r.dataset.case; $$("#odds-body tr").forEach((x) => x.setAttribute("aria-selected", x === r)); getOdds(oddsSite).then((d) => renderCaseDetail(d, d.cases.find((c) => c.name === oddsCase))); }
+  if (r) { oddsCase = r.dataset.case; $$("#odds-body tr").forEach((x) => x.setAttribute("aria-selected", x === r)); getOdds(curSite).then((d) => renderCaseDetail(d, d.cases.find((c) => c.name === oddsCase))); }
 });
 
 function renderCaseDetail(d, c) {
@@ -284,38 +311,69 @@ function renderCaseDetail(d, c) {
 }
 
 // ---------- главная: кейс ----------
-let homeSite = localStorage.getItem("hld-home-site") || "";
-let homeCase = localStorage.getItem("hld-home-case") || "";
-
-function fillCaseSites() {
-  const sel = $("#case-site");
-  const sites = state.sites.slice().sort((a, b) => b.case_openings - a.case_openings);
-  if (!sites.some((s) => s.name === homeSite)) homeSite = (sites[0] || {}).name || "";
-  const html = sites.map((s) => `<option value="${esc(s.name)}"${s.name === homeSite ? " selected" : ""}>${esc(s.title)}</option>`).join("");
-  if (sel.dataset.html !== html) { sel.innerHTML = html; sel.dataset.html = html; }
-}
+// «*» — все кейсы выбранного сайта: общий шанс окупить открытие на этом сайте.
+let homeCase = localStorage.getItem("hld-home-case") || "*";
 
 async function refreshHome() {
   if (!state) return;
-  fillCaseSites();
-  if (!homeSite) return;
+  pickDefaultSite();
+  if (!curSite) return;
+  const site = curSite;
   let d;
-  try { d = await getOdds(homeSite); } catch (e) { return; }
+  try { d = await getOdds(site); } catch (e) { return; }
+  if (site !== curSite) return;
   const sel = $("#case-name");
   const cases = d.cases;
-  if (!cases.some((c) => c.name === homeCase)) {
-    const best = cases.find((c) => c.enough && c.filtered === false) || cases[0];
-    homeCase = best ? best.name : "";
-  }
-  const html = cases.length
-    ? cases.map((c) => `<option value="${esc(c.name)}"${c.name === homeCase ? " selected" : ""}>${esc(c.name)} (${c.n})</option>`).join("")
-    : `<option value="">нет данных</option>`;
+  if (homeCase !== "*" && !cases.some((c) => c.name === homeCase)) homeCase = "*";
+  const html = `<option value="*"${homeCase === "*" ? " selected" : ""}>Все кейсы ${esc(d.title || site)}</option>` +
+    cases.map((c) => `<option value="${esc(c.name)}"${c.name === homeCase ? " selected" : ""}>${esc(c.name)} (${c.n})</option>`).join("");
   if (sel.dataset.html !== html) { sel.innerHTML = html; sel.dataset.html = html; }
-  renderCaseInstrument(d, cases.find((c) => c.name === homeCase));
+  if (homeCase === "*") renderSiteInstrument(d);
+  else renderCaseInstrument(d, cases.find((c) => c.name === homeCase));
 }
 
-$("#case-site").addEventListener("change", (e) => { homeSite = e.target.value; localStorage.setItem("hld-home-site", homeSite); homeCase = ""; refreshHome(); });
 $("#case-name").addEventListener("change", (e) => { homeCase = e.target.value; localStorage.setItem("hld-home-case", homeCase); refreshHome(); });
+
+const caseWord = (n) => (n % 10 === 1 && n % 100 !== 11 ? "кейс" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "кейса" : "кейсов");
+
+function renderSiteInstrument(d) {
+  const dial = $("#dial-case"), num = $("#case-num"), cap = $("#case-cap"), verdict = $("#case-verdict"), facts = $("#case-facts");
+  const o = d.overall || {}, cur = d.currency, title = d.title || d.site;
+  verdict.classList.remove("is-warn");
+  num.classList.remove("is-unknown");
+  cap.textContent = `шанс окупить открытие на ${title}`;
+  const left = [o.showcase ? `${o.showcase} — витрина` : "", o.little ? `${o.little} — мало данных` : "",
+    o.no_price ? `${o.no_price} — без цены` : ""].filter(Boolean).join(", ");
+  if (o.profit != null) {
+    setDial(dial, { mode: "estimate", value: o.profit, lo: o.profit_lo, hi: o.profit_hi });
+    num.textContent = pct(o.profit, 0);
+    const diff = o.avg_return - o.avg_price;
+    verdict.textContent = `На ${title} открытие окупается примерно ${oneIn(o.profit)}. В среднем кейс возвращает ` +
+      `${pct(o.rtp, 0)} цены: ${diff < 0 ? "минус" : "плюс"} ${money(Math.abs(diff), cur)} с открытия.`;
+  } else if (!o.cases_total) {
+    setDial(dial, { mode: "off" });
+    num.textContent = "—"; num.classList.add("is-unknown");
+    verdict.textContent = `По ${title} пока нет открытий кейсов. Запустите сайт кнопкой вверху: через 20–30 минут здесь появится оценка.`;
+  } else if (o.showcase && !o.little && !o.no_price) {
+    setDial(dial, { mode: "unknown" });
+    num.textContent = "?"; num.classList.add("is-unknown");
+    verdict.classList.add("is-warn");
+    verdict.textContent = `Все кейсы ${title} с данными похожи на витрину: в ленте почти одни выигрыши. Настоящий шанс окупить ниже, и по ленте его не узнать.`;
+  } else {
+    setDial(dial, { mode: "off" });
+    num.textContent = "—"; num.classList.add("is-unknown");
+    verdict.textContent = o.no_price && !o.little
+      ? "Цены кейсов неизвестны. Откройте главную страницу сайта в его окне: программа прочитает цены с карточек кейсов."
+      : `Мало данных: ни у одного кейса с полной лентой нет ${d.min} открытий. Оценка появится, когда лента наберёт больше.`;
+  }
+  facts.innerHTML = !o.cases_total ? "" : `
+    <dt>Посчитано по</dt><dd>${o.cases_used} ${caseWord(o.cases_used)} из ${o.cases_total}</dd>
+    <dt>Открытий в расчёте</dt><dd>${fmtNum(o.opens_used)} из ${fmtNum(o.opens_total)}</dd>
+    <dt>Средняя цена кейса</dt><dd>${money(o.avg_price, cur)}</dd>
+    <dt>Средний дроп</dt><dd>${money(o.avg_return, cur)}</dd>
+    <dt>95% интервал</dt><dd>${o.profit != null ? `${pct(o.profit_lo, 0)} – ${pct(o.profit_hi, 0)}` : "—"}</dd>
+    <dt>Не вошли</dt><dd>${left || "—"}</dd>`;
+}
 
 function renderCaseInstrument(d, c) {
   const dial = $("#dial-case"), num = $("#case-num"), cap = $("#case-cap"), verdict = $("#case-verdict"), facts = $("#case-facts");

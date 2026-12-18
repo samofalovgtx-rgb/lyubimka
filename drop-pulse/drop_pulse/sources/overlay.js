@@ -126,7 +126,15 @@
   }
 
   function summaryHtml() {
-    let h = `<div class="dim">Открытий кейсов в базе: ${data.total}. Откройте страницу кейса — покажу его предметы.</div>`;
+    let h = "";
+    const o = data.overall;
+    if (o && o.profit != null) {
+      h += `<div class="gauge"><b>${pct(o.profit, 0)}</b><span>шанс окупить открытие на этом сайте (95%: ${pct(o.profit_lo, 0)}–${pct(o.profit_hi, 0)}),` +
+        ` по ${o.cases_used} из ${o.cases_total} кейсов; витрина не считается</span></div>`;
+    } else if (o && o.showcase && !o.little && !o.no_price) {
+      h += `<div class="gauge"><b class="q">?</b><span>шанс окупить открытие на этом сайте: все кейсы с данными похожи на витрину</span></div>`;
+    }
+    h += `<div class="dim">Открытий кейсов в базе: ${data.total}. Откройте страницу кейса — покажу его предметы.</div>`;
     if (data.checked) {
       h += data.bad
         ? `<div class="warn">${data.bad} из ${data.checked} проверенных кейсов похожи на витрину: лента показывает в основном дорогие дропы, поэтому её доли — не шансы.</div>`

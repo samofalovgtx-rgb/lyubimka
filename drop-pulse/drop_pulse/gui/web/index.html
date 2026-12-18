@@ -53,9 +53,8 @@
       <div class="panel instruments">
         <article class="instrument" id="inst-case">
           <header class="inst-head">
-            <h2>Кейс</h2>
+            <h2>Кейсы</h2>
             <div class="inst-pick">
-              <select id="case-site" aria-label="Сайт"></select>
               <select id="case-name" aria-label="Кейс"></select>
             </div>
           </header>
@@ -113,15 +112,14 @@
     <section class="view" id="view-odds" data-title="Шансы по кейсам" hidden>
       <div class="panel">
         <div class="panel-head">
-          <h2>Шансы по кейсам</h2>
-          <div class="seg" id="odds-sites" role="tablist" aria-label="Сайт"></div>
+          <h2 id="odds-title">Шансы по кейсам</h2>
         </div>
         <p class="warn" id="odds-warn" hidden></p>
         <table class="grid odds-grid">
           <thead><tr><th>Кейс</th><th class="r">Цена</th><th class="r">Открытий</th><th class="r">Окупаются</th><th class="r">Средний дроп</th><th>Лента</th></tr></thead>
           <tbody id="odds-body"></tbody>
         </table>
-        <p class="empty" id="odds-empty" hidden>По этому сайту пока нет открытий кейсов. Запустите его в разделе «Лента и сайты» и подождите 20–30 минут.</p>
+        <p class="empty" id="odds-empty" hidden>По этому сайту пока нет открытий кейсов. Запустите его кнопкой вверху и подождите 20–30 минут.</p>
       </div>
       <div class="panel" id="odds-case" hidden></div>
     </section>

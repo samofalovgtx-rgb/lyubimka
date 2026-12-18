@@ -35,7 +35,7 @@ async def drain(src) -> None:
 
 
 def summary_text(cfg: dict, db_path: str) -> str | None:
-    from .odds import overall_filter, site_odds
+    from .odds import overall_filter, site_odds, site_overall
     stats, drops = site_odds(cfg, db_path)
     if not drops:
         return None
@@ -44,4 +44,8 @@ def summary_text(cfg: dict, db_path: str) -> str | None:
     text = f"шансы: открытий кейсов {len(drops)}, кейсов с данными (≥30 открытий) {enough}"
     if checked:
         text += f", похожи на витрину {bad} из {checked} проверенных"
+    ov = site_overall(stats)
+    if ov["profit"] is not None:
+        text += (f"; шанс окупить открытие на этом сайте {ov['profit']:.0%} "
+                 f"(по {ov['cases_used']} из {ov['cases_total']} кейсов, витрина не считается)")
     return text + ". Подробно — панель в окне сайта или раздел «Шансы»."
