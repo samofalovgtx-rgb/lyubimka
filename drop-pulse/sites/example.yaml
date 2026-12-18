@@ -1,0 +1,65 @@
+# Шаблон настроек сайта. Скопируйте в sites/<site>.yaml и поправьте под ленту сайта.
+name: example
+url: https://example.com          # главная страница (из неё берётся Origin для WebSocket)
+currency: "₽"
+timezone: UTC                      # для времени в ISO-формате без зоны
+
+source:
+  type: ws                         # ws | poll | dom
+  url: wss://example.com/socket.io/?EIO=4&transport=websocket
+  protocol: socketio               # raw | socketio (centrifugo — это raw + on_open + auto_reply)
+  namespace: /
+  on_open:                         # что отправить после подключения (подписка на публичную ленту)
+    - '42["subscribe","live-drops"]'
+  auto_reply: {}                   # для raw: {"<входящее>": "<ответ>"}, например {"{}": "{}"} у centrifugo
+  idle_timeout: 120                # переподключиться, если тишина дольше (сек)
+
+  # poll-режим:
+  # type: poll
+  # url: https://example.com/api/live-drops?limit=20
+  # interval: 3                    # сек, не меньше 2
+
+  # dom-режим (крайний случай):
+  # type: dom
+  # url: https://example.com/
+  # container: ".live-feed"        # блок ленты
+  # item: ".live-feed__item"       # один дроп
+  # fields: {case: ".case-name", item: ".item-name", price: ".price", rarity: "@data-rarity"}
+
+parse:
+  frame: socketio                  # json | socketio | centrifugo
+  # для json: event_path / payload_path — где имя события и полезная нагрузка
+  rules:
+    - event: live-drop             # имя события; "re:^drop" — регулярка; список — любое из
+      items: ""                    # путь к списку дропов или к одному дропу ("" — вся нагрузка)
+      fields:
+        ts:    {path: created_at, format: auto}   # auto | unix | unix_ms | iso
+        kind:  {path: type, map: {case: case, upgrade: upgrade, battle: battle, contract: contract}, default: case}
+        case:  [case.name, case.title]           # список путей — первый непустой
+        item:  {join: [item.name, item.exterior], sep: " "}
+        price: {path: item.price, scale: 1}      # scale: 0.01, если цена в копейках/центах
+        rarity: item.rarity
+        uid:   id                                 # ID дропа (не игрока) — для дедупликации
+    - event: live-history          # снимок последних дропов при подключении
+      history: true                # без времени с сайта такие события пропускаются
+      items: drops
+      fields: {ts: created_at, case: case.name, item: item.name, price: item.price, uid: id}
+    - event: online
+      skip: true
+
+# Метрики (этап 2), значения по умолчанию:
+metrics:
+  window_sec: 300
+  step_sec: 10
+  background_hours: 24
+  same_time_of_day: false
+  high_price: null                 # null → 95-й перцентиль цен за всю историю
+  weights: {tempo: 0.3, value_rate: 0.3, high_share: 0.4}
+
+# Заявленные сайтом цены кейсов и шансы (этап 4). Шансы — в процентах.
+cases:
+  "Example Case":
+    price: 99
+    odds:
+      "AK-47 | Redline (Field-Tested)": 1.5
+      "P250 | Sand Dune (Field-Tested)": 40
