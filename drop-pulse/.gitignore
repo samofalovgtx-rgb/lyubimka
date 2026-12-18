@@ -14,3 +14,5 @@ owner.key
 data/plan.json
 data/*.log
 data/.hld_seen
+data/*.dom-debug.json
+data/*.lock

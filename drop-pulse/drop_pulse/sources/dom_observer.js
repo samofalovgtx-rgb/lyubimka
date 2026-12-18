@@ -4,9 +4,10 @@
 //   {"event":"dom-status","data":{...}}                             — служебное
 //   {"event":"dom-cases","data":{cards:[{name, slug, alt, price}]}}  — цены кейсов с карточек на странице
 //   {"event":"dom-contents","data":{title, slug, path, price, items:[{name, price, rarity, chance}]}} — состав открытого кейса
+//   {"event":"dom-debug","data":{...}}                              — строение страницы для настройки поиска ленты
 // Ники, аватарки и ссылки на профили не читаются: такие элементы пропускаются.
 (() => {
-  const CFG = __CFG__;
+  let CFG = __CFG__;
   if (window.top !== window || window.__dpInstalled) return;
   // Только страницы самого сайта. На чужих адресах (вход через Steam, оплата) программа ничего не читает.
   if (CFG.hosts && !CFG.hosts.includes(location.hostname.replace(/^www\./, ""))) return;
@@ -61,7 +62,7 @@
   };
   const imgsOf = (root) => [...root.querySelectorAll("img")].filter((i) => {
     const s = (i.getAttribute("src") || "") + " " + cls(i);
-    return !/avatar|steamstatic|\/users?\//i.test(s) && !isUserish(i, root);
+    return !/avatar|\/users?\//i.test(s) && !isUserish(i, root);
   });
   const isNumText = (t) => /^\D{0,4}\d[\d\s\u00a0.,]*\s*[kк]?\D{0,5}$/i.test(t) && /\d/.test(t);
   const pricey = (x) => isNumText(x.t) && (CUR_RE.test(x.t) || PRICE_CLS.test(cls(x.el)) || PRICE_CLS.test(cls(x.el.parentElement))
@@ -228,21 +229,38 @@
     const sample = prev[0] || {};
     emit("dom-status", { state: "locked", why, selector: cssPath(container), visible: prev.length,
       sample_fields: Object.keys(sample).filter((k) => sample[k] != null) });
+    setTimeout(() => { if (locked === container) debugDump("лента найдена"); }, 3000);
   }
 
+  // Счётчики для диагностики: куда на странице добавляются элементы (включая пропущенные).
+  let dbg = new Map(), perf = { calls: 0, ms: 0, adds: 0, capped: 0 };
+  const FINDER_CAP = 80;   // столько новых элементов разбираем за одну пачку изменений: страница не должна тормозить
   const finder = new MutationObserver((muts) => {
     if (locked) return;
+    const t0 = performance.now();
+    let work = 0;
+    perf.calls++;
     for (const m of muts) {
       if (m.type !== "childList" || !(m.target instanceof Element)) continue;
+      if (m.target.closest && m.target.closest("#__dp_overlay")) continue;   // собственная панель программы
       for (const n of m.addedNodes) {
-        if (n.nodeType !== 1 || isUserish(n, n)) continue;
+        if (n.nodeType !== 1) continue;
+        perf.adds++;
+        let g = dbg.get(m.target);
+        if (!g) { if (dbg.size > 400) continue; g = { adds: 0, good: 0, skipped: 0, ticks: 0, tick: 0, last: null }; dbg.set(m.target, g); }
+        g.adds++;
+        if (t0 - g.tick > 250) { g.ticks++; g.tick = t0; }
+        g.last = n;
+        if (isUserish(n, n)) { g.skipped++; continue; }
+        if (++work > FINDER_CAP) { perf.capped++; continue; }
         let s = stats.get(m.target);
         if (!s) { s = { adds: 0, good: 0 }; stats.set(m.target, s); }
         s.adds++;
         const d = extract(n);
-        if (d.item && d.price) s.good++;
+        if (d.item && d.price) { s.good++; g.good++; }
       }
     }
+    perf.ms += performance.now() - t0;
     let best = null, bestGood = 0;
     for (const [el, s] of stats) {
       if (!document.contains(el)) { stats.delete(el); continue; }
@@ -352,27 +370,178 @@
     } catch (e) { }
   }
 
-  function tryLock() {
-    const c = document.querySelector(CFG.container);
-    if (c) lock(c, "selector"); else setTimeout(tryLock, 1000);
+  // ---------- диагностика: что программа видит на странице ----------
+  // Пишется только строение: теги, классы, адреса картинок без хвостов. Текст не сохраняется: вместо него длина
+  // и признаки (есть ли « | », цифры). Целиком остаются только числа с ценой. Ники в снимок не попадают.
+  const shape = (t) => {
+    t = (t || "").replace(/\s+/g, " ").trim();
+    if (!t) return null;
+    if (isNumText(t) && t.length <= 24) return JSON.stringify(t);
+    return "‹" + t.length + (/ \| /.test(t) ? ", «|»" : "") + (t.startsWith("★") ? ", ★" : "") + (/\d/.test(t) ? ", цифры" : "")
+      + (CUR_RE.test(t) ? ", валюта" : "") + "›";
+  };
+  const maskUrl = (u) => {
+    if (!u) return null;
+    if (/^data:/i.test(u)) return "data:…";
+    try {
+      const x = new URL(u, location.href);
+      const segs = x.pathname.split("/").filter(Boolean);
+      const head = segs.slice(0, 2).map((p) => p.replace(/\d{4,}/g, "#").slice(0, 24)).join("/");
+      const ext = (segs.length > 2 && /\.[a-z0-9]{2,5}$/i.test(x.pathname)) ? x.pathname.match(/\.[a-z0-9]{2,5}$/i)[0] : "";
+      return (x.host === location.host ? "" : x.host) + "/" + head + (segs.length > 2 ? "/…" + ext : "");
+    } catch (e) { return "‹адрес›"; }
+  };
+  const maskHref = (h) => {
+    if (!h) return null;
+    const m = h.match(CASE_HREF);
+    if (m) return h.split(/[?#]/)[0].slice(0, 60);          // адрес кейса — не личные данные
+    try {
+      const x = new URL(h, location.href);
+      const seg = x.pathname.split("/").filter(Boolean)[0] || "";
+      return (x.host === location.host ? "" : x.host) + "/" + seg.replace(/\d{4,}/g, "#").slice(0, 24) + (x.pathname.split("/").filter(Boolean).length > 1 ? "/…" : "");
+    } catch (e) { return "‹ссылка›"; }
+  };
+  const SAFE_VAL = /^[a-zа-я_-]{1,24}$/i;
+  function outline(el, depth, budget, out) {
+    if (!el || el.nodeType !== 1 || budget.n <= 0 || depth > 6) return out;
+    budget.n--;
+    let line = "  ".repeat(depth) + el.tagName.toLowerCase();
+    if (el.id) line += "#" + el.id.replace(/\d{3,}/g, "#").slice(0, 30);
+    const c = (el.getAttribute("class") || "").trim().replace(/\s+/g, ".");
+    if (c) line += "." + c.slice(0, 90);
+    for (const a of el.attributes) {
+      const k = a.name, v = a.value || "";
+      if (k === "class" || k === "id" || k === "style") continue;
+      if (k === "src" || k === "data-src" || k === "srcset") line += " " + k + "=" + maskUrl(v.split(/[ ,]/)[0]);
+      else if (k === "href") line += " href=" + maskHref(v);
+      else if (k === "alt" || k === "title" || k === "aria-label") { const sh = shape(v); if (sh) line += " " + k + "=" + sh; }
+      else if (k.startsWith("data-")) line += " " + k + "=" + (SAFE_VAL.test(v) || (/(price|cost|sum|rarity|quality|type|kind|color)/i.test(k) && v.length <= 24) ? v : "‹" + v.length + "›");
+    }
+    let cs = null;
+    try { cs = getComputedStyle(el); } catch (e) { }
+    if (cs) {
+      if (cs.display === "none" || cs.visibility === "hidden") line += " [скрыт]";
+      if (cs.backgroundImage && cs.backgroundImage !== "none") {
+        const m = cs.backgroundImage.match(/url\(["']?([^"')]+)/);
+        line += " bg=" + (m ? maskUrl(m[1]) : "градиент");
+      }
+      for (const v of [cs.color, cs.backgroundColor, cs.borderTopColor, cs.borderBottomColor, cs.borderLeftColor]) {
+        const m = (v || "").match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+        if (m && RARITY_COLORS[`${m[1]},${m[2]},${m[3]}`]) { line += " [цвет:" + RARITY_COLORS[`${m[1]},${m[2]},${m[3]}`] + "]"; break; }
+      }
+    }
+    if (USERISH.test(cls(el)) || USER_HREF.test(el.getAttribute("href") || "")) { out.push(line + " [игрок: внутрь не смотрю]"); return out; }
+    const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(" ");
+    const sh = shape(own);
+    if (sh) line += " " + sh;
+    out.push(line.slice(0, 260));
+    for (const k of el.children) outline(k, depth + 1, budget, out);
+    return out;
+  }
+  const parsedShape = (el) => {
+    try {
+      const d = extract(el);
+      return { item: shape(d.item), price: d.price, case: shape(d.case), rarity: d.rarity, kind: d.kind, uid: d.uid ? "есть" : null };
+    } catch (e) { return { error: String(e).slice(0, 80) }; }
+  };
+  const rectOf = (el) => { const r = el.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(","); };
+  const startedAt = Date.now();
+  function debugDump(why) {
+    const parents = [...dbg].filter(([el]) => document.contains(el) && !(el.closest && el.closest("#__dp_overlay")))
+      .sort((a, b) => b[1].ticks - a[1].ticks || b[1].adds - a[1].adds).slice(0, 5)
+      .map(([el, g]) => {
+        const smp = g.last && document.contains(g.last) ? g.last : el.firstElementChild;
+        return { path: cssPath(el), adds: g.adds, ticks: g.ticks, good: g.good, skipped: g.skipped, kids: el.children.length,
+          rect: rectOf(el), parsed: smp ? parsedShape(smp) : null, sample: smp ? outline(smp, 0, { n: 24 }, []) : [] };
+      });
+    // Ряды одинаковых карточек с картинками: лента может стоять, если прямо сейчас никто ничего не открывает.
+    const rows = [];
+    let seen = 0;
+    for (const el of document.querySelectorAll("div, ul, ol, section")) {
+      if (++seen > 6000) break;
+      const n = el.childElementCount;
+      if (n < 6 || n > 150 || (el.closest && el.closest("#__dp_overlay"))) continue;
+      const sig = new Map();
+      for (const k of el.children) { const key = k.tagName + "." + (k.classList[0] || ""); sig.set(key, (sig.get(key) || 0) + 1); }
+      const top = Math.max(...sig.values());
+      if (top / n < 0.8) continue;
+      let pics = 0;
+      for (const k of [...el.children].slice(0, 12)) if (k.querySelector("img, picture, [style*=background]")) pics++;
+      if (pics < Math.min(n, 12) * 0.6) continue;
+      rows.push({ el, n });
+    }
+    rows.sort((a, b) => b.n - a.n);
+    const repeats = rows.slice(0, 6).map(({ el, n }) => ({ path: cssPath(el), kids: n, rect: rectOf(el),
+      locked: el === locked, parsed: parsedShape(el.firstElementChild), sample: outline(el.firstElementChild, 0, { n: 22 }, []) }));
+    let shadow = 0, all = 0;
+    for (const e of document.querySelectorAll("*")) { if (++all > 8000) break; if (e.shadowRoot) shadow++; }
+    emit("dom-debug", {
+      why, at_s: Math.round((Date.now() - startedAt) / 1000), page: location.host + location.pathname.replace(/\d{4,}/g, "#"),
+      state: locked ? "locked" : "searching", locked: locked ? cssPath(locked) : null,
+      locked_cards: locked ? cardsOf(locked).length : 0, config: { container: CFG.container || null, item: CFG.item || null, fields: CFG.fields || {} },
+      elements: all, iframes: [...document.querySelectorAll("iframe")].slice(0, 6).map((f) => maskUrl(f.getAttribute("src") || "")),
+      canvases: document.querySelectorAll("canvas").length, shadow_roots: shadow,
+      finder: { calls: perf.calls, ms: Math.round(perf.ms), adds: perf.adds, capped: perf.capped, parents: dbg.size },
+      window: innerWidth + "x" + innerHeight, parents, repeats,
+    });
   }
 
+  // Пользуется ли человек окном: по этому программа решает, можно ли перезагрузить страницу.
+  let lastInput = Date.now();
+  for (const ev of ["pointerdown", "keydown", "wheel", "mousemove", "touchstart"]) {
+    window.addEventListener(ev, () => { lastInput = Date.now(); }, { capture: true, passive: true });
+  }
+
+  let gen = 0;
+  function tryLock(g) {
+    if (g !== gen || locked) return;
+    let c = null;
+    try { c = document.querySelector(CFG.container); } catch (e) { emit("dom-status", { state: "bad-selector", selector: CFG.container }); return; }
+    if (c) lock(c, "selector"); else setTimeout(() => tryLock(g), 1000);
+  }
+  function search() {
+    gen++;
+    locked = null; prev = []; stats = new Map();
+    feedObserver.disconnect(); finder.disconnect();
+    if (CFG.container) tryLock(gen);
+    else finder.observe(document.body, { childList: true, subtree: true });
+  }
+  // Новые настройки из файла сайта (container / item / fields) применяются без перезагрузки страницы.
+  window.__dpReconfigure = (json) => {
+    try { CFG = Object.assign({}, CFG, JSON.parse(json)); } catch (e) { return false; }
+    if (document.body) { search(); setTimeout(() => debugDump("настройки"), 4000); }
+    return true;
+  };
+
+  let lastDump = 0;
   function start() {
     if (!document.body) return setTimeout(start, 200);
-    if (CFG.container) tryLock();
-    else finder.observe(document.body, { childList: true, subtree: true });
+    search();
     setTimeout(emitCases, 3000);
     setInterval(emitContents, 4000);
+    setTimeout(() => { lastDump = Date.now(); debugDump("старт"); }, CFG.debug_first_ms || 20000);
     setInterval(() => {
       emitCases();
       if (locked && !document.contains(locked)) {  // компонент ленты перерисован целиком — ищем заново
-        locked = null; feedObserver.disconnect(); stats = new Map();
         emit("dom-status", { state: "lost" });
-        if (CFG.container) tryLock();
+        search();
       }
       emit("dom-status", { state: locked ? "watching" : "searching", idle_s: Math.round((Date.now() - lastAdd) / 1000),
-        visible: locked ? cardsOf(locked).length : 0, path: location.pathname });
+        visible: locked ? cardsOf(locked).length : 0, path: location.pathname,
+        input_s: Math.round((Date.now() - lastInput) / 1000), focused: document.hasFocus(),
+        shown: document.visibilityState === "visible" });
+      // снимок строения: чаще, пока лента не найдена
+      const every = (locked ? 600000 : 60000);
+      if (lastDump && Date.now() - lastDump >= (CFG.debug_every_ms || every)) { lastDump = Date.now(); debugDump(locked ? "лента читается" : "лента не найдена"); }
     }, CFG.status_ms || 30000);
   }
-  start();
+  // Свежие настройки берутся у программы при каждой загрузке страницы (файл сайта могли поправить).
+  let booted = false;
+  const boot = () => { if (!booted) { booted = true; start(); } };
+  try {
+    Promise.resolve(window.__dp_cfg ? window.__dp_cfg() : null)
+      .then((json) => { if (json) CFG = Object.assign({}, CFG, JSON.parse(json)); })
+      .catch(() => { }).then(boot);
+  } catch (e) { boot(); }
+  setTimeout(boot, 1500);
 })();

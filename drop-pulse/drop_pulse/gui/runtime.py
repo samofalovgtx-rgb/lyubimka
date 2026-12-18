@@ -143,10 +143,35 @@ class Runtime:
             viewer = DOMSource(viewer_cfg(cfg), lambda m: self._note_viewer(sr, m))
             viewer.overlay = overlay
             jobs.append(self._guard_viewer(sr, drain(viewer)))
+        watcher = asyncio.create_task(self._watch_cfg(sr, src)) if isinstance(src, DOMSource) else None
         try:
             await asyncio.gather(*jobs)
         finally:
+            if watcher:
+                watcher.cancel()
             store.close()
+
+    async def _watch_cfg(self, sr: SiteRun, src: DOMSource, every: float = 5) -> None:
+        """Поправили container / item / fields в файле сайта — применяем к открытому окну без перезапуска."""
+        def stamp() -> float:
+            try:
+                return sr.path.stat().st_mtime
+            except OSError:
+                return 0.0
+        seen = stamp()
+        while True:
+            await asyncio.sleep(every)
+            now = stamp()
+            if now == seen:
+                continue
+            seen = now
+            try:
+                cfg = load_site(sr.path)
+            except Exception as e:  # noqa: BLE001 — файл правят прямо сейчас
+                self._note(sr, f"файл сайта не прочитан: {e}")
+                continue
+            if cfg["source"].get("type") == "dom":
+                src.reconfigure(cfg["source"])
 
     def _note_viewer(self, sr: SiteRun, msg: str) -> None:
         sr.log.append((time.time(), "окно: " + msg))

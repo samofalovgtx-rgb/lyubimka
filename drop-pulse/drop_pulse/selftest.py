@@ -18,7 +18,8 @@ async def _dom_check(page: Path, seconds: float = 10) -> tuple[int, str, list[st
     with tempfile.TemporaryDirectory() as tmp:
         cfg = site_from_dict({"name": "selftest", "source": {
             "type": "dom", "url": page.as_uri() + "?mode=rerender", "headless": True,
-            "profile_dir": str(Path(tmp) / "profile"), "status_ms": 1000}})
+            "profile_dir": str(Path(tmp) / "profile"), "status_ms": 1000,
+            "debug_path": str(Path(tmp) / "dom-debug.json")}})
         notes: list[str] = []
         src = DOMSource(cfg, notify=notes.append)
         src.overlay_every = 1
@@ -51,7 +52,8 @@ async def _contents_check(page: Path, seconds: float = 9) -> tuple[int, str]:
     with tempfile.TemporaryDirectory() as tmp:
         cfg = site_from_dict({"name": "selftest", "source": {
             "type": "dom", "url": page.as_uri(), "headless": True, "watch_feed": False,
-            "profile_dir": str(Path(tmp) / "profile"), "status_ms": 1000}})
+            "profile_dir": str(Path(tmp) / "profile"), "status_ms": 1000,
+            "debug_path": str(Path(tmp) / "dom-debug.json")}})
         got: list[dict] = []
         src = DOMSource(cfg)
         src.on_cases = lambda cards: None

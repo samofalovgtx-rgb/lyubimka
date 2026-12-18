@@ -26,7 +26,8 @@ def _cfg(root, tmp_path, page, **src):
         "name": "domtest",
         "source": {"type": "dom", "url": (root / "tests" / "pages" / page).as_uri() if "?" not in page else
                    (root / "tests" / "pages" / page.split("?")[0]).as_uri() + "?" + page.split("?")[1],
-                   "headless": True, "profile_dir": str(tmp_path / "profile"), "status_ms": 1000, **src},
+                   "headless": True, "profile_dir": str(tmp_path / "profile"), "status_ms": 1000,
+                   "debug_path": str(tmp_path / "dom-debug.json"), **src},
         "parse": {"frame": "json", "event_path": "event", "payload_path": "data",
                   "rules": [{"event": "dom", "fields": {"item": "item", "price": "price", "case": "case",
                                                         "rarity": "rarity", "kind": "kind", "uid": "uid"}}]},
@@ -298,3 +299,153 @@ def test_store_opens_from_many_threads(tmp_path):
         [t.start() for t in ts]
         [t.join() for t in ts]
     assert not errors, errors[:3]
+
+
+# ---------- страницу не перезагружаем без нужды; снимок строения; настройки на лету ----------
+
+async def _run_for(src: DOMSource, seconds: float, each=None):
+    """Крутит источник seconds секунд; each(page) вызывается раз в полсекунды (например, двигать мышь)."""
+    msgs: list = []
+    agen = src.messages()
+
+    async def pump():
+        async for m in agen:
+            msgs.append(m)
+
+    task = asyncio.ensure_future(pump())
+    try:
+        loop = asyncio.get_running_loop()
+        end = loop.time() + seconds
+        while loop.time() < end:
+            if each and src.page is not None:
+                await each(src.page)
+            await asyncio.sleep(0.5)
+    finally:
+        task.cancel()
+        try:
+            await task
+        except (asyncio.CancelledError, Exception):  # noqa: BLE001
+            pass
+        await agen.aclose()
+    return msgs
+
+
+async def test_feed_not_found_does_not_reload_page(root, tmp_path):
+    """Раньше программа перезагружала страницу по кругу, если не находила ленту: человеку в окне это мешало."""
+    dbg = tmp_path / "debug.json"
+    cfg = _cfg(root, tmp_path, "nofeed.html", search_timeout=2, debug_first_ms=1500, debug_path=str(dbg))
+    notes: list[str] = []
+    src = DOMSource(cfg, notify=notes.append)
+    await _run_for(src, 11)
+    assert src.reconnects == 0, notes
+    told = [n for n in notes if "не найдена" in n]
+    assert len(told) == 1 and "не перезагружаю" in told[0], notes
+    assert not any("перезагружаю" in n and "не перезагружаю" not in n for n in notes), notes
+    data = json.loads(dbg.read_text(encoding="utf-8"))
+    assert data["site"] == "domtest" and data["state"] == "searching" and data["locked"] is None
+
+
+async def test_debug_snapshot_has_structure_but_no_nicks(root, tmp_path):
+    dbg = tmp_path / "debug.json"
+    cfg = _cfg(root, tmp_path, "feed.html?mode=append", debug_first_ms=2500, debug_path=str(dbg))
+    src = DOMSource(cfg, notify=lambda m: None)
+    msgs = await _run_for(src, 8)
+    assert not any('"dom-debug"' in m.data for m in msgs)      # снимок не уходит в разбор ленты и в записи
+    text = dbg.read_text(encoding="utf-8")
+    # приватность: ни ников, ни steamid, ни названий (текст заменён длиной)
+    assert "Nick" not in text and "7656119" not in text and "Redline" not in text
+    data = json.loads(text)
+    assert data["state"] == "locked" and data["locked"] == "div#feed"
+    top = next(p for p in data["parents"] if p["path"] == "div#feed")
+    assert top["adds"] >= 3 and top["good"] >= 3
+    sample = "\n".join(top["sample"])
+    assert "drop-card__price" in sample and "[игрок: внутрь не смотрю]" in sample
+    assert top["parsed"]["price"] and top["parsed"]["item"].startswith("‹")
+
+
+async def test_page_is_not_reloaded_while_user_is_in_the_window(root, tmp_path):
+    """Лента затихла — страницу пора обновить, но человек двигает мышью: программа ждёт."""
+    cfg = _cfg(root, tmp_path, "feed.html?mode=append", page_idle_timeout=3, respect_user=True, user_quiet=4)
+    notes: list[str] = []
+    src = DOMSource(cfg, notify=notes.append)
+    pos = [0]
+
+    async def wiggle(page):
+        pos[0] += 7
+        await page.mouse.move(100 + pos[0] % 200, 120)
+
+    await _run_for(src, 14, each=wiggle)      # дропы идут 4 с, тишина дольше 3 с наступает к 8-й секунде
+    assert src.reconnects == 0, notes
+    assert any("подожду" in n for n in notes), notes
+
+
+def test_user_busy_rules(root, tmp_path):
+    import time as _t
+    cfg = _cfg(root, tmp_path, "feed.html", respect_user=True, user_quiet=120)
+    src = DOMSource(cfg, notify=lambda m: None)
+    now = _t.monotonic()
+    src.status_at = now
+    src.status = {"state": "watching", "input_s": 5, "focused": False}
+    assert src._user_busy(now)                       # только что двигал мышью
+    src.status = {"state": "watching", "input_s": 300, "focused": False}
+    assert not src._user_busy(now)                   # окно не на переднем плане и давно не трогали
+    src.status = {"state": "watching", "input_s": 300, "focused": True}
+    assert src._user_busy(now)                       # окно на переднем плане: человек может смотреть
+    src.status = {"state": "watching", "input_s": 700, "focused": True}
+    assert not src._user_busy(now)
+    src.status = {"state": "watching", "input_s": 5, "focused": True}
+    src.status_at = now - 200
+    assert not src._user_busy(now)                   # страница давно молчит — перезагрузка нужна
+    headless = DOMSource(_cfg(root, tmp_path, "feed.html"), notify=lambda m: None)
+    headless.status, headless.status_at = {"input_s": 1, "focused": True}, now
+    assert not headless._user_busy(now)              # в скрытом окне человека нет
+
+
+async def test_selectors_from_site_file_apply_without_reload(root, tmp_path):
+    cfg = _cfg(root, tmp_path, "feed.html?mode=append", container="#no-such-block", search_timeout=60)
+    notes: list[str] = []
+    src = DOMSource(cfg, notify=notes.append)
+    state = {"done": False}
+
+    async def fix(page):
+        if not state["done"] and src.connected:
+            state["done"] = True
+            assert src.reconfigure({"container": "#feed"})
+            assert not src.reconfigure({"container": "#feed"})     # те же настройки второй раз не применяются
+
+    msgs = await _run_for(src, 9, each=fix)
+    locked = [json.loads(m.data)["data"] for m in msgs if '"locked"' in m.data]
+    assert locked and locked[0]["why"] == "selector" and locked[0]["selector"] == "div#feed", notes
+    assert src.reconnects == 0 and any("из файла сайта" in n for n in notes), notes
+
+
+async def test_runtime_picks_up_edited_site_file(tmp_path):
+    import os
+
+    from drop_pulse.gui.runtime import Runtime, SiteRun
+
+    path = tmp_path / "x.yaml"
+    path.write_text("name: x\nurl: https://example.com\nsource:\n  type: dom\n", encoding="utf-8")
+    from drop_pulse.config import load_site
+    sr = SiteRun("x", path, load_site(path))
+    got: list[dict] = []
+
+    class Fake:
+        def reconfigure(self, s):
+            got.append(s)
+            return True
+
+    task = asyncio.ensure_future(Runtime([])._watch_cfg(sr, Fake(), every=0.05))
+    try:
+        await asyncio.sleep(0.15)
+        assert not got
+        path.write_text("name: x\nurl: https://example.com\nsource:\n  type: dom\n  container: '.live'\n",
+                        encoding="utf-8")
+        os.utime(path, (path.stat().st_atime, path.stat().st_mtime + 5))
+        for _ in range(40):
+            if got:
+                break
+            await asyncio.sleep(0.05)
+        assert got and got[0]["container"] == ".live"
+    finally:
+        task.cancel()

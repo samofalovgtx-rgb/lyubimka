@@ -92,7 +92,10 @@ class DOMSource:
             "min_adds": int(s.get("min_adds", 3)),
             "debounce_ms": int(s.get("debounce_ms", 300)),
             "status_ms": int(s.get("status_ms", 30000)),
+            "debug_first_ms": int(s.get("debug_first_ms", 20000)),
         }
+        if s.get("debug_every_ms"):
+            self.js_cfg["debug_every_ms"] = int(s["debug_every_ms"])
         self.headless = bool(s.get("headless", False))
         # Какой браузер открыть. По умолчанию в Windows — Microsoft Edge (есть в каждой Windows 10/11),
         # затем Google Chrome, затем Chromium от Playwright. "chromium" — только Chromium от Playwright.
@@ -100,8 +103,14 @@ class DOMSource:
         self.executable_path = s.get("executable_path")
         self.profile_dir = Path(s.get("profile_dir") or Path("data") / "browser" / self.name)
         self.check_wait = float(s.get("check_wait", 600))
-        self.search_timeout = float(s.get("search_timeout", 300))
-        self.idle_timeout = float(s.get("idle_timeout", 300))
+        # через столько секунд без найденной ленты программа говорит об этом (страницу при этом не трогает)
+        self.search_timeout = float(s.get("search_timeout", 90))
+        # Лента найдена, но новых дропов нет столько секунд — страница обновляется (если ей не пользуются).
+        # Своё имя настройки: общий idle_timeout (120 с) рассчитан на сокет, для окна сайта он слишком частый.
+        self.idle_timeout = float(s.get("page_idle_timeout", 900))
+        # Видимое окно — для человека: пока он им пользуется, страницу не перезагружаем.
+        self.respect_user = bool(s.get("respect_user", not self.headless))
+        self.user_quiet = float(s.get("user_quiet", 120))
         self.reload_every = float(s.get("reload_every", 3 * 3600))
         self.watch_feed = bool(s.get("watch_feed", True))
         self.overlay_on = bool(s.get("overlay", True))
@@ -117,6 +126,10 @@ class DOMSource:
         self.hosts: set[str] = {_host(self.url)}
         self.away_host: str | None = None   # чужой адрес, открытый сейчас в окне (вход Steam, оплата)
         self._loaded_at = 0.0
+        self.status_at = 0.0                # когда пришёл последний статус со страницы
+        self._recfg = False                 # настройки поиска ленты изменились: передать их в открытую страницу
+        # снимок строения страницы для настройки поиска ленты (без текста и ников)
+        self.debug_path = Path(s.get("debug_path") or Path("data") / f"{self.name}.dom-debug.json")
         self.cfg = cfg
         self.notify = notify or (lambda msg: log.warning("%s: %s", self.name, msg))
         self.connected = False
@@ -147,8 +160,41 @@ class DOMSource:
         raise SourceError("не удалось открыть браузер (" + "; ".join(errors) + "). "
                           "Нужен Microsoft Edge или Google Chrome, либо: python -m playwright install chromium")
 
+    def _cfg_json(self) -> str:
+        return json.dumps({**self.js_cfg, "hosts": sorted(self.hosts)}, ensure_ascii=False)
+
     def _init_script(self) -> str:
-        return OBSERVER_JS.replace("__CFG__", json.dumps({**self.js_cfg, "hosts": sorted(self.hosts)}, ensure_ascii=False))
+        return OBSERVER_JS.replace("__CFG__", self._cfg_json())
+
+    def reconfigure(self, s: dict) -> bool:
+        """Новые container / item / fields из файла сайта. Применяются к открытой странице без перезагрузки."""
+        new = {"container": s.get("container"), "item": s.get("item"), "fields": dict(s.get("fields") or {}),
+               "default_kind": s.get("default_kind", "other"), "min_adds": int(s.get("min_adds", 3))}
+        if all(self.js_cfg.get(k) == v for k, v in new.items()):
+            return False
+        self.js_cfg.update(new)
+        self._recfg = True
+        return True
+
+    def _user_busy(self, now_m: float) -> bool:
+        """Окном сайта сейчас пользуются: перезагрузка сбила бы открытие кейса, апгрейд или вход."""
+        if not self.respect_user:
+            return False
+        st = self.status
+        if not st or st.get("input_s") is None or now_m - self.status_at > 90:
+            return False            # страница не отвечает — перезагрузка как раз нужна
+        since = st["input_s"] + (now_m - self.status_at)
+        # окно на переднем плане: человек может просто смотреть, не двигая мышью, — ждём впятеро дольше
+        return since < self.user_quiet or (bool(st.get("focused")) and since < 5 * self.user_quiet)
+
+    def _save_debug(self, text: str) -> None:
+        try:
+            data = json.loads(text).get("data") or {}
+            data = {"site": self.name, "saved": time.strftime("%Y-%m-%d %H:%M:%S"), **data}
+            self.debug_path.parent.mkdir(parents=True, exist_ok=True)
+            self.debug_path.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+        except (OSError, ValueError) as e:
+            log.debug("снимок страницы не сохранён: %r", e)
 
     def _overlay_script(self) -> str:
         return OVERLAY_JS.replace("__HOSTS__", json.dumps(sorted(self.hosts)))
@@ -284,6 +330,7 @@ class DOMSource:
             payload: dict | None = None
             try:
                 await ctx.expose_binding("__dp_emit", lambda src, s: q.put_nowait((src.get("page"), s)))
+                await ctx.expose_binding("__dp_cfg", lambda src: self._cfg_json())
                 await ctx.add_init_script(self._init_script())
                 if self.overlay_on:
                     await ctx.add_init_script(self._overlay_script())
@@ -323,7 +370,7 @@ class DOMSource:
                         self.connected = True
                         opened = last_drop = time.monotonic()
                         last_ov = 0.0
-                        nofeed_told = False
+                        nofeed_told = idle_told = False
                         while True:
                             try:
                                 src_page, text = await asyncio.wait_for(q.get(), timeout=5)
@@ -339,11 +386,17 @@ class DOMSource:
                                 out = True
                                 if ev == "dom-status":
                                     self.status = json.loads(text).get("data", {})
+                                    self.status_at = now_m
                                     if self.status.get("state") == "locked":
                                         backoff.reset()
                                         last_drop = now_m
                                         if self.watch_feed:
                                             self.notify(f"лента найдена: {self.status.get('selector')}")
+                                    elif self.status.get("state") == "bad-selector":
+                                        self.notify(f"в файле сайта неверный source.container: {self.status.get('selector')}")
+                                elif ev == "dom-debug":
+                                    self._save_debug(text)
+                                    out = False
                                 elif ev == "dom-cases":
                                     self._handle_cases(text)
                                 elif ev == "dom-contents":
@@ -375,22 +428,40 @@ class DOMSource:
                                 except Exception as e:  # noqa: BLE001 — панель не главное
                                     log.warning("панель шансов: %r", e)
                                 await self._push_overlay(page, payload)
+                            if self._recfg:
+                                self._recfg = False
+                                try:
+                                    await page.evaluate("s => window.__dpReconfigure ? window.__dpReconfigure(s) : false",
+                                                        self._cfg_json())
+                                    self.status, opened, nofeed_told = {}, now_m, False
+                                    self.notify("настройки поиска ленты взяты из файла сайта, страница не перезагружалась")
+                                except Exception as e:  # noqa: BLE001 — страница перезагружается: возьмёт настройки сама
+                                    log.debug("настройки: %r", e)
                             if not self.watch_feed:
                                 continue
                             locked = self.status.get("state") in ("locked", "watching")
                             if locked:
                                 ever_locked, nofeed_told = True, False
-                            elif now_m - max(opened, self._loaded_at) > self.search_timeout:
-                                if not ever_locked:
-                                    raise SourceError("блок ленты не найден — задайте source.container в yaml")
-                                if not nofeed_told:   # лента уже читалась: человек открыл страницу без неё
-                                    nofeed_told = True
+                            elif now_m - max(opened, self._loaded_at) > self.search_timeout and not nofeed_told:
+                                # Перезагрузка тут не поможет и только мешает человеку в окне: ищем дальше молча.
+                                nofeed_told = True
+                                if ever_locked:   # лента уже читалась: человек открыл страницу без неё
                                     self.notify("на открытой странице сайта нет ленты дропов. Чтение продолжится, "
                                                 "когда откроете страницу с лентой, например главную")
+                                else:
+                                    self.notify("лента на странице пока не найдена: продолжаю искать, страницу не "
+                                                f"перезагружаю. Что программа видит на странице: {self.debug_path}")
+                            due = None
                             if locked and now_m - last_drop > self.idle_timeout:
-                                raise SourceError(f"нет новых дропов {self.idle_timeout:.0f} с — перезагружаю")
-                            if now_m - opened > self.reload_every:
-                                raise SourceError("плановая перезагрузка")
+                                due = f"нет новых дропов {self.idle_timeout:.0f} с — перезагружаю"
+                            elif now_m - opened > self.reload_every:
+                                due = "плановая перезагрузка"
+                            if due:
+                                if not self._user_busy(now_m):
+                                    raise SourceError(due)
+                                if not idle_told:   # человек в окне: перезагрузка подождёт, пока он им не пользуется
+                                    idle_told = True
+                                    self.notify("страницу пора обновить, но вы сейчас ей пользуетесь — подожду")
                     except ProtectionError:
                         raise
                     except WindowClosed:
