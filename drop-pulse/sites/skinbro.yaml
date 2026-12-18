@@ -1,0 +1,16 @@
+# skinbro.app — для облачных адресов закрыт JS-проверкой ServicePipe, поэтому
+# DOM-режим: запуск на вашем ПК, в видимом окне браузера. Если сайт покажет проверку,
+# пройдите её сами в этом окне: программа её не проходит и не обходит.
+# Блок ленты и поля карточек находятся автоматически (sources/dom_observer.js).
+# Если автопоиск ошибётся, задайте вручную: source.container / source.item / source.fields.
+name: skinbro
+url: https://skinbro.app/
+currency: ""           # допишите после первого запуска (₽, $ …)
+
+source:
+  type: dom
+  headless: false
+  # channel: chrome    # взять установленный Google Chrome вместо Chromium от Playwright
+  # container: "…"     # CSS-селектор блока ленты (печатается при запуске: «лента найдена: …»)
+  # item: "…"
+  # fields: {item: "img@alt", price: ".price", case: "a[href*='/case/'] img@alt", rarity: "@data-rarity"}

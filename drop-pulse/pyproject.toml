@@ -11,7 +11,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dom = ["playwright>=1.40"]
+dom = ["playwright>=1.40"]  # затем: python -m playwright install chromium
 dev = ["pytest>=8", "pytest-asyncio>=0.23"]
 
 [tool.pytest.ini_options]

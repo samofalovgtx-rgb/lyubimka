@@ -4,7 +4,7 @@ from __future__ import annotations
 from .base import ProtectionError, SourceError
 
 
-def make_source(cfg: dict):
+def make_source(cfg: dict, notify=None):
     kind = cfg["source"].get("type", "ws")
     if kind == "ws":
         from .ws import WSSource
@@ -14,7 +14,7 @@ def make_source(cfg: dict):
         return PollSource(cfg)
     if kind == "dom":
         from .dom import DOMSource
-        return DOMSource(cfg)
+        return DOMSource(cfg, notify=notify)
     raise SourceError(f"неизвестный source.type: {kind}")
 
 

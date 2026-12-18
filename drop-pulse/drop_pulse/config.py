@@ -62,6 +62,24 @@ def _merge(base: dict, over: dict) -> dict:
     return out
 
 
+# Правила разбора сообщений DOM-адаптера: подставляются, если в yaml их нет.
+DOM_PARSE = {
+    "frame": "json",
+    "event_path": "event",
+    "payload_path": "data",
+    "rules": [{"event": "dom", "fields": {"item": "item", "price": "price", "case": "case",
+                                          "rarity": "rarity", "kind": "kind", "uid": "uid"}}],
+}
+
+
+def _finish(cfg: dict) -> dict:
+    if cfg["source"].get("type") == "dom" and not cfg["parse"].get("rules"):
+        cfg["parse"] = copy.deepcopy(DOM_PARSE)
+    if cfg["source"].get("type") == "dom" and not cfg["source"].get("url"):
+        cfg["source"]["url"] = cfg.get("url")
+    return cfg
+
+
 def load_site(path: str | Path) -> dict[str, Any]:
     path = Path(path)
     with path.open(encoding="utf-8") as f:
@@ -69,10 +87,10 @@ def load_site(path: str | Path) -> dict[str, Any]:
     cfg = _merge(DEFAULTS, raw)
     if not cfg.get("name"):
         cfg["name"] = path.stem
-    return cfg
+    return _finish(cfg)
 
 
 def site_from_dict(raw: dict) -> dict[str, Any]:
     cfg = _merge(DEFAULTS, raw)
     cfg["name"] = cfg.get("name") or "site"
-    return cfg
+    return _finish(cfg)

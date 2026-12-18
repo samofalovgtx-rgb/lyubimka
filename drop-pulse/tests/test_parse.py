@@ -111,3 +111,29 @@ def test_items_list(make_cfg):
     cfg = make_cfg({"name": "t", "parse": {"frame": "json", "rules": [{"items": "list", "fields": {"item": "n", "ts": "t"}}]}})
     drops = Parser(cfg).parse(json.dumps({"list": [{"n": "a", "t": 1700000000}, {"n": "b", "t": 1700000001}, {"x": 1}]}), 0)
     assert [d.item for d in drops] == ["a", "b"]
+
+
+def test_site_configs_load(root):
+    from drop_pulse.config import load_site
+    for name in ("casebattle", "caser", "dinodrop", "skinbro"):
+        cfg = load_site(root / "sites" / f"{name}.yaml")
+        assert cfg["name"] == name and cfg["parse"]["rules"]
+        if cfg["source"]["type"] == "dom":
+            assert cfg["source"]["url"] == cfg["url"] and cfg["source"]["headless"] is False
+            [d] = Parser(cfg).parse('{"event":"dom","data":{"item":"AK-47 | Redline","price":"1 250 ₽","case":"C","kind":"case"}}', 1.0)
+            assert d.price == 1250 and d.kind == "case"
+
+
+def test_casebattle_rules(root):
+    from drop_pulse.config import load_site
+    p = Parser(load_site(root / "sites" / "casebattle.yaml"))
+    msg = json.dumps({"ol": 5000, "ld": [
+        {"id": 1, "source": 1, "price": 1129.51, "asset": {"name": "StatTrak™ P250 | Красный камень", "rarity": 40, "type": 30},
+         "case": {"title": "Алмазный", "slug": "diamond", "threshold": 1725}},
+        {"id": 2, "source": 2, "price": 3430, "asset": {"name": "★ Перчатки | Жёлтые полосы", "rarity": 85, "type": 90}},
+        {"id": 3, "source": 9, "price": 10, "asset": {"name": "Gift", "rarity": 0}},
+    ]}, ensure_ascii=False)
+    a, b, c = p.parse(msg, 100.0)
+    assert (a.kind, a.case, a.rarity, a.price, a.ts) == ("case", "Алмазный", "restricted", 1129.51, 100.0)
+    assert (b.kind, b.case, b.rarity) == ("upgrade", None, "extraordinary")
+    assert c.kind == "other"

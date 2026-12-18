@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Test Cases — live</title>
+<style>.drop-card{display:flex;gap:4px}.hidden{display:none}</style></head>
+<body>
+<header><span class="online">Онлайн: <b id="on">100</b></span></header>
+<div class="chat"><div class="chat-list" id="chat"></div></div>
+<ul class="notices" id="notices"></ul>
+<section class="live-drops"><div class="live-drops__list" id="feed"></div></section>
+<script>
+const MODE = new URLSearchParams(location.search).get("mode") || "append";
+const ITEMS = [
+  ["AK-47", "Redline", "1 250 ₽", "covert", "revolution", "Revolution Case"],
+  ["P250", "Sand Dune", "5,50 ₽", "consumer", "revolution", "Revolution Case"],
+  ["AWP", "Asiimov", "5 000 ₽", "covert", null, null],
+  ["Glock-18", "Fade", "900 ₽", "restricted", "chroma", "Chroma Case"],
+  ["P250", "Sand Dune", "5,50 ₽", "consumer", "revolution", "Revolution Case"],
+];
+const TOTAL = 40, INITIAL = 5, MAX = 8;
+window.__generated = 0;
+let list = [];
+function card(n) {
+  const [w, s, p, r, slug, cn] = ITEMS[n % ITEMS.length];
+  const d = document.createElement("div");
+  d.className = "drop-card rarity-" + r;
+  if (MODE === "append") d.setAttribute("data-id", String(1000 + n));
+  const mode = slug ? `<a class="drop-card__case" href="/case/${slug}"><img src="/c/${slug}.png" alt="${cn}" width="40" height="40"></a>`
+                    : `<a class="drop-card__mode" href="/upgrade"><i class="icon icon-upgrade"></i></a>`;
+  d.innerHTML = `<a class="drop-card__user" href="/user/76561198000000${String(n).padStart(3, "0")}">
+      <img class="avatar" src="/avatars/x${n}.jpg" alt="Nick${n}"><span class="username">Nick${n}</span></a>
+    <img class="drop-card__img" src="/img/${n}.png" alt="${w} | ${s}" width="80" height="60">
+    <div class="drop-card__name"><span class="weapon">${w}</span><span class="skin">${s}</span></div>
+    ${mode}<div class="drop-card__price">${p}</div><span class="hidden">скрытый 999 ₽</span>`;
+  return d;
+}
+const feed = document.getElementById("feed");
+function add() {
+  const n = window.__generated++;
+  if (MODE === "append") {
+    feed.prepend(card(n));
+    while (feed.children.length > MAX) feed.lastElementChild.remove();
+  } else {
+    list.unshift(n); list = list.slice(0, MAX);
+    feed.replaceChildren(...list.map(card));
+  }
+}
+for (let i = 0; i < INITIAL; i++) add();
+const timer = setInterval(() => { add(); if (window.__generated >= TOTAL) clearInterval(timer); }, 120);
+setInterval(() => {
+  const c = document.createElement("div"); c.className = "chat-msg";
+  c.innerHTML = `<b>Nick</b>: продал за 100 ₽ <img src="/s.png" alt="AK-47 | Redline">`;
+  document.getElementById("chat").append(c);
+  const li = document.createElement("li"); li.textContent = "Пополнение 500 ₽";
+  document.getElementById("notices").append(li);
+  document.getElementById("on").textContent = String(100 + Math.floor(Math.random() * 10));
+}, 60);
+</script></body></html>

@@ -21,6 +21,10 @@ from .store import Store
 console = Console()
 
 
+def _notify(cfg: dict):
+    return lambda msg: console.print(f"[bold cyan][{cfg['name']}][/] {msg}")
+
+
 def _db_path(cfg: dict, arg: str | None, suffix: str = "") -> str:
     return arg or str(Path("data") / f"{cfg['name']}{suffix}.db")
 
@@ -28,7 +32,7 @@ def _db_path(cfg: dict, arg: str | None, suffix: str = "") -> str:
 def cmd_live(args) -> int:
     cfg = load_site(args.site)
     store = Store(_db_path(cfg, args.db))
-    source = make_source(cfg)
+    source = make_source(cfg, _notify(cfg))
     console.print(f"[bold]live[/] {cfg['name']} ← {cfg['source'].get('url')}  (Ctrl+C — выход)")
     asyncio.run(pump(source, Parser(cfg), store, print_drops(console, cfg.get("currency", ""))))
     return 0
@@ -76,7 +80,7 @@ def cmd_record(args) -> int:
     cfg = load_site(args.site)
     out = Path(args.out or f"fixtures/{cfg['name']}.jsonl")
     console.print(f"[bold]запись[/] {cfg['name']} → {out} на {args.minutes:g} мин (ники и ID вычищаются)")
-    res = asyncio.run(record(cfg, make_source(cfg), out, args.minutes))
+    res = asyncio.run(record(cfg, make_source(cfg, _notify(cfg)), out, args.minutes))
     console.print(f"готово: сообщений {res['messages']}, дропов {res['drops']}")
     return 0
 
@@ -87,7 +91,7 @@ def cmd_probe(args) -> int:
     if args.file:
         source = ReplaySource(args.file, speed=0)
     else:
-        source = make_source(cfg)
+        source = make_source(cfg, _notify(cfg))
     asyncio.run(probe(cfg, source, args.seconds))
     return 0
 
