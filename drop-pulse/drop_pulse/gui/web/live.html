@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Шанс сейчас — HeadLessDROP</title>
+<link rel="icon" href="/assets/icon.png">
+<link rel="stylesheet" href="/assets/fonts.css">
+<link rel="stylesheet" href="/assets/app.css">
+<link rel="stylesheet" href="/assets/live.css">
+<script src="/assets/live.js" defer></script>
+</head>
+<body class="live">
+<main class="live-stage">
+  <header class="live-head">
+    <h1 id="lv-title">Шанс сейчас</h1>
+    <span class="live-beat" id="lv-beat" title="Отметка мигает, когда в ленту приходит новое событие"><i></i><span id="lv-beat-text">жду ленту</span></span>
+  </header>
+  <div class="sitebar" role="tablist" aria-label="Сайт" id="lv-sites"></div>
+
+  <p class="error" id="lv-error" role="alert" hidden></p>
+
+  <section class="panel live-card" id="lv-case" aria-labelledby="lv-case-h">
+    <h2 id="lv-case-h">Окуп кейсов по ленте</h2>
+    <div class="live-score">
+      <span class="live-num is-unknown" id="lv-num" aria-live="off">—</span>
+      <div class="live-side">
+        <span class="chip" id="lv-chip" hidden></span>
+        <span class="live-trend" id="lv-trend" hidden></span>
+      </div>
+    </div>
+    <div class="meter" id="lv-meter"></div>
+    <p class="live-text" id="lv-text">Программа ждёт события ленты.</p>
+    <dl class="facts" id="lv-facts"></dl>
+    <div class="live-tiers" id="lv-tiers" hidden></div>
+    <div class="live-best" id="lv-best" hidden></div>
+  </section>
+
+  <section class="panel live-card" id="lv-up" aria-labelledby="lv-up-h">
+    <h2 id="lv-up-h">Апгрейд</h2>
+    <div class="live-score">
+      <span class="live-num live-num-sm is-unknown" id="lv-up-num">—</span>
+      <div class="live-side">
+        <span class="chip" id="lv-up-chip" hidden></span>
+      </div>
+    </div>
+    <div class="live-pick">
+      <span class="hint" id="lv-mults-label">Во сколько раз предмет дороже ставки</span>
+      <div class="seg" role="tablist" aria-labelledby="lv-mults-label" id="lv-mults"></div>
+    </div>
+    <p class="live-text" id="lv-up-text"></p>
+    <dl class="facts" id="lv-up-facts"></dl>
+  </section>
+
+  <p class="live-note">Число считается только по ленте: что выпало другим за последние минуты. На исход вашего открытия лента не влияет — каждое открытие сайт разыгрывает заново.</p>
+  <p class="live-foot"><span id="lv-clock">—</span><span id="lv-license"></span></p>
+</main>
+<div class="wm" id="wm" aria-hidden="true"></div>
+</body>
+</html>

@@ -1,0 +1,70 @@
+/* HeadLessDROP — отдельное окно «Шанс сейчас»: один узкий прибор, который ставят рядом с окном сайта.
+   Цвета, шрифты и подписи — из app.css; здесь только раскладка узкого окна. */
+body.live { min-width: 300px; overflow-y: auto; }
+.live-stage { max-width: 620px; margin: 0 auto; padding: 16px clamp(12px, 4vw, 22px) 26px; display: grid; gap: 12px; }
+
+.live-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.live-head h1 { font-size: 1.25rem; }
+.live-beat { display: inline-flex; align-items: center; gap: 8px; color: var(--fog); font-size: var(--step--1); white-space: nowrap; }
+.live-beat i { width: 9px; height: 9px; border-radius: 50%; background: #3a5161; flex: none; }
+.live-beat[data-on="1"] i { background: var(--lamp-on); box-shadow: 0 0 0 3px rgba(127, 208, 154, .16); }
+.live-beat.is-hit i { animation: lv-hit .7s ease-out; }
+@keyframes lv-hit { from { box-shadow: 0 0 0 0 rgba(127, 208, 154, .75); } to { box-shadow: 0 0 0 12px rgba(127, 208, 154, 0); } }
+
+body.live .sitebar { gap: 6px; }
+body.live .sitebar .lamp { padding: 6px 10px; border-radius: var(--radius-s); cursor: pointer; }
+body.live .sitebar .lamp b { font-size: var(--step--1); }
+
+.live-card { padding: 16px 18px 18px; margin: 0; }
+.live-card h2 { font-size: var(--step-0); color: var(--fog); font-family: var(--text); font-weight: 500; letter-spacing: 0; }
+
+.live-score { display: flex; align-items: center; gap: 14px 18px; flex-wrap: wrap; margin-top: 4px; }
+/* Главное в окне — это число. Целая часть крупная, десятые мельче: видно, что оно движется каждую секунду. */
+.live-num { font: 700 clamp(3.4rem, 21vw, 5.5rem)/0.95 var(--display); letter-spacing: -0.045em; color: var(--paper);
+  transition: color .5s; min-width: 3ch; }
+.live-num small { font-size: .42em; font-weight: 600; letter-spacing: -0.02em; margin-left: .04em; opacity: .82; }
+.live-num.is-unknown { color: #5d7383; font-size: clamp(2.4rem, 12vw, 3.2rem); font-weight: 500; }
+.live-num[data-level="no"] { color: var(--lv-no); } .live-num[data-level="risk"] { color: var(--lv-risk); }
+.live-num[data-level="ok"] { color: var(--lv-ok); } .live-num[data-level="high"] { color: var(--lv-high); }
+.live-num-sm { font-size: clamp(2rem, 11vw, 2.75rem); letter-spacing: -0.03em; }
+.live-side { display: grid; gap: 8px; justify-items: start; }
+.live-trend { font-size: var(--step--1); color: var(--fog); white-space: nowrap; }
+.live-trend[data-dir="up"] { color: var(--lv-high); } .live-trend[data-dir="down"] { color: var(--lv-no); }
+
+body.live .meter { margin-top: 14px; }
+/* отметка идёт ровно секунду — до следующего пересчёта, поэтому движется без рывков */
+body.live .meter-pin { transition: left 1s linear; }
+
+.live-text { margin: 14px 0 0; line-height: 1.45; text-wrap: pretty; }
+.live-text.is-warn { color: #ffcdc7; }
+body.live .facts { margin-top: 14px; }
+
+.live-tiers { display: grid; grid-template-columns: auto minmax(60px, 1fr) auto; gap: 8px 12px; align-items: center; margin-top: 14px;
+  padding-top: 14px; border-top: 1px solid var(--rule-soft); font-size: var(--step--1); }
+.live-tiers .lbl { color: var(--fog); }
+.live-tiers b { font-weight: 600; text-align: right; min-width: 4ch; }
+
+.live-best { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rule-soft); font-size: var(--step--1); }
+.live-best p { margin: 0 0 6px; color: var(--fog); }
+.live-best ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.live-best li { display: flex; gap: 10px; justify-content: space-between; min-width: 0; }
+.live-best li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-best li span { flex: 1 1 auto; min-width: 0; }
+.live-best li b { color: var(--brass-hi); font-weight: 600; white-space: nowrap; min-width: 3.2ch; text-align: right; }
+.live-best li em { font-style: normal; white-space: nowrap; min-width: 9ch; text-align: right; color: var(--paper); }
+
+.live-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; }
+.live-pick .seg { margin-left: 0; }
+.live-pick .seg button { padding: 7px 11px; }
+
+.live-note { margin: 2px 2px 0; color: var(--fog); font-size: var(--step--1); line-height: 1.45; text-wrap: pretty; }
+.live-foot { margin: 0 2px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; color: #6f8494; font-size: 12px; }
+
+@media (max-width: 380px) {
+  .live-card { padding: 14px 14px 16px; }
+  body.live .meter-scale small { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.live .meter-pin, .live-num { transition: none; }
+  .live-beat.is-hit i { animation: none; }
+}

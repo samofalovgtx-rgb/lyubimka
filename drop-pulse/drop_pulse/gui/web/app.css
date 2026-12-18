@@ -231,6 +231,12 @@ select { appearance: none; padding-right: 32px; cursor: pointer;
 .ch-hero .cap { margin-top: 6px; }
 .ch-hero .verdict { text-align: left; margin: 16px 0 18px; max-width: 58ch; min-height: 0; }
 .ch-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 18px; }
+/* «сейчас по ленте»: число пересчитывается каждую секунду, рядом кнопка отдельного окна */
+.ch-live { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 32px; }
+.ch-live-main { flex: 1 1 380px; min-width: 0; }
+.ch-live .score { margin-top: 6px; }
+.ch-live .hint { margin-top: 8px; max-width: 70ch; }
+.ch-live-side { flex: 0 1 280px; display: grid; gap: 4px; justify-items: start; }
 .ch-pick .seg { margin-left: 0; }
 
 /* линейная шкала: четыре ступени и отметка значения */

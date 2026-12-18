@@ -196,7 +196,7 @@ function go(name) {
   $$(".rail-link").forEach((a) => a.setAttribute("aria-current", a.dataset.view === name ? "page" : "false"));
   document.title = `${$(`#view-${name}`).dataset.title} — HeadLessDROP`;
   if (state) renderState();
-  if (name === "chance") refreshChance();
+  if (name === "chance") { refreshChance(); refreshLive(); }
   if (name === "home") refreshHome();
   if (name === "pick") refreshPick();
   if (name === "value") refreshValue();
@@ -235,7 +235,7 @@ function pickSite(name) {
   $("#odds-case").hidden = true;
   renderLamps();
   if (view === "home") { refreshHome(); refreshUpgrade(); }
-  if (view === "chance") refreshChance();
+  if (view === "chance") { $("#ch-live-num").textContent = "—"; $("#ch-live-chip").hidden = true; refreshChance(); refreshLive(); }
   if (view === "pick") refreshPick();
   if (view === "value") refreshValue();
 }
@@ -369,6 +369,31 @@ const STATUS_TAG = {
   little: `<span class="tag tag-dim">мало данных</span>`,
   noprice: `<span class="tag tag-mid">нет цены кейса</span>`,
 };
+
+// ---------- шанс сейчас: только лента, раз в секунду ----------
+let liveBusy = false;
+async function refreshLive() {
+  if (view !== "chance" || !curSite || liveBusy || document.hidden) return;
+  liveBusy = true;
+  const site = curSite;
+  try {
+    const d = await api(`/api/live?site=${encodeURIComponent(site)}`, { soft: true });
+    if (site !== curSite || !d.live) return;
+    const L = d.live, num = $("#ch-live-num"), why = (L.verdict && L.verdict.why) || "оценки пока нет";
+    num.textContent = L.chance != null ? `${fmtNum(L.chance * 100, 1)}%` : L.reason === "витрина" ? "?" : "—";
+    num.classList.toggle("is-unknown", L.chance == null);
+    setChip($("#ch-live-chip"), L.verdict);
+    $("#ch-live-text").textContent = L.chance != null
+      ? `Окупилось ${L.wins} из ${L.opens} открытий в ленте ${d.title} за последние минуты; свежие дропы весят больше. Пересчитывается каждую секунду.`
+      : `${why[0].toUpperCase()}${why.slice(1)}. Число появится, когда лента наберётся.`;
+  } catch (e) { /* через секунду спросим снова */ } finally { liveBusy = false; }
+}
+
+$("#ch-pop").addEventListener("click", () => {
+  const url = `/live#t=${encodeURIComponent(token)}&site=${encodeURIComponent(curSite)}`;
+  const w = window.open(url, "hld-live", "popup=yes,width=470,height=860,left=60,top=40");
+  if (w) w.focus(); else toast("Окно не открылось: браузер запретил новые окна");
+});
 
 async function refreshChance() {
   if (!state) return;
@@ -1176,6 +1201,7 @@ async function start() {
   go((location.hash || "#home").slice(1));
   refreshUpgrade();
   clearInterval(start._p); start._p = setInterval(poll, 2000);
+  clearInterval(start._l); start._l = setInterval(refreshLive, 1000);
   clearInterval(start._o); start._o = setInterval(() => { if (view === "home") refreshHome(); if (view === "chance") refreshChance(); if (view === "pick") refreshPick(); if (view === "value") refreshValue(); }, 12000);
 }
 

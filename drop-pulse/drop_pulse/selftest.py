@@ -80,7 +80,7 @@ async def _contents_check(page: Path, seconds: float = 9) -> tuple[int, str]:
 
 
 WEB_FILES = ("index.html", "app.js", "app.css", "fonts.css", "icon.png", "fonts/onest-cyrillic.woff2",
-             "fonts/unbounded-cyrillic.woff2")
+             "fonts/unbounded-cyrillic.woff2", "live.html", "live.js", "live.css")
 
 
 async def _app_check() -> tuple[bool, str]:

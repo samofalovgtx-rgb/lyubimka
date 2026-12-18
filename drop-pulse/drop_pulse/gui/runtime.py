@@ -13,6 +13,7 @@ from ..feed import pump
 from ..live import drain, overlay_fn, viewer_cfg, wants_window
 from .. import chance as chancemod
 from .. import contents as contentsmod
+from ..livechance import LiveBook
 from .. import plan as planmod
 from ..caseinfo import norm
 from ..parse import Parser
@@ -67,7 +68,9 @@ class Runtime:
         self._odds_cache: dict[str, tuple[float, dict]] = {}
         self._count_cache: tuple[float, dict[str, int]] = (0.0, {})
         self._price_cache: dict[str, tuple[float, dict]] = {}
+        self._site_price_cache: dict[str, tuple[float, dict]] = {}
         self._crawlers: dict[str, contentsmod.Crawler] = {}
+        self.books: dict[str, LiveBook] = {n: LiveBook() for n in self.sites}   # живой шанс: события последних минут
 
     # ---------- статусы ----------
 
@@ -119,8 +122,12 @@ class Runtime:
     def _on_drops(self, sr: SiteRun):
         cur = sr.cfg.get("currency", "")
 
+        book = self.books.setdefault(sr.name, LiveBook())
+
         def cb(new, _t):
+            now = time.time()
             for d in new:
+                book.add(now, d.kind, d.item, d.price, d.case)   # время прихода: часы сайта могут врать
                 sr.session_drops += 1
                 sr.last_drop_at = d.ts
                 if sr.state in ("starting", "check"):
@@ -338,6 +345,43 @@ class Runtime:
         res.update({"site": name, "title": sr.title, "state": sr.state, "message": sr.message,
                     "running": sr.state in ("starting", "check", "running")})
         return res
+
+    # ---------- живой шанс: только лента, последние минуты ----------
+
+    async def live(self, name: str) -> dict | None:
+        """Считается каждую секунду по событиям в памяти; цены кейсов и «витрины» — из общего расчёта (раз в 20 с)."""
+        sr = self.sites.get(name)
+        if not sr:
+            return None
+        odds = await self.odds(name, max_age=20) or {}
+        prices, skip = {}, set()
+        for c in odds.get("cases", []):
+            if c.get("key") and c.get("price"):
+                prices[c["key"]] = c["price"]
+            if c.get("key") and c.get("filtered"):
+                skip.add(c["key"])
+        for case, ccfg in (sr.cfg.get("cases") or {}).items():
+            if (ccfg or {}).get("price"):
+                prices.setdefault(norm(case), float(ccfg["price"]))
+        prices = {**await self._site_prices(sr), **prices}   # и кейсы, которых ещё нет в базе: цена видна на сайте
+        ov = odds.get("overall") or {}
+        up = chancemod.upgrade_rows(planmod.load(name)["checks"], planmod.site_model(sr.cfg))
+        return {"site": name, "title": sr.title, "currency": sr.cfg.get("currency", ""), "now": time.time(),
+                "state": sr.state, "message": sr.message, "running": sr.state in ("starting", "check", "running"),
+                "session_drops": sr.session_drops, "mode": sr.mode,
+                "live": self.books.setdefault(name, LiveBook()).snapshot(prices=prices, skip=skip),
+                "usual": {"profit": ov.get("profit"), "n": ov.get("n_priced") or 0, "rtp": ov.get("rtp")},
+                "upgrade": {"source": up["source"], "rows": up["rows"]},
+                "scale": chancemod.scale()}
+
+    async def _site_prices(self, sr: SiteRun, max_age: float = 60) -> dict[str, float]:
+        t, cached = self._site_price_cache.get(sr.name, (0.0, None))
+        if cached is None or time.time() - t > max_age:
+            from ..caseinfo import case_prices
+            raw = await asyncio.to_thread(case_prices, sr.cfg)
+            cached = {norm(k): float(v) for k, v in raw.items() if norm(k) and v}
+            self._site_price_cache[sr.name] = (time.time(), cached)
+        return cached
 
     # ---------- шанс апгрейда без шанса с сайта ----------
 

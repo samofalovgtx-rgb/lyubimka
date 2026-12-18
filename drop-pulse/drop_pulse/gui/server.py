@@ -154,6 +154,14 @@ def make_app(runtime: Runtime, token: str) -> web.Application:
         res = await rt.chance(req.query.get("site", ""))
         return _json(res) if res is not None else _json({"error": "нет такого сайта"}, 404)
 
+    async def live(req):
+        rt: Runtime = req.app[ST].runtime
+        res = await rt.live(req.query.get("site", ""))
+        return _json(res) if res is not None else _json({"error": "нет такого сайта"}, 404)
+
+    async def live_page(_req):
+        return web.FileResponse(root / "live.html")
+
     def _opt_num(v):
         if v in (None, ""):
             return None
@@ -258,6 +266,8 @@ def make_app(runtime: Runtime, token: str) -> web.Application:
     app.router.add_get("/api/odds", odds)
     app.router.add_get("/api/upgrade", upgrade)
     app.router.add_get("/api/chance", chance)
+    app.router.add_get("/api/live", live)
+    app.router.add_get("/live", live_page)
     app.router.add_get("/api/plan", plan_get)
     app.router.add_post("/api/plan", plan_post)
     app.router.add_get("/api/items", items)
