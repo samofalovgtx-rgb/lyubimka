@@ -48,3 +48,25 @@ async def test_record_writes_scrubbed(tmp_path, example_cfg):
     assert lines[0]["meta"]["scrubbed"] is True
     assert len(lines) == 3 and "Nick" not in out.read_text(encoding="utf-8")
     assert res["drops"] == {"case": 1}
+
+
+async def test_casebattle_real_fixture(root):
+    """25 минут настоящей ленты case-battle (2026-12-18), без сети."""
+    from collections import Counter
+
+    from drop_pulse.config import load_site
+    from drop_pulse.sources.replay import open_text
+
+    path = root / "fixtures" / "casebattle.jsonl.gz"
+    cfg = load_site(root / "sites" / "casebattle.yaml")
+    parser = Parser(cfg)
+    store = Store()
+    n = await pump(ReplaySource(path, speed=0), parser, store)
+    drops = store.drops("casebattle")
+    assert n == len(drops) == 8887 and parser.bad_items == 0
+    kinds = Counter(d.kind for d in drops)
+    assert kinds == {"upgrade": 5008, "case": 3680, "contract": 189, "other": 10}
+    assert all(d.case for d in drops if d.kind == "case") and all(d.price is not None for d in drops)
+    with open_text(path) as f:
+        text = f.read()
+    assert '"user"' not in text and "steamID" not in text
