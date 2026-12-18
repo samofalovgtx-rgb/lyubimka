@@ -71,6 +71,40 @@ def _hide_console() -> None:
         pass
 
 
+def single_instance(folder: Path = Path("data")):
+    """Замок на папку программы: вторая копия из той же папки делила бы профили браузера и окна сайтов.
+
+    Возвращает открытый файл-замок (его надо держать до выхода) или None, если программа уже запущена.
+    """
+    folder.mkdir(parents=True, exist_ok=True)
+    f = open(folder / "headlessdrop.lock", "a+")  # noqa: SIM115 — файл живёт, пока работает программа
+    try:
+        if sys.platform == "win32":
+            import msvcrt
+            f.seek(0)
+            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        f.close()
+        return None
+    return f
+
+
+def _already_running() -> None:
+    text = (f"{APP_NAME} уже запущен из этой папки.\n\nОкно программы уже открыто: найдите его на панели задач. "
+            "Если окна нет, подождите полминуты после закрытия и запустите снова.")
+    if sys.platform == "win32" and getattr(sys, "frozen", False):
+        try:
+            import ctypes
+            ctypes.windll.user32.MessageBoxW(None, text, APP_NAME, 0x40)
+            return
+        except Exception:  # noqa: BLE001
+            pass
+    print(text)
+
+
 def _setup_log() -> None:
     Path("data").mkdir(exist_ok=True)
     h = logging.FileHandler(Path("data") / "headlessdrop.log", encoding="utf-8")
@@ -117,9 +151,15 @@ async def serve(port: int = 0, open_win: bool = True, ready=None) -> None:
 
 
 def run_gui(port: int = 0, open_window: bool = True) -> int:
+    lock = single_instance()
+    if lock is None:
+        _already_running()
+        return 0
     _setup_log()
     try:
         asyncio.run(serve(port, open_window))
     except KeyboardInterrupt:
         pass
+    finally:
+        lock.close()
     return 0

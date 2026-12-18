@@ -107,7 +107,8 @@ async def _app_check() -> tuple[bool, str]:
         base = f"http://127.0.0.1:{port}"
         async with ClientSession() as c:
             async with c.get(base + "/") as r:
-                page = r.status == 200 and "HeadLessDROP" in await r.text()
+                text = await r.text()
+                page = r.status == 200 and "HeadLessDROP" in text and 'id="view-chance"' in text
             async with c.get(base + "/assets/app.js") as r:
                 js = r.status == 200
             async with c.get(base + "/api/session") as r:

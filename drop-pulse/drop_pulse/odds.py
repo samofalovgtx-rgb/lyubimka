@@ -18,6 +18,7 @@ from .caseinfo import norm
 from .model import Drop
 
 MIN_OPENINGS = 30        # меньше — «мало данных»
+TIERS = (2, 5, 10)       # «хороший дроп»: во сколько раз дроп дороже кейса
 CHEAP_SHARE_MIN = 0.30   # SPEC: дропов дешевле цены кейса меньше 30% → лента фильтруется
 ALPHA = 0.05
 
@@ -97,6 +98,7 @@ class CaseStat:
     n_priced: int = 0                # дропов с известной ценой
     k_profit: int = 0                # из них не дешевле цены кейса
     sum_priced: float = 0.0          # сумма их цен
+    k_tiers: dict = field(default_factory=dict)   # {2: сколько дропов не дешевле двух цен кейса, 5: …, 10: …}
 
 
 def _declared(case_cfg: dict) -> tuple[dict[str, float], dict[str, float]]:
@@ -140,6 +142,7 @@ def case_stats(drops: list[Drop], cases_cfg: dict | None = None, prices: dict[st
             st.k_profit = sum(p >= price for p in priced)
             st.profit = st.k_profit / len(priced)
             st.profit_lo, st.profit_hi = wilson(st.k_profit, len(priced))
+            st.k_tiers = {m: sum(p >= price * m for p in priced) for m in TIERS}
         if price is None:
             st.reasons.append("цена кейса неизвестна — полноту ленты проверить нельзя")
         elif st.enough:
@@ -205,10 +208,12 @@ def site_overall(stats: list[CaseStat]) -> dict:
            "no_price": sum(1 for s in stats if s.enough and s.filtered is None),
            "opens_total": sum(s.n for s in stats), "opens_used": sum(s.n for s in used),
            "profit": None, "profit_lo": None, "profit_hi": None, "rtp": None,
-           "avg_price": None, "avg_return": None}
+           "avg_price": None, "avg_return": None, "tiers": None, "n_priced": 0}
     n = sum(s.n_priced for s in used)
     if not n:
         return out
+    out["n_priced"] = n
+    out["tiers"] = {str(m): sum(s.k_tiers.get(m, 0) for s in used) / n for m in TIERS}
     k = sum(s.k_profit for s in used)
     spent = sum(s.n_priced * s.price for s in used)
     got = sum(s.sum_priced for s in used)
@@ -235,15 +240,54 @@ def _r(x: float | None, nd: int = 5) -> float | None:
     return None if x is None else round(x, nd)
 
 
+def case_status(s: CaseStat) -> str:
+    """rated — шанс посчитан; little — мало открытий; showcase — лента-витрина; noprice — нет цены кейса."""
+    if not s.enough:
+        return "little"
+    if s.filtered is None:
+        return "noprice"
+    if s.filtered or s.profit is None:
+        return "showcase" if s.filtered else "noprice"
+    return "rated"
+
+
+def _case_verdict(s: CaseStat, min_openings: int = MIN_OPENINGS) -> dict:
+    from .verdict import case_verdict, unknown
+    status = case_status(s)
+    if status == "rated":
+        return case_verdict(s.profit, s.rtp_feed)
+    if status == "little":
+        return unknown(f"мало данных: {s.n} из {min_openings} открытий")
+    if status == "showcase":
+        return unknown("лента этого кейса — витрина: настоящий шанс ниже, по ленте его не узнать")
+    return unknown("цена кейса неизвестна")
+
+
+def _overall_verdict(ov: dict) -> dict:
+    from .verdict import case_verdict, unknown
+    if ov["profit"] is not None:
+        return case_verdict(ov["profit"], ov["rtp"])
+    if not ov["cases_total"]:
+        return unknown("пока нет открытий кейсов")
+    if ov["showcase"] and not ov["little"] and not ov["no_price"]:
+        return unknown("все кейсы с данными похожи на витрину")
+    if ov["no_price"] and not ov["little"]:
+        return unknown("цены кейсов неизвестны")
+    return unknown("мало данных")
+
+
 def to_payload(cfg: dict, stats: list[CaseStat], drops: list[Drop], max_cases: int = 80,
                max_items: int = 15, license_label: str = "") -> dict:
     """Данные для панели шансов в окне сайта (overlay.js) и для окна приложения."""
     bad, checked = overall_filter(stats)
     ov = site_overall(stats)
+    ov["verdict"] = _overall_verdict(ov)
     for key in ("profit", "profit_lo", "profit_hi", "rtp"):
         ov[key] = _r(ov[key])
     for key in ("avg_price", "avg_return"):
         ov[key] = _r(ov[key], 2)
+    if ov["tiers"]:
+        ov["tiers"] = {k: _r(v) for k, v in ov["tiers"].items()}
     return {
         "site": cfg["name"], "currency": cfg.get("currency", ""), "updated": time.strftime("%H:%M"),
         "license": license_label,
@@ -255,7 +299,8 @@ def to_payload(cfg: dict, stats: list[CaseStat], drops: list[Drop], max_cases: i
             "rtp": _r(s.rtp_feed, 3), "cheap": _r(s.cheap_share, 3), "filtered": s.filtered, "enough": s.enough,
             "reasons": s.reasons, "declared_rtp": _r(s.declared_rtp, 3),
             "profit": _r(s.profit), "profit_lo": _r(s.profit_lo), "profit_hi": _r(s.profit_hi),
-            "kp": s.k_profit, "np": s.n_priced,
+            "kp": s.k_profit, "np": s.n_priced, "status": case_status(s), "verdict": _case_verdict(s),
+            "tiers": {str(m): _r(k / s.n_priced) for m, k in s.k_tiers.items()} if s.n_priced and s.k_tiers else None,
             "items": [{"item": i.item, "count": i.count, "share": _r(i.share), "lo": _r(i.lo), "hi": _r(i.hi),
                        "avg": _r(i.avg_price, 2), "n50": i.n50, "n90": i.n90, "declared": i.declared,
                        "verdict": i.verdict} for i in s.items[:max_items]],
@@ -269,8 +314,10 @@ def upgrade_math(stake: float, target: float, chance_pct: float | None = None) -
     Без комиссии честный шанс = stake / target (тогда в среднем ноль). Сайт показывает
     шанс ниже — разница и есть его доля. Ожидаемый возврат = шанс × target / stake.
     """
-    if not stake or not target or stake <= 0 or target <= 0:
+    if not stake or not target or not (math.isfinite(stake) and math.isfinite(target)) or stake <= 0 or target <= 0:
         raise ValueError("ставка и цена предмета должны быть больше нуля")
+    if chance_pct is not None and not math.isfinite(chance_pct):
+        raise ValueError("шанс должен быть числом")
     fair = min(1.0, stake / target)
     out: dict = {"stake": stake, "target": target, "fair": fair, "chance": None, "ev": None, "loss": None,
                  "edge": None, "n50": None, "tries_per_win": None}

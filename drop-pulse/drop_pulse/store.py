@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sqlite3
+import time
 from pathlib import Path
 from typing import Iterable
 
@@ -39,10 +40,28 @@ class Store:
     def __init__(self, path: str | Path = ":memory:"):
         if str(path) != ":memory:":
             Path(path).parent.mkdir(parents=True, exist_ok=True)
-        self.db = sqlite3.connect(str(path))
-        self.db.execute("PRAGMA journal_mode=WAL")
-        self.db.execute("PRAGMA synchronous=NORMAL")
-        self.db.executescript(SCHEMA)
+        self.db = sqlite3.connect(str(path), timeout=30)
+        self._init()
+
+    def _init(self, tries: int = 60) -> None:
+        """Базу одновременно открывают лента (пишет) и окно приложения (читает, из нескольких потоков).
+
+        Перевод новой базы в WAL требует монопольного доступа, и SQLite при этом не ждёт, а сразу
+        отвечает «database is locked». Поэтому повторяем: режим WAL запоминается в файле, второй раз
+        он уже не переключается.
+        """
+        for attempt in range(tries):
+            try:
+                if self.db.execute("PRAGMA journal_mode").fetchone()[0].lower() != "wal":
+                    self.db.execute("PRAGMA journal_mode=WAL")
+                self.db.execute("PRAGMA synchronous=NORMAL")
+                self.db.executescript(SCHEMA)
+                return
+            except sqlite3.OperationalError as e:
+                text = str(e).lower()
+                if ("locked" not in text and "busy" not in text) or attempt == tries - 1:
+                    raise
+                time.sleep(min(0.5, 0.02 * (attempt + 1)))
 
     def add_drops(self, drops: Iterable[Drop]) -> list[Drop]:
         """Пишет события, возвращает только новые (повторы по uid отбрасываются)."""
@@ -74,6 +93,11 @@ class Store:
             args.append(kind)
         q += " ORDER BY ts, id"
         return [Drop(*row) for row in self.db.execute(q, args)]
+
+    def kinds(self, source: str) -> dict[str, dict]:
+        """Сводка по типам событий: {kind: {n, first, last}} — сколько и за какой период накоплено."""
+        q = "SELECT kind, COUNT(*), MIN(ts), MAX(ts) FROM drops WHERE source=? GROUP BY kind"
+        return {k: {"n": n, "first": a, "last": b} for k, n, a, b in self.db.execute(q, (source,))}
 
     def count(self, source: str) -> int:
         return self.db.execute("SELECT COUNT(*) FROM drops WHERE source=?", (source,)).fetchone()[0]

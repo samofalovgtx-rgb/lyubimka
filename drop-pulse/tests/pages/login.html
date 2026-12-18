@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Вход через сторонний сервис</title></head>
+<body>
+<h1>Вход</h1>
+<p>Страница другого адреса: как вход через Steam. Программа здесь ничего не читает и не рисует.</p>
+<form><input name="login" placeholder="Имя аккаунта"><input name="password" type="password"><button type="button">Войти</button></form>
+<ul id="feed"></ul>
+<script>
+// Даже если на чужой странице что-то похоже на ленту — читать её нельзя.
+let i = 0;
+setInterval(() => {
+  const li = document.createElement("li");
+  li.innerHTML = '<img alt="AK-47 | Чужая страница"><span class="price">' + (100 + i++) + ' ₽</span>';
+  document.getElementById("feed").prepend(li);
+}, 150);
+</script>
+</body></html>

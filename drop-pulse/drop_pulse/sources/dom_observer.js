@@ -8,6 +8,8 @@
 (() => {
   const CFG = __CFG__;
   if (window.top !== window || window.__dpInstalled) return;
+  // Только страницы самого сайта. На чужих адресах (вход через Steam, оплата) программа ничего не читает.
+  if (CFG.hosts && !CFG.hosts.includes(location.hostname.replace(/^www\./, ""))) return;
   window.__dpInstalled = true;
 
   const emit = (event, data) => { try { window.__dp_emit(JSON.stringify({ event, data })); } catch (e) { } };

@@ -5,6 +5,9 @@
 // ленты её не видел. До первых данных панели нет (на странице проверки её не будет).
 (() => {
   if (window.top !== window || window.__dpOverlayInstalled) return;
+  // Панель рисуется только на страницах самого сайта: на входе Steam или оплате её нет.
+  const HOSTS = __HOSTS__;
+  if (HOSTS && !HOSTS.includes(location.hostname.replace(/^www\./, ""))) return;
   window.__dpOverlayInstalled = true;
 
   const CASE_HREF = /\/(cases?|box(?:es)?|containers?|open)\/([^/?#]+)/i;
@@ -58,6 +61,8 @@
     .lic { color: #8fa3b1; opacity: .7; margin-top: 4px; font-size: 10px; }
     .gauge { display: flex; align-items: baseline; gap: 8px; margin: 6px 0 2px; }
     .gauge b { font-size: 22px; color: #d9a441; } .gauge b.q { color: #8fa3b1; }
+    .vd { display: inline-block; margin: 2px 0 4px; padding: 2px 10px; border-radius: 999px; border: 1px solid; font-size: 12px; font-weight: 600; }
+    .vd.no { color: #ef5b4e; } .vd.risk { color: #f59a3e; } .vd.ok { color: #c3d75c; } .vd.high { color: #4fd693; }
     .tab { font: 600 12px system-ui, Arial, sans-serif; background: #13202a; color: #ece6d8; border: 1px solid #2a4150;
       border-radius: 8px; padding: 6px 10px; cursor: pointer; }
   `;
@@ -84,6 +89,9 @@
     return found || { missing: true, name: (card && card.name) || h1t || slug };
   }
 
+  // подпись под процентом: её считает программа, здесь она только показывается
+  const verdictHtml = (v) => !v || !v.level ? "" : `<div><span class="vd ${esc(v.level)}" title="${esc(v.why || "")}">${esc(v.label)}</span></div>`;
+
   function caseHtml(c) {
     const cur = data.currency || "";
     let h = `<div class="t">${esc(c.name)}</div><div class="dim">`;
@@ -93,7 +101,7 @@
     h += `</div>`;
     const odds = c.filtered === false;
     if (c.enough && c.filtered === false && c.profit != null) {
-      h += `<div class="gauge"><b>${pct(c.profit, 0)}</b><span>шанс окупить открытие (95%: ${pct(c.profit_lo, 0)}–${pct(c.profit_hi, 0)})</span></div>`;
+      h += `<div class="gauge"><b>${pct(c.profit, 0)}</b><span>шанс окупить открытие (95%: ${pct(c.profit_lo, 0)}–${pct(c.profit_hi, 0)})</span></div>` + verdictHtml(c.verdict);
     } else if (c.enough && c.filtered) {
       h += `<div class="gauge"><b class="q">?</b><span>шанс окупить открытие: по витрине не узнать</span></div>`;
     }
@@ -130,7 +138,7 @@
     const o = data.overall;
     if (o && o.profit != null) {
       h += `<div class="gauge"><b>${pct(o.profit, 0)}</b><span>шанс окупить открытие на этом сайте (95%: ${pct(o.profit_lo, 0)}–${pct(o.profit_hi, 0)}),` +
-        ` по ${o.cases_used} из ${o.cases_total} кейсов; витрина не считается</span></div>`;
+        ` по ${o.cases_used} из ${o.cases_total} кейсов; витрина не считается</span></div>` + verdictHtml(o.verdict);
     } else if (o && o.showcase && !o.little && !o.no_price) {
       h += `<div class="gauge"><b class="q">?</b><span>шанс окупить открытие на этом сайте: все кейсы с данными похожи на витрину</span></div>`;
     }

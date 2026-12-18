@@ -12,7 +12,9 @@
 - если сайт отвечает «Forbidden», остановка (ProtectionError);
 - в окне показывается панель шансов (overlay.js): программа присылает в неё посчитанное
   по накопленной ленте. Панель только показывает, на сайте ничего не нажимает;
-- окно можно закрыть — тогда этот сайт останавливается.
+- окно можно закрыть — тогда этот сайт останавливается;
+- на чужих адресах (вход через Steam, оплата) программа ничего не читает, не рисует и не нажимает
+  и не уводит оттуда обратно: она ждёт, пока человек сам вернётся на сайт.
 
 watch_feed: false — окно только для панели шансов, а лента берётся из другого источника
 (например, WS у case-battle).
@@ -66,6 +68,10 @@ def _event(text: str) -> str | None:
     return text[j + 1:k] if j >= 0 and k > j else None
 
 
+def _host(url: str) -> str:
+    return (urlsplit(url).hostname or "").removeprefix("www.")
+
+
 def _proxy() -> dict | None:
     p = os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy")
     return {"server": p, "bypass": "localhost,127.0.0.1"} if p else None
@@ -107,6 +113,10 @@ class DOMSource:
         self.on_cases: Callable[[list[dict]], None] | None = None
         self.on_contents: Callable[[dict], None] | None = None
         self.page = None
+        # адреса самого сайта: только на них работают наблюдатель и панель
+        self.hosts: set[str] = {_host(self.url)}
+        self.away_host: str | None = None   # чужой адрес, открытый сейчас в окне (вход Steam, оплата)
+        self._loaded_at = 0.0
         self.cfg = cfg
         self.notify = notify or (lambda msg: log.warning("%s: %s", self.name, msg))
         self.connected = False
@@ -138,14 +148,57 @@ class DOMSource:
                           "Нужен Microsoft Edge или Google Chrome, либо: python -m playwright install chromium")
 
     def _init_script(self) -> str:
-        return OBSERVER_JS.replace("__CFG__", json.dumps(self.js_cfg, ensure_ascii=False))
+        return OBSERVER_JS.replace("__CFG__", json.dumps({**self.js_cfg, "hosts": sorted(self.hosts)}, ensure_ascii=False))
+
+    def _overlay_script(self) -> str:
+        return OVERLAY_JS.replace("__HOSTS__", json.dumps(sorted(self.hosts)))
 
     def _same_site(self, url: str) -> bool:
         a, b = urlsplit(url), urlsplit(self.url)
-        return a.scheme == b.scheme and a.netloc.removeprefix("www.") == b.netloc.removeprefix("www.")
+        return a.scheme == b.scheme and _host(url) in self.hosts
+
+    def _away(self, url: str) -> str | None:
+        """Чужой адрес в окне (человек ушёл входить через Steam или платить) — его имя; иначе None."""
+        u = urlsplit(url)
+        if u.scheme in ("http", "https") and _host(url) not in self.hosts:
+            return _host(url) or "другой адрес"
+        return None
+
+    async def _wait_back(self, page) -> None:
+        """Ждём, пока человек сам вернётся на сайт: с чужой страницы программа его не уводит."""
+        self._note_away(page)
+        while self._away(page.url):
+            if page.is_closed():
+                raise WindowClosed("окно закрыто")
+            await asyncio.sleep(2)
+
+    def _note_away(self, page) -> bool:
+        host = self._away(page.url)
+        if host and host != self.away_host:
+            self.away_host = host
+            self.notify(f"в окне открыт {host}: там программа ничего не читает и не нажимает. "
+                        "Лента продолжится, когда вернётесь на сайт")
+        return bool(host)
+
+    def _on_loaded(self, page, payload_fn) -> None:
+        if page is self.page:
+            self._loaded_at = time.monotonic()
+        asyncio.ensure_future(self._push_overlay(page, payload_fn()))
+
+    async def _allow_landing_host(self, ctx, page) -> None:
+        """Сайт сам переслал на своё зеркало (другой адрес): считаем его адресом сайта."""
+        host = self._away(page.url)
+        if not host:
+            return
+        self.hosts.add(_host(page.url))
+        await ctx.add_init_script(self._init_script())
+        if self.overlay_on:
+            await ctx.add_init_script(self._overlay_script())
+        self.notify(f"сайт открылся по адресу {host}")
+        await page.reload(wait_until="domcontentloaded", timeout=90_000)
 
     async def _push_overlay(self, page, payload: dict | None) -> None:
-        if payload is None or page.is_closed():
+        if payload is None or page.is_closed() or not self._same_site(page.url):
             return
         try:
             await page.evaluate("([d, s]) => window.__dpOverlay ? window.__dpOverlay(d, s) : false",
@@ -216,7 +269,13 @@ class DOMSource:
         backoff = Backoff(start=5, cap=120)
         self.profile_dir.mkdir(parents=True, exist_ok=True)
         async with async_playwright() as p:
-            kw: dict = {"headless": self.headless, "locale": "ru-RU", "viewport": {"width": 1440, "height": 900}}
+            kw: dict = {"headless": self.headless, "locale": "ru-RU"}
+            if self.headless:
+                kw["viewport"] = {"width": 1440, "height": 900}
+            else:
+                # видимое окно — для человека: страница занимает всё окно и меняется вместе с ним
+                kw["no_viewport"] = True
+                kw["args"] = ["--window-size=1440,900"]
             if self.executable_path:
                 kw["executable_path"] = self.executable_path
             if _proxy():
@@ -224,12 +283,13 @@ class DOMSource:
             ctx = await self._launch(p, kw)
             payload: dict | None = None
             try:
-                await ctx.expose_binding("__dp_emit", lambda _src, s: q.put_nowait(s))
+                await ctx.expose_binding("__dp_emit", lambda src, s: q.put_nowait((src.get("page"), s)))
                 await ctx.add_init_script(self._init_script())
                 if self.overlay_on:
-                    await ctx.add_init_script(OVERLAY_JS)
+                    await ctx.add_init_script(self._overlay_script())
                 hooked: set[int] = set()
                 first = True
+                ever_locked = False
                 while True:
                     try:
                         page = ctx.pages[0] if ctx.pages else None
@@ -245,24 +305,34 @@ class DOMSource:
                     if id(page) not in hooked:
                         hooked.add(id(page))
                         page.on("websocket", lambda ws: self.page_ws_urls.append(ws.url.split("?")[0]))
-                        page.on("domcontentloaded",
-                                lambda pg: asyncio.ensure_future(self._push_overlay(pg, payload)))
+                        page.on("domcontentloaded", lambda pg: self._on_loaded(pg, lambda: payload))
                     try:
-                        if first or not self._same_site(page.url):
+                        if first:
                             await page.goto(self.url, wait_until="domcontentloaded", timeout=90_000)
-                        else:  # пользователь мог уйти на другую страницу сайта — не уводим его на главную
+                            await self._allow_landing_host(ctx, page)
+                        elif self._away(page.url):
+                            # человек входит через Steam или платит: ждём, с чужой страницы не уводим
+                            await self._wait_back(page)
+                        elif self._same_site(page.url):
+                            # пользователь мог уйти на другую страницу сайта — не уводим его на главную
                             await page.reload(wait_until="domcontentloaded", timeout=90_000)
+                        else:
+                            await page.goto(self.url, wait_until="domcontentloaded", timeout=90_000)
                         first = False
                         await self._wait_check(page)
                         self.connected = True
                         opened = last_drop = time.monotonic()
                         last_ov = 0.0
+                        nofeed_told = False
                         while True:
                             try:
-                                text = await asyncio.wait_for(q.get(), timeout=5)
+                                src_page, text = await asyncio.wait_for(q.get(), timeout=5)
                             except asyncio.TimeoutError:
-                                text = None
+                                src_page, text = None, None
                             now_m = time.monotonic()
+                            if text is not None and src_page is not None and src_page is not page \
+                                    and _event(text) in ("dom", "dom-status"):
+                                text = None   # лента читается только с основной страницы окна, не с других вкладок
                             if text is not None:
                                 self.last_message_at = time.time()
                                 ev = _event(text)
@@ -271,6 +341,7 @@ class DOMSource:
                                     self.status = json.loads(text).get("data", {})
                                     if self.status.get("state") == "locked":
                                         backoff.reset()
+                                        last_drop = now_m
                                         if self.watch_feed:
                                             self.notify(f"лента найдена: {self.status.get('selector')}")
                                 elif ev == "dom-cases":
@@ -288,6 +359,15 @@ class DOMSource:
                                     yield RawMessage(self.last_message_at, text)
                             if page.is_closed():
                                 raise WindowClosed("окно закрыто")
+                            if self._note_away(page):
+                                continue   # вход через Steam, оплата: не читаем, не рисуем, не перезагружаем
+                            if self.away_host is not None:
+                                self.away_host = None
+                                opened = last_drop = now_m
+                                self.status = {}
+                                self.notify("снова на сайте, читаю ленту")
+                            if not self._same_site(page.url):
+                                raise SourceError("страница сайта не открылась — открываю заново")
                             if self.overlay and now_m - last_ov >= self.overlay_every:
                                 last_ov = now_m
                                 try:
@@ -298,8 +378,15 @@ class DOMSource:
                             if not self.watch_feed:
                                 continue
                             locked = self.status.get("state") in ("locked", "watching")
-                            if not locked and now_m - opened > self.search_timeout:
-                                raise SourceError("блок ленты не найден — задайте source.container в yaml")
+                            if locked:
+                                ever_locked, nofeed_told = True, False
+                            elif now_m - max(opened, self._loaded_at) > self.search_timeout:
+                                if not ever_locked:
+                                    raise SourceError("блок ленты не найден — задайте source.container в yaml")
+                                if not nofeed_told:   # лента уже читалась: человек открыл страницу без неё
+                                    nofeed_told = True
+                                    self.notify("на открытой странице сайта нет ленты дропов. Чтение продолжится, "
+                                                "когда откроете страницу с лентой, например главную")
                             if locked and now_m - last_drop > self.idle_timeout:
                                 raise SourceError(f"нет новых дропов {self.idle_timeout:.0f} с — перезагружаю")
                             if now_m - opened > self.reload_every:

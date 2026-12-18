@@ -15,7 +15,7 @@
 <!-- Вход по ключу -->
 <section id="login" class="login" hidden>
   <div class="login-brand">
-    <svg class="dial login-dial" viewBox="0 0 320 190" aria-hidden="true"></svg>
+    <svg class="dial login-dial" viewBox="0 0 320 196" aria-hidden="true"></svg>
     <h1 class="wordmark wordmark-xl">HeadLessDROP</h1>
     <p class="login-lead">Читает живую ленту дропов и считает, сколько кейс возвращает на самом деле.</p>
   </div>
@@ -27,7 +27,7 @@
     <div class="hwid">
       <span>ID этого компьютера</span>
       <code id="login-hwid">…</code>
-      <button type="button" class="btn btn-quiet" data-copy="#login-hwid">Скопировать</button>
+      <button type="button" class="btn btn-quiet btn-sm" data-copy="#login-hwid">Скопировать</button>
     </div>
     <p class="hint">Нет ключа? Отправьте ID компьютера владельцу программы: ключ выдаётся на этот компьютер.</p>
   </form>
@@ -36,14 +36,19 @@
 <!-- Приложение -->
 <div id="app" class="app" hidden>
   <nav class="rail" aria-label="Разделы">
-    <div class="rail-brand"><span class="wordmark">HeadLessDROP</span></div>
-    <a href="#home" data-view="home" class="rail-link">Главная</a>
-    <a href="#pick" data-view="pick" class="rail-link">Подбор</a>
-    <a href="#value" data-view="value" class="rail-link">Выгода</a>
-    <a href="#feed" data-view="feed" class="rail-link">Лента и сайты</a>
-    <a href="#odds" data-view="odds" class="rail-link">Шансы по кейсам</a>
-    <a href="#keys" data-view="keys" class="rail-link" id="rail-keys" hidden>Ключи</a>
-    <a href="#about" data-view="about" class="rail-link">Программа</a>
+    <div class="rail-brand">
+      <svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true"><path d="M4 19a10 10 0 0 1 20 0" fill="none" stroke-width="3.2" stroke-linecap="round"/><path d="M14 19l5.2-7.4" fill="none" stroke-width="2.4" stroke-linecap="round"/><circle cx="14" cy="19" r="2.3"/></svg>
+      <span class="wordmark">HeadLessDROP</span>
+    </div>
+    <a href="#home" data-view="home" class="rail-link"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 14a7 7 0 0 1 14 0"/><path d="M10 14l3.6-4.8"/></svg>Главная</a>
+    <a href="#chance" data-view="chance" class="rail-link"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="6" cy="6" r="2.3"/><circle cx="14" cy="14" r="2.3"/><path d="M15.5 4.5l-11 11"/></svg>Шанс</a>
+    <a href="#pick" data-view="pick" class="rail-link"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 6l1.6 1.6L8 4.7"/><path d="M11 6h5.5"/><path d="M3.5 13.4L5.1 15 8 12.1"/><path d="M11 13.4h5.5"/></svg>Подбор</a>
+    <a href="#value" data-view="value" class="rail-link"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7l7-3.5L17 7l-7 3.5z"/><path d="M3 7v6.2l7 3.5 7-3.5V7"/><path d="M10 10.5v6.2"/></svg>Выгода</a>
+    <span class="rail-gap"></span>
+    <a href="#feed" data-view="feed" class="rail-link"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 10.5h3.3l2-5.5 3.6 10 2-4.5h4.1"/></svg>Лента и сайты</a>
+    <span class="rail-gap"></span>
+    <a href="#keys" data-view="keys" class="rail-link" id="rail-keys" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="6.8" cy="13.2" r="3.2"/><path d="M9.1 10.9L16.5 3.5"/><path d="M13.2 6.8l2.3 2.3"/></svg>Ключи</a>
+    <a href="#about" data-view="about" class="rail-link"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 9.2v4.6"/><path d="M10 6.3v.3"/></svg>Программа</a>
     <div class="rail-foot" id="rail-license"></div>
   </nav>
 
@@ -52,6 +57,7 @@
 
     <!-- Главная -->
     <section class="view" id="view-home" data-title="Главная">
+      <h1 class="sr-only">Главная</h1>
       <div class="panel instruments">
         <article class="instrument" id="inst-case">
           <header class="inst-head">
@@ -60,8 +66,12 @@
               <select id="case-name" aria-label="Кейс"></select>
             </div>
           </header>
-          <svg class="dial" id="dial-case" viewBox="0 0 320 190" role="img" aria-labelledby="case-num case-cap"></svg>
-          <div class="readout"><span class="num" id="case-num">—</span><span class="cap" id="case-cap">шанс окупить открытие</span></div>
+          <svg class="dial" id="dial-case" viewBox="0 0 320 196" role="img" aria-labelledby="case-num case-chip case-cap"></svg>
+          <div class="readout">
+            <span class="num" id="case-num">—</span>
+            <span class="chip" id="case-chip" hidden></span>
+            <span class="cap" id="case-cap">шанс окупить открытие</span>
+          </div>
           <p class="verdict" id="case-verdict"></p>
           <dl class="facts" id="case-facts"></dl>
         </article>
@@ -70,8 +80,12 @@
           <header class="inst-head">
             <h2>Апгрейд</h2>
           </header>
-          <svg class="dial" id="dial-up" viewBox="0 0 320 190" role="img" aria-labelledby="up-num up-cap"></svg>
-          <div class="readout"><span class="num" id="up-num">—</span><span class="cap" id="up-cap">шанс выиграть апгрейд</span></div>
+          <svg class="dial" id="dial-up" viewBox="0 0 320 196" role="img" aria-labelledby="up-num up-chip up-cap"></svg>
+          <div class="readout">
+            <span class="num" id="up-num">—</span>
+            <span class="chip" id="up-chip" hidden></span>
+            <span class="cap" id="up-cap">шанс выиграть апгрейд</span>
+          </div>
           <p class="verdict" id="up-verdict"></p>
           <form class="up-form" id="up-form" autocomplete="off">
             <label>Ставлю: скин или ₽<input id="up-stake" list="feed-items" placeholder="500 или название"></label>
@@ -81,11 +95,98 @@
           <dl class="facts" id="up-facts"></dl>
         </article>
       </div>
-      <p class="rule-note">Удачного момента нет. Каждое открытие и апгрейд независимы: шанс не растёт после проигрышей и не зависит от времени суток или ленты.</p>
+      <p class="rule-note">Подпись под процентом пересказывает число, а не предсказывает результат. Удачного момента нет: каждое открытие и апгрейд независимы, шанс не растёт после проигрышей и не зависит от времени суток или ленты.</p>
+    </section>
+
+    <!-- Шанс: вся аналитика выбранного сайта -->
+    <section class="view" id="view-chance" data-title="Шанс" hidden>
+      <header class="view-head">
+        <h1 id="ch-title">Шанс</h1>
+        <p class="view-sub" id="ch-sub">Вся аналитика сайта в одном месте.</p>
+      </header>
+
+      <div class="panel instruments ch-hero">
+        <article class="instrument" id="ch-case">
+          <header class="inst-head"><h2>Шанс на хороший дроп с кейса</h2></header>
+          <div class="score">
+            <span class="num" id="ch-case-num">—</span>
+            <span class="chip" id="ch-case-chip" hidden></span>
+          </div>
+          <p class="cap" id="ch-case-cap">дроп не дешевле кейса</p>
+          <div class="meter" id="ch-case-meter"></div>
+          <p class="verdict" id="ch-case-text"></p>
+          <dl class="facts" id="ch-case-facts"></dl>
+        </article>
+
+        <article class="instrument" id="ch-up">
+          <header class="inst-head"><h2>Шанс захода апгрейда</h2></header>
+          <div class="score">
+            <span class="num" id="ch-up-num">—</span>
+            <span class="chip" id="ch-up-chip" hidden></span>
+          </div>
+          <p class="cap" id="ch-up-cap">предмет в 2 раза дороже ставки</p>
+          <div class="meter" id="ch-up-meter"></div>
+          <div class="ch-pick">
+            <span class="hint" id="ch-mults-label">Во сколько раз предмет дороже ставки</span>
+            <div class="seg" role="tablist" aria-labelledby="ch-mults-label" id="ch-mults"></div>
+          </div>
+          <p class="verdict" id="ch-up-text"></p>
+          <dl class="facts" id="ch-up-facts"></dl>
+        </article>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Насколько хорошим бывает дроп</h2>
+          <span class="hint" id="ch-tiers-note"></span>
+        </div>
+        <div class="ladder" id="ch-tiers"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2 id="ch-cases-title">Кейсы по шансу</h2>
+          <span class="hint" id="ch-cases-note"></span>
+        </div>
+        <p class="warn" id="ch-warn" hidden></p>
+        <div class="table-wrap">
+          <table class="grid ch-grid" id="ch-cases-table">
+            <thead><tr><th>Кейс</th><th>Шанс окупить</th><th class="r" title="дроп в 2 раза дороже кейса">Дроп ×2</th><th class="r" title="дроп в 5 раз дороже кейса">×5</th><th class="r" title="дроп в 10 раз дороже кейса">×10</th><th class="r">Возврат в среднем</th><th>Оценка</th></tr></thead>
+            <tbody id="ch-cases-body"></tbody>
+          </table>
+        </div>
+        <p class="empty" id="ch-cases-empty" hidden></p>
+        <button class="btn btn-quiet btn-sm val-more" type="button" id="ch-more" hidden>Показать все</button>
+      </div>
+      <div class="panel" id="odds-case" hidden></div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2 id="ch-up-title">Апгрейд по множителям</h2>
+          <span class="hint" id="ch-up-note"></span>
+        </div>
+        <div class="table-wrap">
+          <table class="grid ch-grid">
+            <thead><tr><th>Множитель</th><th>Шанс захода</th><th class="r">Без комиссии</th><th class="r">Возврат в среднем</th><th class="r">Попыток на заход</th><th>Оценка</th></tr></thead>
+            <tbody id="ch-up-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel legend">
+        <h2>Что значит подпись</h2>
+        <div class="legend-rows" id="ch-legend"></div>
+        <p class="hint">Если в среднем возвращается мало (кейс — меньше 85% цены, апгрейд — меньше 90% ставки), подпись на ступень ниже: частые мелкие выигрыши не окупают проигрыши. Для приблизительного шанса подпись ставится по нижней границе.</p>
+      </div>
+      <p class="rule-note">Шанс посчитан по накопленной ленте и ценам сайта. Это не прогноз: каждое открытие и апгрейд независимы, и при высоком шансе тоже можно проиграть. Программа ничего не открывает и не ставит.</p>
     </section>
 
     <!-- Подбор: что открыть и что кинуть в апгрейд, по выбранному сайту -->
     <section class="view" id="view-pick" data-title="Подбор" hidden>
+      <header class="view-head">
+        <h1 id="pick-title">Подбор</h1>
+        <p class="view-sub">Какой кейс лучше открыть и какой скин из инвентаря кинуть в апгрейд.</p>
+      </header>
       <div class="panel">
         <div class="panel-head">
           <h2 id="pick-cases-title">Какой кейс открыть</h2>
@@ -146,6 +247,10 @@
 
     <!-- Выгода: какой кейс лучше по ценам предметов внутри, без ленты -->
     <section class="view" id="view-value" data-title="Выгода" hidden>
+      <header class="view-head">
+        <h1 id="val-h1">Выгода</h1>
+        <p class="view-sub">Кейсы по ценам предметов внутри, без ленты.</p>
+      </header>
       <div class="panel">
         <div class="panel-head">
           <h2 id="val-title">Выгода по составу кейса</h2>
@@ -175,19 +280,23 @@
 
     <!-- Лента -->
     <section class="view" id="view-feed" data-title="Лента и сайты" hidden>
+      <header class="view-head">
+        <h1>Лента и сайты</h1>
+        <p class="view-sub">Запуск чтения ленты и последние дропы со всех сайтов.</p>
+      </header>
       <div class="panel">
         <div class="panel-head">
           <h2>Сайты</h2>
           <div class="panel-actions">
-            <button class="btn btn-brass" data-site-action="start" data-site="*">Запустить все</button>
-            <button class="btn btn-quiet" data-site-action="stop" data-site="*">Остановить все</button>
+            <button class="btn btn-brass btn-sm" data-site-action="start" data-site="*">Запустить все</button>
+            <button class="btn btn-quiet btn-sm" data-site-action="stop" data-site="*">Остановить все</button>
           </div>
         </div>
         <table class="grid sites-grid">
           <thead><tr><th>Сайт</th><th>Как читается</th><th>Состояние</th><th class="r">Открытий кейсов в базе</th><th></th></tr></thead>
           <tbody id="sites-body"></tbody>
         </table>
-        <p class="hint">Сайты с проверкой («Один момент», «Я не робот») открываются в отдельном окне браузера. Пройдите проверку там сами: программа её не проходит за вас.</p>
+        <p class="hint pick-note">Сайты с проверкой («Один момент», «Я не робот») открываются в отдельном окне браузера. Пройдите проверку там сами: программа её не проходит за вас. В этом же окне можно войти на сайт через Steam: на странице входа программа ничего не читает и не мешает.</p>
       </div>
       <div class="panel">
         <div class="panel-head"><h2>Последние дропы</h2><span class="hint" id="feed-count"></span></div>
@@ -199,24 +308,12 @@
       </div>
     </section>
 
-    <!-- Шансы -->
-    <section class="view" id="view-odds" data-title="Шансы по кейсам" hidden>
-      <div class="panel">
-        <div class="panel-head">
-          <h2 id="odds-title">Шансы по кейсам</h2>
-        </div>
-        <p class="warn" id="odds-warn" hidden></p>
-        <table class="grid odds-grid">
-          <thead><tr><th>Кейс</th><th class="r">Цена</th><th class="r">Открытий</th><th class="r">Окупаются</th><th class="r">Средний дроп</th><th>Лента</th></tr></thead>
-          <tbody id="odds-body"></tbody>
-        </table>
-        <p class="empty" id="odds-empty" hidden>По этому сайту пока нет открытий кейсов. Запустите его кнопкой вверху и подождите 20–30 минут.</p>
-      </div>
-      <div class="panel" id="odds-case" hidden></div>
-    </section>
-
     <!-- Ключи -->
     <section class="view" id="view-keys" data-title="Ключи" hidden>
+      <header class="view-head">
+        <h1>Ключи</h1>
+        <p class="view-sub">Выдача ключей покупателям. Доступно только владельцу.</p>
+      </header>
       <div class="panel narrow">
         <h2>Выдать ключ</h2>
         <p class="hint">Покупатель запускает HeadLessDROP и присылает ID компьютера с экрана входа. Ключ с этим ID работает только на его компьютере.</p>
@@ -230,34 +327,39 @@
         </form>
         <div id="kg-out" class="key-out" hidden>
           <code id="kg-key"></code>
-          <button type="button" class="btn btn-quiet" data-copy="#kg-key">Скопировать ключ</button>
+          <button type="button" class="btn btn-quiet btn-sm" data-copy="#kg-key">Скопировать ключ</button>
         </div>
       </div>
     </section>
 
     <!-- Программа -->
     <section class="view" id="view-about" data-title="Программа" hidden>
+      <header class="view-head">
+        <h1>Программа</h1>
+        <p class="view-sub">Лицензия, проверка работы и как читать цифры.</p>
+      </header>
       <div class="panel narrow">
         <h2>Лицензия</h2>
         <dl class="facts" id="about-license"></dl>
-        <button class="btn btn-quiet" id="logout">Выйти из ключа</button>
+        <button class="btn btn-quiet btn-sm" id="logout">Выйти из ключа</button>
       </div>
       <div class="panel narrow">
         <h2>Проверка работы</h2>
         <p class="hint">Проверяет разбор ленты, браузер для сайтов и само окно программы. Занимает около 20 секунд.</p>
-        <button class="btn btn-brass" id="selftest">Проверить</button>
+        <button class="btn btn-brass btn-sm" id="selftest">Проверить</button>
         <pre class="console" id="selftest-out" hidden></pre>
       </div>
       <div class="panel narrow prose">
         <h2>Как читать цифры</h2>
         <p>Шансы считаются по публичной ленте сайта, которую программа накопила у вас на компьютере. Это оценка, а не обещание.</p>
         <p>Многие сайты показывают в ленте в основном выигрыши. Программа это проверяет по цене кейса: если дешёвых дропов слишком мало или средний дроп дороже кейса, лента помечается как витрина, и вместо шанса стоит знак вопроса.</p>
+        <p>Подпись под процентом («не стоит открывать», «рискованно», «можно открывать», «высокий шанс») — короткий пересказ числа. Она не знает удачного момента и не обещает выигрыш.</p>
         <p>Программа только читает. Она ничего не открывает и не ставит, в аккаунт не входит, ники игроков не сохраняет.</p>
         <p class="hint" id="about-folder"></p>
       </div>
     </section>
   </main>
-  <div class="licmark" id="licmark" aria-hidden="true"></div>
+  <div class="wm" id="wm" aria-hidden="true"></div>
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
 </body>

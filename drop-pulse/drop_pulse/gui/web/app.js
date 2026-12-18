@@ -12,12 +12,27 @@ const pct = (x, d = 1) => {
   if (v > 0 && v < 0.1) return "<0,1%";
   return `${fmtNum(v, d)}%`;
 };
+const timesWord = (n) => (n >= 2 && n <= 4 ? "раза" : "раз");
 const oneIn = (p) => {
   if (!p || p <= 0) return "почти никогда";
   if (p >= 0.95) return "почти всегда";
-  if (p >= 0.5) return `${Math.round(p * 10)} раз из 10`;
-  return `1 раз из ${Math.round(1 / p)}`;
+  if (p >= 0.3) { const n = Math.floor(p * 10 + 0.5); return `${n} ${timesWord(n)} из 10`; }
+  return `1 раз из ${Math.floor(1 / p + 0.5)}`;
 };
+// крупное число на шкале: от 1 до 100
+const bigPct = (x) => x == null ? "—" : x > 0 && x < 0.01 ? "<1%" : `${fmtNum(x * 100, 0)}%`;
+
+// ---------- подпись под процентом ----------
+// Оценку считает программа (verdict.py): здесь она только показывается.
+function setChip(el, v) {
+  if (!v || !v.label) { el.hidden = true; return; }
+  el.hidden = false;
+  el.textContent = v.label;
+  el.title = v.why || "";
+  if (v.level) el.dataset.level = v.level; else delete el.dataset.level;
+}
+const chipHtml = (v) => !v || !v.label ? "" :
+  `<span class="chip chip-sm"${v.level ? ` data-level="${esc(v.level)}"` : ""} title="${esc(v.why || "")}">${esc(v.label)}</span>`;
 const KIND = { case: "кейс", upgrade: "апгрейд", contract: "контракт", battle: "батл", other: "другое" };
 const RAR = {
   consumer: "--r-consumer", industrial: "--r-industrial", "mil-spec": "--r-milspec", milspec: "--r-milspec",
@@ -70,7 +85,12 @@ const arc = (a, b, r = R) => {
   return `M${x1.toFixed(2)} ${y1.toFixed(2)} A${r} ${r} 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`;
 };
 
+// ступени оценки на шкале: границы те же, что в verdict.py
+const ZONES = [["no", 0, 0.25], ["risk", 0.25, 0.45], ["ok", 0.45, 0.65], ["high", 0.65, 1]];
+
 function drawDial(svg, id) {
+  const zones = ZONES.map(([lv, a, b]) =>
+    `<path class="zone zone-${lv}" data-zone="${lv}" d="${arc(a + (a ? 0.005 : 0), b - (b < 1 ? 0.005 : 0), R + 12)}"/>`).join("");
   let ticks = "";
   for (let i = 0; i <= 50; i++) {
     const v = i / 50, major = i % 5 === 0;
@@ -83,8 +103,10 @@ function drawDial(svg, id) {
   }
   svg.innerHTML = `
     <defs><pattern id="hatch-${id}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-      <rect width="6" height="6" fill="#1b2c38"/><line x1="0" y1="0" x2="0" y2="6" stroke="#8fa3b1" stroke-opacity=".45" stroke-width="2"/></pattern></defs>
+      <rect width="6" height="6" fill="#182733"/><line x1="0" y1="0" x2="0" y2="6" stroke="#8fa3b1" stroke-opacity=".45" stroke-width="2"/></pattern></defs>
+    ${zones}
     <path class="track" d="${arc(0, 1)}"/>
+    <path class="fill" d=""/>
     <path class="hatch" stroke="url(#hatch-${id})" d=""/>
     <path class="band" d=""/>
     ${ticks}
@@ -94,10 +116,15 @@ function drawDial(svg, id) {
 }
 
 // mode: estimate (стрелка + интервал), upper (до значения, выше — штриховка), unknown (всё заштриховано), off
-function setDial(svg, { mode, value = 0, lo = null, hi = null }) {
-  const band = $(".band", svg), hatch = $(".hatch", svg), needle = $(".needle", svg);
+// level — ступень оценки (no / risk / ok / high): красит шкалу и подсвечивает её зону
+function setDial(svg, { mode, value = 0, lo = null, hi = null, level = null }) {
+  const band = $(".band", svg), hatch = $(".hatch", svg), needle = $(".needle", svg), fill = $(".fill", svg);
   const v = Math.max(0, Math.min(1, value || 0));
-  svg.classList.toggle("is-off", mode === "unknown" || mode === "off");
+  const live = mode === "estimate" || mode === "upper";
+  svg.classList.toggle("is-off", !live);
+  if (live && level) svg.dataset.level = level; else delete svg.dataset.level;
+  $$(".zone", svg).forEach((z) => z.classList.toggle("is-on", live && z.dataset.zone === level));
+  fill.setAttribute("d", live && v > 0.004 ? arc(0, v) : "");
   band.setAttribute("d", mode === "estimate" && lo != null && hi != null && hi - lo > 0.004 ? arc(Math.max(0, lo), Math.min(1, hi)) : "");
   hatch.setAttribute("d", mode === "unknown" ? arc(0, 1) : mode === "upper" && v < 1 ? arc(v, 1) : "");
   needle.style.transform = `rotate(${(mode === "estimate" || mode === "upper" ? v : 0) * 180 - 90}deg)`;
@@ -126,12 +153,20 @@ $("#login-form").addEventListener("submit", async (e) => {
   finally { btn.disabled = false; }
 });
 
+// Водяной знак с именем владельца ключа: еле заметная сетка поверх всего окна, клики проходят сквозь неё.
+function watermark(lines) {
+  const text = lines.map((l, i) => `<text x="40" y="${170 + i * 24}">${esc(l)}</text>`).join("");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="540" height="330"><g transform="rotate(-22 270 165)" ` +
+    `font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" fill="#ece6d8" fill-opacity="0.04">${text}</g></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
 function renderLicense() {
   const L = session.license || {};
   const until = L.expires ? `до ${new Date(L.expires).toLocaleDateString("ru-RU")}` : "бессрочно";
   const who = L.owner ? "владелец" : L.name;
   $("#rail-license").innerHTML = `<strong>${esc(who)}</strong>${L.owner ? "режим владельца" : `ключ ${esc(until)}`}`;
-  $("#licmark").innerHTML = `<b>HeadLessDROP</b><br>лицензия: ${esc(who)}<br>ID ${esc(session.hwid)}`;
+  $("#wm").style.backgroundImage = watermark([`лицензия: ${who}`, `ID ${session.hwid}`]);
   $("#rail-keys").hidden = !session.owner;
   $("#logout").hidden = !!session.owner;
   const left = L.days_left;
@@ -153,6 +188,7 @@ $("#logout").addEventListener("click", async () => {
 
 // ---------- навигация ----------
 function go(name) {
+  if (name === "odds") name = "chance";   // «Шансы по кейсам» теперь внутри вкладки «Шанс»
   if (name === "keys" && !(session && session.owner)) name = "home";
   if (!$(`#view-${name}`)) name = "home";
   view = name;
@@ -160,7 +196,7 @@ function go(name) {
   $$(".rail-link").forEach((a) => a.setAttribute("aria-current", a.dataset.view === name ? "page" : "false"));
   document.title = `${$(`#view-${name}`).dataset.title} — HeadLessDROP`;
   if (state) renderState();
-  if (name === "odds") loadOdds();
+  if (name === "chance") refreshChance();
   if (name === "home") refreshHome();
   if (name === "pick") refreshPick();
   if (name === "value") refreshValue();
@@ -170,7 +206,7 @@ window.addEventListener("hashchange", () => go(location.hash.slice(1)));
 // ---------- состояние сайтов ----------
 const STATE_WORD = { stopped: "выключен", starting: "запускается", check: "ждёт проверку", running: "идёт", error: "ошибка" };
 
-// Выбранный сайт: главная и «Шансы по кейсам» считают только по нему.
+// Выбранный сайт: все вкладки считают только по нему, сайты не смешиваются.
 let curSite = localStorage.getItem("hld-site") || localStorage.getItem("hld-home-site") || "";
 
 function pickDefaultSite() {
@@ -185,7 +221,7 @@ function renderLamps() {
   const cur = state.sites.find((s) => s.name === curSite);
   const on = cur && cur.state !== "stopped" && cur.state !== "error";
   const html = `<div class="sitebar" role="tablist" aria-label="Сайт для подсчёта">` + state.sites.map((s) =>
-    `<button type="button" role="tab" class="lamp" aria-selected="${s.name === curSite}" data-pick-site="${esc(s.name)}" data-state="${esc(s.state)}" title="${esc(s.message)}"><i></i><b>${esc(s.title)}</b>${esc(STATE_WORD[s.state] || s.state)}</button>`).join("") +
+    `<button type="button" role="tab" class="lamp" aria-selected="${s.name === curSite}" data-pick-site="${esc(s.name)}" data-state="${esc(s.state)}" title="${esc(s.message)}"><i></i><b>${esc(s.title)}</b><span>${esc(STATE_WORD[s.state] || s.state)}</span></button>`).join("") +
     `</div>` + (cur ? `<button class="btn btn-sm ${on ? "btn-quiet" : "btn-brass"}" data-site-action="${on ? "stop" : "start"}" data-site="${esc(cur.name)}">${on ? "Остановить" : "Запустить"} ${esc(cur.title)}</button>` : "");
   const box = $("#lamps");
   if (box.dataset.html !== html) { box.innerHTML = html; box.dataset.html = html; }
@@ -195,11 +231,11 @@ function pickSite(name) {
   if (name === curSite) return;
   curSite = name;
   localStorage.setItem("hld-site", curSite);
-  homeCase = "*"; oddsCase = ""; valCase = "";
+  homeCase = "*"; oddsCase = ""; valCase = ""; chShowAll = false;
   $("#odds-case").hidden = true;
   renderLamps();
   if (view === "home") { refreshHome(); refreshUpgrade(); }
-  if (view === "odds") loadOdds();
+  if (view === "chance") refreshChance();
   if (view === "pick") refreshPick();
   if (view === "value") refreshValue();
 }
@@ -271,31 +307,6 @@ function feedTag(c) {
 
 let oddsCase = "";
 
-async function loadOdds() {
-  if (!state) return;
-  pickDefaultSite();
-  if (!curSite) return;
-  const site = curSite;
-  $("#odds-title").textContent = `Шансы по кейсам на ${siteTitle(site)}`;
-  const d = await getOdds(site);
-  if (site !== curSite) return;
-  $("#odds-empty").hidden = d.cases.length > 0;
-  const warn = $("#odds-warn");
-  warn.hidden = !d.bad;
-  warn.textContent = d.bad ? `${d.bad} из ${d.checked} проверенных кейсов похожи на витрину: в ленте почти одни выигрыши, поэтому их доли — не шансы.` : "";
-  $("#odds-body").innerHTML = d.cases.map((c) => `
-    <tr data-case="${esc(c.name)}" aria-selected="${c.name === oddsCase}">
-      <td class="item"><b>${esc(c.name)}</b></td><td class="r">${money(c.price, d.currency)}</td><td class="r">${fmtNum(c.n)}</td>
-      <td class="r">${c.filtered === false && c.enough ? pct(c.profit, 0) : c.profit != null ? `<span class="tag-dim">${pct(c.profit, 0)} в ленте</span>` : "—"}</td>
-      <td class="r">${c.rtp != null ? `${pct(c.rtp, 0)} цены` : money(c.avg, d.currency)}</td><td>${feedTag(c)}</td></tr>`).join("");
-  if (oddsCase) renderCaseDetail(d, d.cases.find((c) => c.name === oddsCase));
-}
-
-document.addEventListener("click", (e) => {
-  const r = e.target.closest("#odds-body tr[data-case]");
-  if (r) { oddsCase = r.dataset.case; $$("#odds-body tr").forEach((x) => x.setAttribute("aria-selected", x === r)); getOdds(curSite).then((d) => renderCaseDetail(d, d.cases.find((c) => c.name === oddsCase))); }
-});
-
 function renderCaseDetail(d, c) {
   const box = $("#odds-case");
   if (!c) { box.hidden = true; return; }
@@ -305,7 +316,7 @@ function renderCaseDetail(d, c) {
   else if (!c.enough) note = `<p class="hint">Мало данных: ${c.n} из ${d.min} открытий. Цифры ниже очень неточные.</p>`;
   else if (c.filtered === null) note = `<p class="hint">Цена кейса неизвестна, поэтому нельзя проверить, полная ли лента. Ниже — доля в ленте.</p>`;
   box.innerHTML = `
-    <div class="panel-head"><h2>${esc(c.name)}</h2><span class="hint">цена ${money(c.price, d.currency)}, открытий в ленте ${fmtNum(c.n)}</span></div>
+    <div class="panel-head"><h2>${esc(c.name)}</h2>${chipHtml(c.verdict)}<span class="hint">цена ${money(c.price, d.currency)}, открытий в ленте ${fmtNum(c.n)}</span></div>
     ${note}
     <table class="grid"><thead><tr><th>Предмет</th><th class="r">${odds ? "Выпало" : "В ленте"}</th><th class="r">${odds ? "Шанс" : "Доля в ленте"}</th>
       <th class="r">95% интервал</th><th class="r">Средняя цена</th>${odds ? `<th class="r">Открытий для 50%</th>` : ""}</tr></thead>
@@ -313,6 +324,223 @@ function renderCaseDetail(d, c) {
       <td class="r">${pct(it.lo, 1)} – ${pct(it.hi, 1)}</td><td class="r">${money(it.avg, d.currency)}</td>${odds ? `<td class="r">${it.n50 ?? "—"}</td>` : ""}</tr>`).join("")}</tbody></table>`;
   box.hidden = false;
 }
+
+// ---------- шанс: вся аналитика выбранного сайта ----------
+let chance = null, chShowAll = false;
+let chMult = Number(localStorage.getItem("hld-ch-mult")) || 2;
+const CH_TOP = 12;
+const ZONE_WORD = { no: "не стоит", risk: "рискованно", ok: "можно", high: "высокий шанс" };
+const ZONE_NOTE = {
+  no: "Проигрыш намного вероятнее выигрыша.",
+  risk: "Проигрыш чаще выигрыша.",
+  ok: "Выигрыш и проигрыш примерно поровну или выигрыш чуть чаще.",
+  high: "Выигрыш заметно чаще проигрыша. Проиграть всё равно можно.",
+};
+const timesTxt = (m) => `×${fmtNum(m, Number.isInteger(m) ? 0 : 1)}`;
+const rangePct = (lo, hi) => `≈ ${fmtNum(lo * 100, 0)}–${fmtNum(hi * 100, 0)}%`;
+const dayTxt = (t) => new Date(t * 1000).toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
+const eventWord = (n) => (n % 10 === 1 && n % 100 !== 11 ? "событие" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "события" : "событий");
+
+// Линейная шкала 0–100% из четырёх ступеней. Строится один раз, дальше двигается только отметка.
+function setMeter(box, { value = null, lo = null, hi = null, level = null }) {
+  if (!box.dataset.ready) {
+    box.innerHTML = `<div class="meter-track">` +
+      ZONES.map(([lv, a, b]) => `<span class="z z-${lv}" data-zone="${lv}" style="flex:${Math.round((b - a) * 100)}"></span>`).join("") +
+      `<span class="meter-band"></span><span class="meter-pin"></span></div><div class="meter-scale">` +
+      ZONES.map(([lv, a, b]) => `<span data-zone="${lv}" style="flex:${Math.round((b - a) * 100)}">${ZONE_WORD[lv]}<small>${a ? `от ${Math.round(a * 100)}%` : `до ${Math.round(b * 100)}%`}</small></span>`).join("") + `</div>`;
+    box.dataset.ready = "1";
+  }
+  const on = value != null;
+  box.classList.toggle("is-off", !on);
+  $$("[data-zone]", box).forEach((z) => z.classList.toggle("is-on", on && z.dataset.zone === level));
+  if (!on) return;
+  const clamp = (x) => Math.max(0, Math.min(1, x)) * 100;
+  $(".meter-pin", box).style.left = `${clamp(value)}%`;
+  const band = $(".meter-band", box);
+  band.hidden = !(lo != null && hi != null && hi - lo > 0.004);
+  if (!band.hidden) { band.style.left = `${clamp(lo)}%`; band.style.width = `${clamp(hi) - clamp(lo)}%`; }
+}
+
+const barHtml = (share, level) => `<span class="bar"${level ? ` data-level="${esc(level)}"` : ""}>` +
+  (share > 0 ? `<i style="width:${Math.min(100, share * 100).toFixed(1)}%"></i>` : "") + `</span>`;
+const smallPct = (x) => x == null ? "—" : x === 0 ? "0%" : pct(x, x < 0.1 ? 1 : 0);
+const STATUS_TAG = {
+  showcase: `<span class="tag tag-bad" title="в ленте почти одни выигрыши: шанс по ней не посчитать">витрина</span>`,
+  little: `<span class="tag tag-dim">мало данных</span>`,
+  noprice: `<span class="tag tag-mid">нет цены кейса</span>`,
+};
+
+async function refreshChance() {
+  if (!state) return;
+  pickDefaultSite();
+  if (!curSite) return;
+  const site = curSite;
+  let d;
+  try { d = await api(`/api/chance?site=${encodeURIComponent(site)}`); } catch (e) { if (e.message !== "license") toast(e.message); return; }
+  if (site !== curSite) return;
+  chance = d;
+  renderChance();
+}
+
+function renderChance() {
+  const d = chance, t = d.title, k = d.data;
+  $("#ch-title").textContent = `Шанс на ${t}`;
+  $("#ch-sub").textContent = !k.total
+    ? `По ${t} пока нет данных. Запустите сайт кнопкой вверху: программа начнёт копить ленту, и через 20–30 минут здесь появится оценка.`
+    : `Вся аналитика ${t} в одном месте. В базе ${fmtNum(k.total)} ${eventWord(k.total)} ленты${k.first ? ` с ${dayTxt(k.first)}` : ""}: ` +
+      `открытий кейсов — ${fmtNum(k.cases)}, апгрейдов — ${fmtNum(k.upgrades)}.`;
+  renderChanceCase(d);
+  renderChanceUpgrade(d);
+  renderChanceTiers(d);
+  renderChanceCases(d);
+  renderChanceUpTable(d);
+  $("#ch-legend").innerHTML = d.scale.map((z) => `<span class="chip" data-level="${esc(z.level)}">${esc(z.case)}</span>
+    <span class="rng">${z.from ? `от ${fmtNum(z.from * 100)}%` : ""}${z.from && z.to < 1 ? " " : ""}${z.to < 1 ? `до ${fmtNum(z.to * 100)}%` : ""}</span>
+    <span>${esc(ZONE_NOTE[z.level] || "")} Для апгрейда подпись — «${esc(z.upgrade)}».</span>`).join("");
+}
+
+function renderChanceCase(d) {
+  const o = d.cases.overall, cur = d.currency, t = d.title, v = o.verdict || null;
+  const st = overallState(o, t, cur, d.min), num = $("#ch-case-num"), text = $("#ch-case-text");
+  num.textContent = st.kind === "ok" ? bigPct(o.profit) : st.kind === "showcase" ? "?" : "—";
+  num.classList.toggle("is-unknown", st.kind !== "ok");
+  setChip($("#ch-case-chip"), v);
+  $("#ch-case-cap").textContent = `дроп не дешевле кейса, в среднем по ${t}`;
+  setMeter($("#ch-case-meter"), st.kind === "ok" ? { value: o.profit, lo: o.profit_lo, hi: o.profit_hi, level: v && v.level } : {});
+  const best = d.cases.rows.find((r) => r.name === d.cases.best);
+  text.textContent = st.text + (st.kind === "ok" && best && d.cases.rated > 1 ? ` Чаще всего окупается ${best.name}: ${pct(best.profit, 0)} открытий.` : "");
+  text.classList.toggle("is-warn", st.kind === "showcase");
+  $("#ch-case-facts").innerHTML = overallFacts(o, cur);
+}
+
+function chanceRow(d) {
+  const rows = d.upgrade.rows;
+  return rows.find((r) => r.mult === chMult) || rows.find((r) => r.mult === 2) || rows[0];
+}
+
+function renderChanceUpgrade(d) {
+  const up = d.upgrade, t = d.title, r = chanceRow(d), approx = r.lo != null;
+  $("#ch-mults").innerHTML = up.rows.map((x) =>
+    `<button type="button" role="tab" data-ch-mult="${x.mult}" aria-selected="${x.mult === r.mult}">${timesTxt(x.mult)}</button>`).join("");
+  const num = $("#ch-up-num"), text = $("#ch-up-text"), m = timesTxt(r.mult);
+  num.classList.remove("is-unknown");
+  num.textContent = approx ? rangePct(r.lo, r.hi) : `${bigPct(r.chance)}`;
+  setChip($("#ch-up-chip"), r.verdict);
+  const lv = r.verdict && r.verdict.level;
+  setMeter($("#ch-up-meter"), { value: r.chance, lo: r.lo, hi: r.hi, level: lv });
+  let src;
+  if (approx) {
+    $("#ch-up-cap").textContent = `приблизительно, предмет в ${m} дороже ставки`;
+    src = "приблизительно, без проверок";
+    text.textContent = `Точный шанс по ленте не узнать: в ней видны только выигрыши. Без комиссии апгрейд ${m} заходил бы в ${pct(r.fair, 0)} случаев. ` +
+      `Если ${t} оставляет себе до ${fmtNum((1 - up.keep_lo) * 100, 0)}%, шанс — ${fmtNum(r.lo * 100, 0)}–${pct(r.hi, 0)}; подпись стоит по нижней границе. ` +
+      "Впишите шанс с сайта один раз в «Подборе», и он станет точным.";
+  } else {
+    const site = up.source === "site";
+    $("#ch-up-cap").textContent = `${site ? "по формуле сайта" : "по вашим проверкам"}, предмет в ${m} дороже ставки`;
+    src = site ? "формула сайта" : `ваши проверки: ${up.checks}`;
+    text.textContent = `Апгрейд ${m} заходит примерно ${oneIn(r.chance)}. В среднем возвращается ${pct(r.ev, 0)} ставки${site ? " по ценам сайта" : ""}` +
+      (r.ev < 1 ? `: ${t} забирает ${pct(r.edge, 1)}.` : ".") +
+      (r.verdict && r.verdict.lowered ? " Это мало, поэтому оценка на ступень ниже." : "") +
+      (site ? ` Так шанс считает сам ${t}: ставка ÷ цена предмета × ${fmtNum(up.coef, 2)}, но не больше ${pct(up.cap, 0)}.` : "") +
+      " Чем дороже предмет относительно ставки, тем реже заходит.";
+  }
+  $("#ch-up-facts").innerHTML = `
+    <dt>Множитель</dt><dd>${m}</dd>
+    <dt>Без комиссии шанс был бы</dt><dd>${pct(r.fair, 0)}</dd>
+    <dt>Возврат в среднем</dt><dd>${approx ? `${fmtNum(up.keep_lo * 100, 0)}–100% ставки` : `${pct(r.ev, 0)} ставки`}</dd>
+    <dt>Попыток на один заход</dt><dd>${r.tries ? `≈ ${fmtNum(r.tries, 1)}` : "—"}</dd>
+    <dt>Откуда шанс</dt><dd>${src}</dd>
+    <dt>Апгрейдов в ленте</dt><dd>${fmtNum(d.data.upgrades)}</dd>`;
+}
+
+function renderChanceTiers(d) {
+  const o = d.cases.overall, box = $("#ch-tiers"), note = $("#ch-tiers-note");
+  if (o.profit == null || !o.tiers) {
+    note.textContent = "";
+    box.innerHTML = `<p class="empty">Появится вместе с общим шансом: нужен хотя бы один кейс с полной лентой и ${d.min} открытиями.</p>`;
+    return;
+  }
+  note.textContent = `по ${fmtNum(o.n_priced)} открытиям кейсов с полной лентой`;
+  const never = `ни разу за ${fmtNum(o.n_priced)} открытий`;
+  const row = (label, share, level) => `<span class="lbl">${label}</span>${barHtml(share, level)}
+    <span class="pc">${smallPct(share)}</span><span class="one">${share ? oneIn(share) : never}</span>`;
+  box.innerHTML = row("Дроп не дешевле кейса", o.profit, o.verdict && o.verdict.level) +
+    d.tiers.map((m) => row(`Дроп в ${m} ${m === "2" ? "раза" : "раз"} дороже кейса`, o.tiers[m])).join("");
+}
+
+function renderChanceCases(d) {
+  const c = d.cases, cur = d.currency, rows = c.rows, o = c.overall;
+  $("#ch-cases-title").textContent = `Кейсы ${d.title} по шансу`;
+  $("#ch-cases-note").textContent = rows.length ? `оценено ${c.rated} из ${rows.length}; нажмите на кейс, чтобы увидеть предметы` : "";
+  const warn = $("#ch-warn");
+  warn.hidden = !o.showcase;
+  warn.textContent = o.showcase ? `${o.showcase} ${caseWord(o.showcase)} из ${o.cases_total} — витрина: в ленте почти одни выигрыши, поэтому шанс по ним не посчитать и подписи у них нет.` : "";
+  $("#ch-cases-table").hidden = !rows.length;
+  const empty = $("#ch-cases-empty");
+  empty.hidden = rows.length > 0;
+  empty.textContent = `По ${d.title} пока нет открытий кейсов. Запустите сайт кнопкой вверху: кейсы появятся здесь сами.`;
+  const shown = chShowAll ? rows : rows.slice(0, CH_TOP);
+  if (oddsCase && !shown.some((r) => r.name === oddsCase) && rows.some((r) => r.name === oddsCase)) shown.push(rows.find((r) => r.name === oddsCase));
+  $("#ch-cases-body").innerHTML = shown.map((r) => {
+    const rated = r.status === "rated", lv = r.verdict && r.verdict.level;
+    const tier = (m) => `<td class="r">${rated && r.tiers ? smallPct(r.tiers[m]) : "—"}</td>`;
+    return `<tr data-case="${esc(r.name)}" aria-selected="${r.name === oddsCase}">
+      <td class="item" title="${esc(r.name)}"><b>${esc(r.name)}</b><span class="sub">${r.price ? money(r.price, cur) : "цена неизвестна"}, открытий ${fmtNum(r.n)}</span></td>
+      <td>${rated ? `<span class="barcell">${barHtml(r.profit, lv)}<b>${pct(r.profit, 0)}</b></span>`
+        : `<span class="barcell is-unknown">${barHtml(0)}<b>${r.status === "showcase" ? "?" : "—"}</b></span>`}</td>
+      ${d.tiers.map(tier).join("")}
+      <td class="r">${rated && r.rtp != null ? `${pct(r.rtp, 0)} цены` : "—"}</td>
+      <td>${rated ? chipHtml(r.verdict) : (STATUS_TAG[r.status] || "")}</td></tr>`;
+  }).join("");
+  const more = $("#ch-more");
+  more.hidden = rows.length <= CH_TOP;
+  more.textContent = chShowAll ? `Показать первые ${CH_TOP}` : `Показать все ${rows.length}`;
+  if (oddsCase) showChanceCase();
+}
+
+async function showChanceCase() {
+  const site = curSite, name = oddsCase;
+  let d;
+  try { d = await getOdds(site); } catch (e) { return; }
+  if (site !== curSite || name !== oddsCase) return;
+  renderCaseDetail(d, d.cases.find((c) => c.name === name));
+}
+
+function renderChanceUpTable(d) {
+  const up = d.upgrade, sel = chanceRow(d);
+  $("#ch-up-title").textContent = `Апгрейд на ${d.title} по множителям`;
+  $("#ch-up-note").textContent = up.source === "site" ? `по формуле сайта: ставка ÷ цена предмета × ${fmtNum(up.coef, 2)}, не больше ${pct(up.cap, 0)}`
+    : up.source === "checks" ? `по вашим проверкам из «Подбора»: ${up.checks}`
+    : "приблизительно: одна проверка в «Подборе» сделает шанс точным";
+  $("#ch-up-body").innerHTML = up.rows.map((r) => {
+    const approx = r.lo != null, lv = r.verdict && r.verdict.level;
+    return `<tr data-ch-mult="${r.mult}" aria-selected="${r.mult === sel.mult}">
+      <td><b>${timesTxt(r.mult)}</b><span class="sub">ставка 100 ₽, предмет ${fmtNum(100 * r.mult)} ₽</span></td>
+      <td><span class="barcell">${barHtml(approx ? r.lo : r.chance, lv)}<b>${approx ? rangePct(r.lo, r.hi) : pct(r.chance, r.chance < 0.1 ? 1 : 0)}</b></span></td>
+      <td class="r">${pct(r.fair, r.fair < 0.1 ? 1 : 0)}</td>
+      <td class="r">${approx ? `${fmtNum(up.keep_lo * 100, 0)}–100% ставки` : `${pct(r.ev, 0)} ставки`}</td>
+      <td class="r">${r.tries ? `≈ ${fmtNum(r.tries, 1)}` : "—"}</td>
+      <td>${chipHtml(r.verdict)}</td></tr>`;
+  }).join("");
+}
+
+document.addEventListener("click", (e) => {
+  const m = e.target.closest("[data-ch-mult]");
+  if (m && chance) {
+    chMult = Number(m.dataset.chMult); localStorage.setItem("hld-ch-mult", chMult);
+    renderChanceUpgrade(chance); renderChanceUpTable(chance);
+    return;
+  }
+  const r = e.target.closest("#ch-cases-body tr[data-case]");
+  if (r) {
+    oddsCase = r.dataset.case;
+    $$("#ch-cases-body tr").forEach((x) => x.setAttribute("aria-selected", x === r));
+    showChanceCase();
+    return;
+  }
+  if (e.target.closest("#ch-more") && chance) { chShowAll = !chShowAll; renderChanceCases(chance); }
+});
 
 // ---------- главная: кейс ----------
 // «*» — все кейсы выбранного сайта: общий шанс окупить открытие на этом сайте.
@@ -341,49 +569,53 @@ $("#case-name").addEventListener("change", (e) => { homeCase = e.target.value; l
 
 const caseWord = (n) => (n % 10 === 1 && n % 100 !== 11 ? "кейс" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "кейса" : "кейсов");
 
-function renderSiteInstrument(d) {
-  const dial = $("#dial-case"), num = $("#case-num"), cap = $("#case-cap"), verdict = $("#case-verdict"), facts = $("#case-facts");
-  const o = d.overall || {}, cur = d.currency, title = d.title || d.site;
-  verdict.classList.remove("is-warn");
-  num.classList.remove("is-unknown");
-  cap.textContent = `шанс окупить открытие на ${title}`;
-  const left = [o.showcase ? `${o.showcase} — витрина` : "", o.little ? `${o.little} — мало данных` : "",
-    o.no_price ? `${o.no_price} — без цены` : ""].filter(Boolean).join(", ");
+// Что сказать про общий шанс сайта: число есть, данных нет, витрина, мало данных или нет цен.
+function overallState(o, title, cur, min) {
   if (o.profit != null) {
-    setDial(dial, { mode: "estimate", value: o.profit, lo: o.profit_lo, hi: o.profit_hi });
-    num.textContent = pct(o.profit, 0);
     const diff = o.avg_return - o.avg_price;
-    verdict.textContent = `На ${title} открытие окупается примерно ${oneIn(o.profit)}. В среднем кейс возвращает ` +
-      `${pct(o.rtp, 0)} цены: ${diff < 0 ? "минус" : "плюс"} ${money(Math.abs(diff), cur)} с открытия.`;
-  } else if (!o.cases_total) {
-    setDial(dial, { mode: "off" });
-    num.textContent = "—"; num.classList.add("is-unknown");
-    verdict.textContent = `По ${title} пока нет открытий кейсов. Запустите сайт кнопкой вверху: через 20–30 минут здесь появится оценка.`;
-  } else if (o.showcase && !o.little && !o.no_price) {
-    setDial(dial, { mode: "unknown" });
-    num.textContent = "?"; num.classList.add("is-unknown");
-    verdict.classList.add("is-warn");
-    verdict.textContent = `Все кейсы ${title} с данными похожи на витрину: в ленте почти одни выигрыши. Настоящий шанс окупить ниже, и по ленте его не узнать.`;
-  } else {
-    setDial(dial, { mode: "off" });
-    num.textContent = "—"; num.classList.add("is-unknown");
-    verdict.textContent = o.no_price && !o.little
-      ? "Цены кейсов неизвестны. Откройте главную страницу сайта в его окне: программа прочитает цены с карточек кейсов."
-      : `Мало данных: ни у одного кейса с полной лентой нет ${d.min} открытий. Оценка появится, когда лента наберёт больше.`;
+    return { kind: "ok", text: `На ${title} открытие окупается примерно ${oneIn(o.profit)}. В среднем кейс возвращает ` +
+      `${pct(o.rtp, 0)} цены: ${diff < 0 ? "минус" : "плюс"} ${money(Math.abs(diff), cur)} с открытия.` +
+      (o.verdict && o.verdict.lowered ? " Это мало, поэтому оценка на ступень ниже." : "") };
   }
-  facts.innerHTML = !o.cases_total ? "" : `
+  if (!o.cases_total) return { kind: "none", text: `По ${title} пока нет открытий кейсов. Запустите сайт кнопкой вверху: через 20–30 минут здесь появится оценка.` };
+  if (o.showcase && !o.little && !o.no_price) return { kind: "showcase",
+    text: `Все кейсы ${title} с данными похожи на витрину: в ленте почти одни выигрыши. Настоящий шанс окупить ниже, и по ленте его не узнать.` };
+  if (o.no_price && !o.little) return { kind: "noprice",
+    text: "Цены кейсов неизвестны. Откройте главную страницу сайта в его окне: программа прочитает цены с карточек кейсов." };
+  return { kind: "little", text: `Мало данных: ни у одного кейса с полной лентой нет ${min} открытий. Оценка появится, когда лента наберёт больше.` };
+}
+
+const leftOut = (o) => [o.showcase ? `${o.showcase} — витрина` : "", o.little ? `${o.little} — мало данных` : "",
+  o.no_price ? `${o.no_price} — без цены` : ""].filter(Boolean).join(", ");
+
+const overallFacts = (o, cur) => !o.cases_total ? "" : `
     <dt>Посчитано по</dt><dd>${o.cases_used} ${caseWord(o.cases_used)} из ${o.cases_total}</dd>
     <dt>Открытий в расчёте</dt><dd>${fmtNum(o.opens_used)} из ${fmtNum(o.opens_total)}</dd>
     <dt>Средняя цена кейса</dt><dd>${money(o.avg_price, cur)}</dd>
     <dt>Средний дроп</dt><dd>${money(o.avg_return, cur)}</dd>
     <dt>95% интервал</dt><dd>${o.profit != null ? `${pct(o.profit_lo, 0)} – ${pct(o.profit_hi, 0)}` : "—"}</dd>
-    <dt>Не вошли</dt><dd>${left || "—"}</dd>`;
+    <dt>Не вошли</dt><dd>${leftOut(o) || "—"}</dd>`;
+
+function renderSiteInstrument(d) {
+  const dial = $("#dial-case"), num = $("#case-num"), cap = $("#case-cap"), verdict = $("#case-verdict"), facts = $("#case-facts");
+  const o = d.overall || {}, cur = d.currency, title = d.title || d.site;
+  const st = overallState(o, title, cur, d.min), v = o.verdict || null;
+  cap.textContent = `шанс окупить открытие на ${title}`;
+  verdict.textContent = st.text;
+  verdict.classList.toggle("is-warn", st.kind === "showcase");
+  num.classList.toggle("is-unknown", st.kind !== "ok");
+  num.textContent = st.kind === "ok" ? bigPct(o.profit) : st.kind === "showcase" ? "?" : "—";
+  setChip($("#case-chip"), v);
+  if (st.kind === "ok") setDial(dial, { mode: "estimate", value: o.profit, lo: o.profit_lo, hi: o.profit_hi, level: v && v.level });
+  else setDial(dial, { mode: st.kind === "showcase" ? "unknown" : "off" });
+  facts.innerHTML = overallFacts(o, cur);
 }
 
 function renderCaseInstrument(d, c) {
   const dial = $("#dial-case"), num = $("#case-num"), cap = $("#case-cap"), verdict = $("#case-verdict"), facts = $("#case-facts");
   verdict.classList.remove("is-warn");
   num.classList.remove("is-unknown");
+  setChip($("#case-chip"), c ? c.verdict : null);
   if (!c) {
     setDial(dial, { mode: "off" });
     num.textContent = "—"; num.classList.add("is-unknown");
@@ -395,11 +627,12 @@ function renderCaseInstrument(d, c) {
   const cur = d.currency;
   cap.textContent = "шанс окупить открытие";
   if (c.filtered === false && c.enough) {
-    setDial(dial, { mode: "estimate", value: c.profit, lo: c.profit_lo, hi: c.profit_hi });
-    num.textContent = pct(c.profit, 0);
+    setDial(dial, { mode: "estimate", value: c.profit, lo: c.profit_lo, hi: c.profit_hi, level: c.verdict && c.verdict.level });
+    num.textContent = bigPct(c.profit);
     const diff = c.avg != null && c.price ? c.avg - c.price : null;
     verdict.textContent = `Окупается примерно ${oneIn(c.profit)}. ` +
-      (c.rtp != null ? `В среднем кейс возвращает ${pct(c.rtp, 0)} цены: ${diff < 0 ? "минус" : "плюс"} ${money(Math.abs(diff), cur)} с открытия.` : "");
+      (c.rtp != null ? `В среднем кейс возвращает ${pct(c.rtp, 0)} цены: ${diff < 0 ? "минус" : "плюс"} ${money(Math.abs(diff), cur)} с открытия.` : "") +
+      (c.verdict && c.verdict.lowered ? " Это мало, поэтому оценка на ступень ниже." : "");
   } else if (c.filtered) {
     setDial(dial, { mode: "unknown" });
     num.textContent = "?"; num.classList.add("is-unknown");
@@ -853,8 +1086,10 @@ async function refreshUpgrade() {
   const dial = $("#dial-up"), n = $("#up-num"), cap = $("#up-cap"), verdict = $("#up-verdict"), facts = $("#up-facts");
   const title = curSite ? siteTitle(curSite) : "сайте";
   n.classList.remove("is-unknown");
+  const chip = $("#up-chip");
   const off = (text) => {
     setDial(dial, { mode: "off" });
+    setChip(chip, null);
     n.textContent = "—"; n.classList.add("is-unknown");
     cap.textContent = "шанс выиграть апгрейд";
     verdict.textContent = text;
@@ -868,20 +1103,21 @@ async function refreshUpgrade() {
   if (curSite) q.set("site", curSite);
   let r;
   try { r = await api(`/api/upgrade?${q}`); } catch (e) { verdict.textContent = e.message; return; }
-  const est = r.estimate, mult = `×${fmtNum(r.target / r.stake, 2)}`;
+  const est = r.estimate, mult = `×${fmtNum(r.target / r.stake, 2)}`, lv = r.verdict && r.verdict.level;
+  setChip(chip, r.verdict);
   const priced = (x, v) => x.name ? `${esc(x.name)}, ${money(v)} по ленте` : money(v);
   const base = `<dt>Ставка</dt><dd>${priced(s, r.stake)}</dd><dt>Предмет</dt><dd>${priced(t, r.target)}</dd><dt>Множитель</dt><dd>${mult}</dd>`;
 
   if (est && est.kind === "approx") {
-    setDial(dial, { mode: "estimate", value: est.chance, lo: est.lo, hi: est.hi });
+    setDial(dial, { mode: "estimate", value: est.chance, lo: est.lo, hi: est.hi, level: lv });
     n.textContent = `≈ ${fmtNum(est.lo * 100, 0)}–${pct(est.hi, 0)}`;
     cap.textContent = `приблизительный шанс на ${est.title}`;
     verdict.textContent = `Без комиссии шанс был бы ${pct(est.fair, 1)}. Сколько оставляет себе ${est.title}, по ленте не узнать: в ней видны только выигрыши. ` +
-      `Если до ${fmtNum((1 - KEEP_LO) * 100, 0)}%, шанс будет ${pct(est.lo, 0)}–${pct(est.hi, 0)}. Впишите шанс с сайта один раз (здесь или в «Подборе»), и программа будет считать точнее.`;
+      `Если до ${fmtNum((1 - KEEP_LO) * 100, 0)}%, шанс будет ${pct(est.lo, 0)}–${pct(est.hi, 0)}. Подпись поставлена по нижней границе. Впишите шанс с сайта один раз (здесь или в «Подборе»), и программа будет считать точнее.`;
     facts.innerHTML = base + `<dt>Попыток на один выигрыш</dt><dd>≈ ${fmtNum(1 / est.hi, 1)}–${fmtNum(1 / est.lo, 1)}</dd>`;
     return;
   }
-  setDial(dial, { mode: "estimate", value: r.chance });
+  setDial(dial, { mode: "estimate", value: r.chance, level: lv });
   n.textContent = `${est ? "≈ " : ""}${pct(r.chance, r.chance < 0.1 ? 1 : 0)}`;
   const lossTxt = r.ev < 1 ? `В среднем вы теряете ${money(r.loss)} с каждой попытки, это ${pct(1 - r.ev, 1)} ставки.`
     : "По этим ценам апгрейд в среднем не в минус.";
@@ -940,7 +1176,7 @@ async function start() {
   go((location.hash || "#home").slice(1));
   refreshUpgrade();
   clearInterval(start._p); start._p = setInterval(poll, 2000);
-  clearInterval(start._o); start._o = setInterval(() => { if (view === "home") refreshHome(); if (view === "odds") loadOdds(); if (view === "pick") refreshPick(); if (view === "value") refreshValue(); }, 12000);
+  clearInterval(start._o); start._o = setInterval(() => { if (view === "home") refreshHome(); if (view === "chance") refreshChance(); if (view === "pick") refreshPick(); if (view === "value") refreshValue(); }, 12000);
 }
 
 start().catch((e) => { if (e.message !== "license") { $("#boot").innerHTML = `<p class="error">Не удалось связаться с программой: ${esc(e.message)}. Закройте окно и запустите HeadLessDROP снова.</p>`; } });

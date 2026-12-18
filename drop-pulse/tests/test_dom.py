@@ -208,3 +208,85 @@ async def test_case_contents_from_window(root, tmp_path, monkeypatch):
     v = contents.case_value(saved["Chroma Case"]["items"], 250)
     assert v["chances"] and v["profit"] == pytest.approx(0.10)       # 2% + 0,5% + 7,5%
     assert v["ev"] == pytest.approx((25 + 25 + 67.5 + 2.75 + 3.6 + 18) / 250)
+
+
+async def test_foreign_page_is_left_alone(root, tmp_path):
+    """Вход через Steam: человек уходит на чужой адрес. Программа там не читает, не рисует панель
+    и не уводит обратно на сайт; когда человек возвращается сам, лента читается дальше."""
+    from aiohttp import web
+    app = web.Application()
+    app.router.add_static("/", root / "tests" / "pages")
+    runner = web.AppRunner(app)
+    await runner.setup()
+    srv = web.TCPSite(runner, "127.0.0.1", 0)
+    await srv.start()
+    port = srv._server.sockets[0].getsockname()[1]  # noqa: SLF001
+    site_url = f"http://127.0.0.1:{port}/feed.html?mode=append"
+    steam_url = f"http://localhost:{port}/login.html"          # другой адрес = чужой сайт
+    cfg = _cfg(root, tmp_path, "feed.html?mode=append", url=site_url, search_timeout=2, overlay_every=1)
+    notes: list[str] = []
+    src = DOMSource(cfg, notify=notes.append)
+    src.overlay = _payload
+    msgs: list = []
+    agen = src.messages()
+
+    async def pump():
+        async for m in agen:
+            msgs.append(m)
+
+    task = asyncio.ensure_future(pump())
+    try:
+        for _ in range(100):
+            if any('"locked"' in m.data for m in msgs):
+                break
+            await asyncio.sleep(0.1)
+        assert any('"locked"' in m.data for m in msgs), notes
+        page = src.page
+        await page.goto(steam_url)
+        seen = len(msgs)
+        await asyncio.sleep(10)        # раньше через ~7 с программа возвращала окно на сайт
+        assert page.url == steam_url, f"программа увела со страницы входа: {page.url}, {notes}"
+        assert await page.evaluate("() => !window.__dpInstalled && !window.__dpOverlayInstalled "
+                                   "&& !document.getElementById('__dp_overlay')")
+        assert not any("Чужая страница" in m.data for m in msgs)
+        assert not any('"dom"' in m.data.replace(" ", "") for m in msgs[seen:])
+        assert any("localhost" in n and "ничего не читает" in n for n in notes), notes
+        assert not any("не найден" in n for n in notes), notes
+        await page.goto(site_url)      # человек вошёл, и сайт вернул его к себе
+        for _ in range(120):
+            if any("снова на сайте" in n for n in notes) and any('"locked"' in m.data for m in msgs[seen:]):
+                break
+            await asyncio.sleep(0.1)
+        assert any("снова на сайте" in n for n in notes), notes
+        assert any('"locked"' in m.data for m in msgs[seen:]), notes
+        assert page.url == site_url
+    finally:
+        task.cancel()
+        try:
+            await task
+        except (asyncio.CancelledError, Exception):  # noqa: BLE001
+            pass
+        await agen.aclose()
+        await runner.cleanup()
+
+
+def test_store_opens_from_many_threads(tmp_path):
+    """Окно приложения читает базу из нескольких потоков, пока лента пишет: новая база не должна «запираться»."""
+    import threading
+    from drop_pulse.store import Store
+    errors: list[str] = []
+    for i in range(25):
+        path = tmp_path / f"s{i}.db"
+
+        def work(p=path):
+            try:
+                s = Store(p)
+                s.count("x")
+                s.close()
+            except Exception as e:  # noqa: BLE001
+                errors.append(repr(e))
+
+        ts = [threading.Thread(target=work) for _ in range(8)]
+        [t.start() for t in ts]
+        [t.join() for t in ts]
+    assert not errors, errors[:3]

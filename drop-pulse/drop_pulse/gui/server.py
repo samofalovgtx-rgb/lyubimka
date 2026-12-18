@@ -15,6 +15,7 @@ from .. import APP_NAME, __version__
 from .. import license as lic
 from .. import plan as planmod
 from ..odds import upgrade_math
+from ..verdict import upgrade_verdict
 from ..resources import bundle_dir, work_dir
 from .runtime import Runtime
 
@@ -139,7 +140,19 @@ def make_app(runtime: Runtime, token: str) -> web.Application:
             if est["kind"] != "approx":
                 res = upgrade_math(stake, target, est["chance"] * 100)
             res["estimate"] = est
+        est = res.get("estimate")
+        if res["chance"] is not None and target > stake:
+            res["verdict"] = upgrade_verdict(res["chance"], res["ev"])
+        elif est and est["kind"] == "approx":
+            res["verdict"] = upgrade_verdict(est["lo"])     # диапазон: подпись по нижней границе
+        else:
+            res["verdict"] = upgrade_verdict(None)
         return _json(res)
+
+    async def chance(req):
+        rt: Runtime = req.app[ST].runtime
+        res = await rt.chance(req.query.get("site", ""))
+        return _json(res) if res is not None else _json({"error": "нет такого сайта"}, 404)
 
     def _opt_num(v):
         if v in (None, ""):
@@ -244,6 +257,7 @@ def make_app(runtime: Runtime, token: str) -> web.Application:
     app.router.add_post("/api/sites", sites)
     app.router.add_get("/api/odds", odds)
     app.router.add_get("/api/upgrade", upgrade)
+    app.router.add_get("/api/chance", chance)
     app.router.add_get("/api/plan", plan_get)
     app.router.add_post("/api/plan", plan_post)
     app.router.add_get("/api/items", items)
@@ -281,6 +295,12 @@ async def _guard(req: web.Request, handler):
     except web.HTTPException as e:
         _headers(e.headers)
         raise
+    except asyncio.CancelledError:
+        raise
+    except Exception as e:  # noqa: BLE001 — окно должно получить понятный ответ, а не «Internal Server Error»
+        log.exception("ошибка запроса %s", req.path)
+        resp = _json({"error": f"Программа не смогла ответить ({type(e).__name__}). Попробуйте ещё раз; "
+                               "подробности — в файле data\\headlessdrop.log"}, 500)
     _headers(resp.headers)
     return resp
 

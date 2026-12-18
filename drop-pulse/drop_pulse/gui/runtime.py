@@ -11,6 +11,7 @@ from pathlib import Path
 from ..config import load_site
 from ..feed import pump
 from ..live import drain, overlay_fn, viewer_cfg, wants_window
+from .. import chance as chancemod
 from .. import contents as contentsmod
 from .. import plan as planmod
 from ..caseinfo import norm
@@ -290,6 +291,28 @@ class Runtime:
         if not sr:
             return None
         return await asyncio.to_thread(contentsmod.case_detail, sr.cfg, case)
+
+    # ---------- шанс: вся аналитика сайта ----------
+
+    def _kinds(self, sr: SiteRun) -> dict:
+        if not Path(sr.db).exists():
+            return {}
+        store = Store(sr.db)
+        try:
+            return store.kinds(sr.cfg["name"])
+        finally:
+            store.close()
+
+    async def chance(self, name: str) -> dict | None:
+        sr = self.sites.get(name)
+        odds = await self.odds(name)
+        if not sr or odds is None:
+            return None
+        kinds = await asyncio.to_thread(self._kinds, sr)
+        res = chancemod.site_chance(odds, planmod.load(name)["checks"], planmod.site_model(sr.cfg), kinds)
+        res.update({"site": name, "title": sr.title, "state": sr.state, "message": sr.message,
+                    "running": sr.state in ("starting", "check", "running")})
+        return res
 
     # ---------- шанс апгрейда без шанса с сайта ----------
 
