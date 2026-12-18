@@ -243,6 +243,7 @@ class Runtime:
         got = await self.prices(name)
         if odds is None or got is None:
             return None
+        sr = self.sites[name]
         fp, upgrades = got
         saved = planmod.load(name)
         inv = []
@@ -253,7 +254,7 @@ class Runtime:
                         "feed_price": f["price"] if f else None, "feed_n": f["n"] if f else 0})
         return {"site": name, "title": odds.get("title", name), "currency": odds.get("currency", ""),
                 "min": odds.get("min"), "cases": planmod.rank_cases(odds["cases"], budget),
-                "upgrade": planmod.upgrade_plan(inv, saved["checks"], target),
+                "upgrade": planmod.upgrade_plan(inv, saved["checks"], target, planmod.site_model(sr.cfg)),
                 "inventory": saved["inventory"], "checks": saved["checks"],
                 "feed_upgrades": upgrades, "budget": budget}
 
@@ -289,3 +290,13 @@ class Runtime:
         if not sr:
             return None
         return await asyncio.to_thread(contentsmod.case_detail, sr.cfg, case)
+
+    # ---------- шанс апгрейда без шанса с сайта ----------
+
+    def upgrade_estimate(self, name: str, stake: float, target: float) -> dict | None:
+        sr = self.sites.get(name)
+        if not sr:
+            return None
+        est = planmod.chance_estimate(stake, target, planmod.load(name)["checks"], planmod.site_model(sr.cfg))
+        est["site"], est["title"] = name, sr.title
+        return est

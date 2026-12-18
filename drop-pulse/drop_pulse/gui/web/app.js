@@ -198,7 +198,7 @@ function pickSite(name) {
   homeCase = "*"; oddsCase = ""; valCase = "";
   $("#odds-case").hidden = true;
   renderLamps();
-  if (view === "home") refreshHome();
+  if (view === "home") { refreshHome(); refreshUpgrade(); }
   if (view === "odds") loadOdds();
   if (view === "pick") refreshPick();
   if (view === "value") refreshValue();
@@ -323,6 +323,7 @@ async function refreshHome() {
   pickDefaultSite();
   if (!curSite) return;
   const site = curSite;
+  loadFeedItems(site);
   let d;
   try { d = await getOdds(site); } catch (e) { return; }
   if (site !== curSite) return;
@@ -467,6 +468,7 @@ async function loadFeedItems(site) {
     feedPrice.clear();
     d.items.forEach((x) => feedPrice.set(x.name.toLowerCase(), x.price));
     $("#feed-items").innerHTML = d.items.map((x) => `<option value="${esc(x.name)}"></option>`).join("");
+    if (view === "home" && site === curSite) refreshUpgrade();   // названия скинов в апгрейде теперь с ценой
   } catch (e) { pickItemsSite = ""; }
 }
 
@@ -524,7 +526,22 @@ function renderPickUpgrade(d) {
     answer(box, "", "", `Все скины с ценой стоят не меньше ${money(target, cur)}: апгрейд до этой цены не нужен.`, "dim");
   } else if (target && !e.known) {
     const safe = byName(up.pick_safe);
-    answer(box, "Выше всего шанс у", safe.name, `Без комиссии шанс был бы ${pct(safe.goal.fair, 0)}. На сайте он ниже: добавьте проверку ниже, чтобы узнать, сколько забирает ${title}.`, "dim");
+    answer(box, "Выше всего шанс у", safe.name, `Примерно ${pct(safe.goal.lo, 0)}–${pct(safe.goal.fair, 0)}: без комиссии было бы ${pct(safe.goal.fair, 0)}, ` +
+      `а сколько оставляет себе ${title}, по ленте не узнать — в ней видны только выигрыши. Впишите одну проверку ниже, и шанс станет точным.`);
+  } else if (e.source === "site") {
+    const formula = `Так шанс считает сам ${title}: ставка ÷ цена предмета × ${fmtNum(e.coef, 2)}, но не больше ${pct(e.cap, 0)}.`;
+    if (target) {
+      const best = byName(up.pick), safe = byName(up.pick_safe);
+      let text = `Шанс ${pct(best.goal.chance, 0)} (${multTxt(best.goal.mult)}), примерно ${oneIn(best.goal.chance)}; проиграете — минус ${money(best.price, cur)}. ${formula}`;
+      if (safe && safe.name !== best.name && safe.goal.chance > best.goal.chance)
+        text += ` Выше всего шанс у ${safe.name} — ${pct(safe.goal.chance, 0)}, но там он упирается в предел ${pct(e.cap, 0)} и часть шанса теряется.`;
+      answer(box, `Чтобы получить предмет за ${money(target, cur)}, лучше кинуть`, best.name, text);
+    } else {
+      answer(box, `На какой шанс кидать на ${title}`, `до ${pct(e.cap, 0)}, от ${multTxt(e.cap_mult)} к ставке`,
+        `${formula} При множителе меньше ${multTxt(e.cap_mult)} шанс упирается в предел, и часть его теряется. ` +
+        "Любой множитель выше одинаково выгоден: выше шанс — реже проигрыш, но меньше выигрыш. Впишите вверху цену нужного предмета, чтобы выбрать скин под него.");
+    }
+    box.insertAdjacentHTML("beforeend", `<p class="hint">Цены — по ленте ${esc(title)}. Если на сайте они те же, он покажет этот же шанс. Покажет другой — впишите его в «Шанс апгрейда на сайте», и программа будет считать по вашей проверке.</p>`);
   } else if (target && up.equal) {
     const safe = byName(up.pick_safe), cheap = byName(up.pick_cheap);
     let text = `Шанс ${pct(safe.goal.chance, 0)}, примерно ${oneIn(safe.goal.chance)}; проиграете — минус ${money(safe.price, cur)}. ` +
@@ -537,7 +554,7 @@ function renderPickUpgrade(d) {
       `Шанс ${pct(best.goal.chance, 0)} (${multTxt(best.goal.mult)}), примерно ${oneIn(best.goal.chance)}. На этом множителе сайт забирает меньше всего: ` +
       `${pct(1 - best.goal.ev, 1)} ставки, в среднем минус ${money(best.goal.loss, cur)} с попытки.`);
   } else if (!e.known) {
-    answer(box, "", "", `Шанс апгрейда на ${title} неизвестен: добавьте проверку ниже. Пока в таблице честный шанс без комиссии, на сайте он будет ниже.`, "dim");
+    answer(box, "", "", `Точный шанс апгрейда на ${title} по ленте не посчитать: в ней видны только выигрыши. В таблице — приблизительный шанс: от честного (без комиссии) до него же минус 15%. Одна проверка ниже сделает его точным.`, "dim");
   } else if (e.flat) {
     answer(box, "На какой шанс кидать", `На любой: ${title} забирает ${pct(e.min_edge, 0)} при каждом`,
       `Апгрейд в среднем возвращает ${pct(1 - e.min_edge, 0)} стоимости скина, какой шанс ни выбери. Выше шанс — реже проигрыш, но меньше выигрыш. ` +
@@ -550,7 +567,7 @@ function renderPickUpgrade(d) {
   }
   const bestCase = d.cases.rows[0];
   if (e.known && bestCase && bestCase.rtp != null) {
-    box.insertAdjacentHTML("beforeend", `<p class="hint">Для сравнения: лучший кейс на ${esc(title)} возвращает ${pct(bestCase.rtp, 0)} цены, апгрейд — ${pct(1 - e.min_edge, 0)} ставки${e.flat ? "" : " при лучшем шансе"}.</p>`);
+    box.insertAdjacentHTML("beforeend", `<p class="hint">Для сравнения: лучший кейс на ${esc(title)} возвращает ${pct(bestCase.rtp, 0)} цены, апгрейд — ${pct(1 - e.min_edge, 0)} ставки${e.flat ? "" : " при лучшем шансе"}${e.source === "site" ? " по формуле и ценам сайта" : ""}.</p>`);
   }
 
   const chosen = target ? (up.pick || up.pick_safe) : null;
@@ -560,11 +577,11 @@ function renderPickUpgrade(d) {
     if (!s.price) return `<tr>${name}<td class="r">—</td><td colspan="5" class="tag-bad">нет цены: этого предмета нет в ленте, впишите цену в инвентаре</td></tr>`;
     let o = target ? s.goal : s.best, fairOnly = false;
     if (!o && target) return `<tr>${name}<td class="r">${money(s.price, cur)}</td><td colspan="5" class="tag-dim">дороже цели</td></tr>`;
-    if (!o) { o = { mult: 2, target: s.price * 2, chance: 0.5, loss: null, tries: 2 }; fairOnly = true; }
+    if (!o) { o = { mult: 2, target: s.price * 2, chance: 0.5, lo: 0.5 * KEEP_LO, loss: null, tries: 2 }; fairOnly = true; }
     if (o.ev == null) fairOnly = true;
     return `<tr aria-selected="${s.name === chosen}">${name}<td class="r">${money(s.price, cur)}${s.own_price ? "" : ` <span class="tag-dim">по ленте</span>`}</td>
       <td class="r">${multTxt(o.mult)}</td><td class="r">${money(o.target, cur)}</td>
-      <td class="r">${fairOnly ? "до " : ""}${pct(o.chance, 1)}</td><td class="r">${o.loss != null ? money(o.loss, cur) : "—"}</td>
+      <td class="r">${fairOnly && o.lo != null ? `≈ ${fmtNum(o.lo * 100, 0)}–${pct(o.chance, 0)}` : pct(o.chance, 1)}</td><td class="r">${o.loss != null ? signedMoney(-o.loss, cur) : "—"}</td>
       <td class="r">${o.tries ? `≈ ${fmtNum(o.tries, 1)}` : "—"}</td></tr>`;
   }).join("");
 
@@ -581,7 +598,10 @@ function renderPickUpgrade(d) {
       <span class="src">сайт забирает ${pct(1 - r, 1)}</span><button class="del" type="button" data-chk-del="${i}">Убрать</button></li>`;
   }).join("") || `<li class="hint">Проверок пока нет.</li>`;
   $("#edge-facts").innerHTML = e.known ? e.rows.map((r) =>
-    `<dt>${multTxt(r.mult)}</dt><dd>шанс ${pct(r.chance, 1)}, сайт забирает ${pct(r.edge, 1)}</dd>`).join("") : "";
+    `<dt>${multTxt(r.mult)}</dt><dd>шанс ${pct(r.chance, 1)}, ${r.edge < 0 ? `выше честного на ${pct(-r.edge, 1)}` : `сайт забирает ${pct(r.edge, 1)}`}</dd>`).join("") : "";
+  $("#chk-hint").textContent = e.source === "site" && !d.checks.length
+    ? `Шанс на ${title} программа считает по формуле из кода страницы апгрейда сайта. Если сайт покажет другой шанс, впишите его здесь: дальше программа будет считать по вашим проверкам.`
+    : "Лента апгрейдов показывает только выигрыши, поэтому точный шанс по ней не посчитать. Откройте апгрейд на сайте, выберите скин и предмет и впишите, какой шанс показывает сайт. Двух-трёх проверок с разными множителями хватит, чтобы увидеть, при каком шансе сайт забирает меньше.";
   $("#edge-facts").hidden = !e.known;
 }
 
@@ -638,7 +658,8 @@ document.addEventListener("click", (e) => {
 }));
 
 // ---------- выгода: какой кейс лучше по ценам предметов внутри (только выбранный сайт) ----------
-let val = null, valCase = "";
+let val = null, valCase = "", valShowAll = false;
+const VAL_TOP = 30;
 let valSort = localStorage.getItem("hld-val-sort") || "floor";
 const valCrawlAsked = new Set();
 const xTxt = (x) => x == null ? "—" : `x${fmtNum(x, x >= 10 ? 0 : 1)}`;
@@ -746,13 +767,18 @@ function renderValue() {
 
   if (!rows.some((r) => r.name === valCase)) valCase = rows.length ? rows[0].name : "";
   $("#val-table").hidden = !rows.length;
-  $("#val-body").innerHTML = rows.map((r, i) => `<tr data-val-case="${esc(r.name)}" aria-selected="${r.name === valCase}">
+  const shown = valShowAll ? rows : rows.slice(0, VAL_TOP);
+  if (!shown.some((r) => r.name === valCase) && rows.some((r) => r.name === valCase)) shown.push(rows.find((r) => r.name === valCase));
+  $("#val-body").innerHTML = shown.map((r) => [r, rows.indexOf(r)]).map(([r, i]) => `<tr data-val-case="${esc(r.name)}" aria-selected="${r.name === valCase}">
     <td class="r place">${i + 1}</td><td class="item" title="${esc(r.name)}"><b>${esc(r.name)}</b></td><td class="r">${money(r.price, cur)}</td>
     <td class="r">${pct(r.floor, 0)} цены</td><td class="r">${r.above} из ${r.n}</td><td class="r">${xTxt(r.top_x)}</td>
     ${d.with_odds ? `<td class="r">${r.chances ? `${pct(r.ev, 0)} цены` : "—"}</td>` : ""}</tr>`).join("");
   $("#val-note").textContent = !d.total ? "" : `Сравнено ${rows.length} ${caseWord(rows.length)} из ${d.total}` +
     (d.no_price.length ? `; без цены кейса: ${d.no_price.length}` : "") + (d.over_budget ? `; дороже бюджета: ${d.over_budget}` : "") +
     ". Нажмите на кейс, чтобы увидеть все предметы.";
+  const more = $("#val-more");
+  more.hidden = rows.length <= VAL_TOP;
+  more.textContent = valShowAll ? `Показать первые ${VAL_TOP}` : `Показать все ${rows.length}`;
   loadValueCase();
 }
 
@@ -801,6 +827,7 @@ document.addEventListener("click", (e) => {
   const s = e.target.closest("#val-sort button[data-sort]");
   if (s) { valSort = s.dataset.sort; localStorage.setItem("hld-val-sort", valSort); valCase = ""; refreshValue(); return; }
   if (e.target.closest("[data-val-crawl]")) crawlValue(true);
+  if (e.target.closest("#val-more")) { valShowAll = !valShowAll; renderValue(); }
 });
 
 $("#val-budget").addEventListener("input", () => { clearTimeout(refreshValue._t); refreshValue._t = setTimeout(refreshValue, 450); });
@@ -808,41 +835,71 @@ $("#val-budget").addEventListener("input", () => { clearTimeout(refreshValue._t)
 // ---------- главная: апгрейд ----------
 const num = (s) => { const v = parseFloat(String(s).replace(/\s/g, "").replace(",", ".")); return Number.isFinite(v) ? v : null; };
 
+// Поле апгрейда: число — цена в ₽; название скина — цена по ленте выбранного сайта.
+function priceOf(raw) {
+  const t = raw.trim();
+  if (!t) return { price: null };
+  if (/^[\d\s\u00a0.,]+$/.test(t)) return { price: num(t) };
+  const fp = feedPrice.get(t.toLowerCase());
+  return fp != null ? { price: fp, name: t } : { price: null, name: t, missing: true };
+}
+
+const KEEP_LO = 0.85;   // как в программе: без проверок считаем, что сайт оставляет себе до 15%
+
 async function refreshUpgrade() {
-  const stake = num($("#up-stake").value), target = num($("#up-target").value), chance = num($("#up-chance").value);
+  const s = priceOf($("#up-stake").value), t = priceOf($("#up-target").value), chance = num($("#up-chance").value);
+  const stake = s.price, target = t.price;
   localStorage.setItem("hld-up", JSON.stringify([$("#up-stake").value, $("#up-target").value, $("#up-chance").value]));
   const dial = $("#dial-up"), n = $("#up-num"), cap = $("#up-cap"), verdict = $("#up-verdict"), facts = $("#up-facts");
+  const title = curSite ? siteTitle(curSite) : "сайте";
   n.classList.remove("is-unknown");
-  if (!stake || !target) {
+  const off = (text) => {
     setDial(dial, { mode: "off" });
     n.textContent = "—"; n.classList.add("is-unknown");
     cap.textContent = "шанс выиграть апгрейд";
-    verdict.textContent = "Впишите, сколько ставите и сколько стоит предмет, который хотите получить.";
+    verdict.textContent = text;
     facts.innerHTML = "";
-    return;
-  }
+  };
+  if (s.missing || t.missing) return off(`«${(s.missing ? s : t).name}» нет в ленте ${title}: впишите цену числом.`);
+  if (!stake || !target) return off("Впишите, что ставите и что хотите получить: цену или название скина. Цену скина программа возьмёт из ленты сайта.");
+  if (target <= stake) return off("Предмет должен стоить дороже ставки, иначе апгрейд не нужен.");
   const q = new URLSearchParams({ stake, target });
   if (chance != null) q.set("chance", chance);
+  if (curSite) q.set("site", curSite);
   let r;
   try { r = await api(`/api/upgrade?${q}`); } catch (e) { verdict.textContent = e.message; return; }
-  if (r.chance == null) {
-    setDial(dial, { mode: "upper", value: r.fair });
-    n.textContent = `до ${pct(r.fair, 0)}`;
-    cap.textContent = "шанс без комиссии сайта";
-    verdict.textContent = `Если бы сайт ничего не брал себе, шанс был бы ${pct(r.fair, 1)}. На сайте он будет ниже: впишите шанс, который показывает сайт.`;
-    facts.innerHTML = `<dt>Ставка</dt><dd>${money(r.stake)}</dd><dt>Предмет</dt><dd>${money(r.target)}</dd><dt>Множитель</dt><dd>×${fmtNum(r.target / r.stake, 2)}</dd>`;
+  const est = r.estimate, mult = `×${fmtNum(r.target / r.stake, 2)}`;
+  const priced = (x, v) => x.name ? `${esc(x.name)}, ${money(v)} по ленте` : money(v);
+  const base = `<dt>Ставка</dt><dd>${priced(s, r.stake)}</dd><dt>Предмет</dt><dd>${priced(t, r.target)}</dd><dt>Множитель</dt><dd>${mult}</dd>`;
+
+  if (est && est.kind === "approx") {
+    setDial(dial, { mode: "estimate", value: est.chance, lo: est.lo, hi: est.hi });
+    n.textContent = `≈ ${fmtNum(est.lo * 100, 0)}–${pct(est.hi, 0)}`;
+    cap.textContent = `приблизительный шанс на ${est.title}`;
+    verdict.textContent = `Без комиссии шанс был бы ${pct(est.fair, 1)}. Сколько оставляет себе ${est.title}, по ленте не узнать: в ней видны только выигрыши. ` +
+      `Если до ${fmtNum((1 - KEEP_LO) * 100, 0)}%, шанс будет ${pct(est.lo, 0)}–${pct(est.hi, 0)}. Впишите шанс с сайта один раз (здесь или в «Подборе»), и программа будет считать точнее.`;
+    facts.innerHTML = base + `<dt>Попыток на один выигрыш</dt><dd>≈ ${fmtNum(1 / est.hi, 1)}–${fmtNum(1 / est.lo, 1)}</dd>`;
     return;
   }
   setDial(dial, { mode: "estimate", value: r.chance });
-  n.textContent = pct(r.chance, r.chance < 0.1 ? 1 : 0);
-  cap.textContent = "шанс выиграть апгрейд";
-  verdict.textContent = `Выигрыш примерно ${oneIn(r.chance)}. ` + (r.ev < 1
-    ? `В среднем вы теряете ${money(r.loss)} с каждой попытки, это ${pct(1 - r.ev, 1)} ставки.`
-    : `По этим цифрам апгрейд в среднем не в минус: проверьте цены, сайты так обычно не делают.`);
-  facts.innerHTML = `
-    <dt>Возврат в среднем</dt><dd>${pct(r.ev, 1)} ставки</dd>
+  n.textContent = `${est ? "≈ " : ""}${pct(r.chance, r.chance < 0.1 ? 1 : 0)}`;
+  const lossTxt = r.ev < 1 ? `В среднем вы теряете ${money(r.loss)} с каждой попытки, это ${pct(1 - r.ev, 1)} ставки.`
+    : "По этим ценам апгрейд в среднем не в минус.";
+  if (est && est.kind === "site") {
+    cap.textContent = `шанс на ${est.title} по формуле сайта`;
+    verdict.textContent = `Выигрыш примерно ${oneIn(r.chance)}. Так шанс считает сам ${est.title}: ставка ÷ цена предмета × ${fmtNum(est.coef, 2)}, но не больше ${pct(est.cap, 0)}. ` +
+      (est.capped ? `Здесь шанс упирается в предел ${pct(est.cap, 0)}: по формуле было бы ${pct(est.coef * est.fair, 1)}. Выгоднее брать предмет от ×${fmtNum(est.coef / est.cap, 2)} к ставке. ` : "") +
+      "Если цены на сайте те же, что в ленте, сайт покажет этот же шанс.";
+  } else if (est && est.kind === "checks") {
+    cap.textContent = `шанс на ${est.title} по вашим проверкам`;
+    verdict.textContent = `Выигрыш примерно ${oneIn(r.chance)}. Шанс посчитан по проверкам, которые вы вписали в «Подборе». ${lossTxt}`;
+  } else {
+    cap.textContent = "шанс выиграть апгрейд";
+    verdict.textContent = `Выигрыш примерно ${oneIn(r.chance)}. ` + (r.ev < 1 ? lossTxt : "По этим цифрам апгрейд в среднем не в минус: проверьте цены, сайты так обычно не делают.");
+  }
+  facts.innerHTML = base + `
+    <dt>Возврат в среднем</dt><dd>${pct(r.ev, 1)} ставки${est && est.kind === "site" ? " по ценам сайта" : ""}</dd>
     <dt>Без комиссии шанс был бы</dt><dd>${pct(r.fair, 1)}</dd>
-    <dt>Сайт оставляет себе</dt><dd>${r.edge != null ? pct(Math.max(0, r.edge), 1) + " шанса" : "—"}</dd>
     <dt>Попыток на один выигрыш</dt><dd>${r.tries_per_win ? `≈ ${fmtNum(r.tries_per_win, 1)}, это ${money(r.tries_per_win * r.stake)} ставок` : "—"}</dd>`;
 }
 

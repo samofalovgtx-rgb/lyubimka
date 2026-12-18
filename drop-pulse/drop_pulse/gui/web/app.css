@@ -175,6 +175,7 @@ select { appearance: none; padding-right: 30px;
 .val-sort { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 12px; }
 .val-sort .seg { margin-left: 0; flex-wrap: wrap; }
 .val-grid tbody tr { cursor: pointer; }
+.val-more { margin-top: 12px; }
 .val-facts { grid-template-columns: repeat(4, auto 1fr); max-width: none; margin-bottom: 14px; }
 .val-facts dd { text-align: left; }
 .val-feed { margin: 0 0 14px; max-width: 78ch; }

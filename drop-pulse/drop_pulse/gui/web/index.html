@@ -74,9 +74,9 @@
           <div class="readout"><span class="num" id="up-num">—</span><span class="cap" id="up-cap">шанс выиграть апгрейд</span></div>
           <p class="verdict" id="up-verdict"></p>
           <form class="up-form" id="up-form" autocomplete="off">
-            <label>Ставлю, ₽<input id="up-stake" inputmode="decimal" placeholder="500"></label>
-            <label>Хочу предмет за, ₽<input id="up-target" inputmode="decimal" placeholder="1500"></label>
-            <label>Шанс на сайте, %<input id="up-chance" inputmode="decimal" placeholder="как показывает сайт"></label>
+            <label>Ставлю: скин или ₽<input id="up-stake" list="feed-items" placeholder="500 или название"></label>
+            <label>Хочу: предмет или ₽<input id="up-target" list="feed-items" placeholder="1500 или название"></label>
+            <label>Шанс на сайте, %<input id="up-chance" inputmode="decimal" placeholder="можно не вписывать"></label>
           </form>
           <dl class="facts" id="up-facts"></dl>
         </article>
@@ -106,7 +106,7 @@
         </div>
         <div class="answer" id="pick-up-answer"></div>
         <table class="grid pick-grid" id="pick-up-table">
-          <thead><tr><th>Скин</th><th class="r">Цена</th><th class="r">Множитель</th><th class="r">Предмет до</th><th class="r">Шанс</th><th class="r">Минус в среднем</th><th class="r">Попыток на выигрыш</th></tr></thead>
+          <thead><tr><th>Скин</th><th class="r">Цена</th><th class="r">Множитель</th><th class="r">Предмет до</th><th class="r">Шанс</th><th class="r">В среднем с попытки</th><th class="r">Попыток на выигрыш</th></tr></thead>
           <tbody id="pick-up-body"></tbody>
         </table>
 
@@ -129,7 +129,7 @@
           </section>
           <section aria-labelledby="chk-title">
             <h3 id="chk-title">Шанс апгрейда на сайте</h3>
-            <p class="hint">Лента апгрейдов показывает только выигрыши, поэтому шанс по ней не посчитать. Откройте апгрейд на сайте, выберите скин и предмет и впишите, какой шанс показывает сайт. Две-три проверки с разными множителями покажут, при каком шансе сайт забирает меньше.</p>
+            <p class="hint" id="chk-hint">Лента апгрейдов показывает только выигрыши, поэтому шанс по ней не посчитать. Откройте апгрейд на сайте, выберите скин и предмет и впишите, какой шанс показывает сайт. Две-три проверки с разными множителями покажут, при каком шансе сайт забирает меньше.</p>
             <form class="row-form" id="chk-form" autocomplete="off">
               <input id="chk-stake" inputmode="decimal" placeholder="Ставка, ₽" aria-label="Ставлю, ₽" required>
               <input id="chk-target" inputmode="decimal" placeholder="Предмет, ₽" aria-label="Предмет за, ₽" required>
@@ -141,7 +141,7 @@
           </section>
         </div>
       </div>
-      <p class="rule-note">Это подсказка по накопленной ленте, а не прогноз: каждое открытие и апгрейд независимы, и в среднем все варианты в минусе. Лучший — тот, что теряет меньше. Программа ничего не открывает и не ставит.</p>
+      <p class="rule-note">Это подсказка по накопленной ленте и ценам сайта, а не прогноз: каждое открытие и апгрейд независимы, удачного момента нет. Программа ничего не открывает и не ставит.</p>
     </section>
 
     <!-- Выгода: какой кейс лучше по ценам предметов внутри, без ленты -->
@@ -167,6 +167,7 @@
           <tbody id="val-body"></tbody>
         </table>
         <p class="hint pick-note" id="val-note"></p>
+        <button class="btn btn-quiet btn-sm val-more" type="button" id="val-more" hidden>Показать все</button>
       </div>
       <div class="panel" id="val-case" hidden></div>
       <p class="rule-note">Рейтинг считается по ценам предметов, которые сайт показывает в кейсе. Шансов предметов сайты обычно не показывают, а дорогие предметы выпадают реже дешёвых. Поэтому «дороже кейса» — это число предметов, а не шанс окупиться, и надёжнее всего тот кейс, где худший дроп ближе к цене кейса. Программа только читает страницы и ничего не открывает.</p>

@@ -20,6 +20,7 @@ from .caseinfo import norm
 
 PLAN_FILE = Path("data") / "plan.json"
 MULTS = (1.5, 2.0, 3.0, 5.0, 10.0)   # обычные множители апгрейда на сайтах
+APPROX_KEEP = 0.85   # приблизительный шанс без проверок: сайт оставляет себе от 0 до 15% честного шанса
 MAX_SKINS = 200
 MAX_CHECKS = 30
 MAX_PRICE = 10_000_000
@@ -100,17 +101,60 @@ def ratio_at(checks: list[dict], m: float) -> float | None:
     return pts[-1][1]
 
 
-def edge_summary(checks: list[dict]) -> dict:
-    if not checks:
-        return {"known": False, "checks": 0}
+def site_model(cfg: dict) -> dict | None:
+    """Формула шанса из настроек сайта (блок upgrade в yaml): шанс = coef × ставка / цена, не больше max_chance %."""
+    u = (cfg or {}).get("upgrade") or {}
+    try:
+        coef = float(u["coef"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    if not 0.5 <= coef <= 1.2:
+        return None
+    return {"coef": coef, "cap": min(1.0, float(u.get("max_chance", 100)) / 100), "source": str(u.get("source", ""))}
+
+
+def _site_ratio(model: dict, m: float) -> float:
+    fair = min(1.0, 1 / m)
+    return min(model["cap"], model["coef"] * fair) / fair
+
+
+def ratio_fn(checks: list[dict], model: dict | None = None):
+    """Доля честного шанса при множителе m: по проверкам пользователя, иначе по формуле сайта, иначе неизвестно."""
+    if checks:
+        return (lambda m: ratio_at(checks, m)), "checks"
+    if model:
+        return (lambda m: _site_ratio(model, m)), "site"
+    return None, "approx"
+
+
+def edge_summary(checks: list[dict], model: dict | None = None) -> dict:
+    fn, source = ratio_fn(checks, model)
+    if fn is None:
+        return {"known": False, "checks": 0, "source": source, "keep_lo": APPROX_KEEP}
     rows = []
     for m in MULTS:
-        r = ratio_at(checks, m)
+        r = fn(m)
         rows.append({"mult": m, "chance": min(1.0, r / m), "ev": r, "edge": 1 - r})
     rs = [x["ev"] for x in rows]
     best = max(rows, key=lambda x: (round(x["ev"], 4), x["chance"]))
-    return {"known": True, "checks": len(checks), "rows": rows, "flat": max(rs) - min(rs) < 0.005,
-            "best_mult": best["mult"], "min_edge": 1 - max(rs), "max_edge": 1 - min(rs)}
+    out = {"known": True, "checks": len(checks), "source": source, "rows": rows, "flat": max(rs) - min(rs) < 0.005,
+           "best_mult": best["mult"], "min_edge": 1 - max(rs), "max_edge": 1 - min(rs)}
+    if source == "site":
+        out.update(coef=model["coef"], cap=model["cap"], cap_mult=model["coef"] / model["cap"])
+    return out
+
+
+def chance_estimate(stake: float, target: float, checks: list[dict], model: dict | None = None) -> dict:
+    """Шанс апгрейда без шанса с сайта: по проверкам, по формуле сайта или приблизительно (диапазон)."""
+    fair = min(1.0, stake / target)
+    fn, kind = ratio_fn(checks, model)
+    if fn is None:
+        return {"kind": kind, "chance": fair * (1 + APPROX_KEEP) / 2, "lo": fair * APPROX_KEEP, "hi": fair,
+                "fair": fair, "capped": False}
+    r = fn(target / stake)
+    capped = kind == "site" and model["coef"] * fair > model["cap"]
+    return {"kind": kind, "chance": min(1.0, r * fair), "lo": None, "hi": None, "fair": fair, "capped": capped,
+            "cap": model["cap"] if model else None, "coef": model["coef"] if model else None}
 
 
 # ---------- апгрейд инвентаря ----------
@@ -120,27 +164,30 @@ def _option(price: float, m: float, r: float | None) -> dict:
     chance = min(1.0, (r if r is not None else 1.0) * fair)
     ev = r if r is not None else None
     return {"mult": round(m, 3), "target": round(price * m, 2), "chance": chance, "fair": fair, "ev": ev,
+            "lo": None if r is not None else fair * APPROX_KEEP,
             "loss": price * (1 - r) if r is not None else None,
             "tries": (1 / chance) if chance > 0 else None}
 
 
-def upgrade_plan(inventory: list[dict], checks: list[dict], target: float | None = None) -> dict:
+def upgrade_plan(inventory: list[dict], checks: list[dict], target: float | None = None,
+                 model: dict | None = None) -> dict:
     """Для каждого скина: лучший множитель по комиссии сайта; при цели — шанс получить предмет за target."""
-    edge = edge_summary(checks)
+    edge = edge_summary(checks, model)
+    fn, _ = ratio_fn(checks, model)
     skins = []
     for s in inventory:
         price = s.get("price")
         if not price:
             skins.append({**s, "best": None, "goal": None})
             continue
-        opts = [_option(price, m, ratio_at(checks, m) if checks else None) for m in MULTS]
+        opts = [_option(price, m, fn(m) if fn else None) for m in MULTS]
         best = None
         if edge["known"]:
             best = max(opts, key=lambda o: (round(o["ev"], 4), o["chance"]))
         goal = None
         if target and target > price:
             m = target / price
-            goal = _option(price, m, ratio_at(checks, m) if checks else None)
+            goal = _option(price, m, fn(m) if fn else None)
         skins.append({**s, "best": best, "goal": goal})
     out = {"edge": edge, "skins": skins, "target": target, "pick": None, "pick_safe": None, "pick_cheap": None,
            "equal": None}

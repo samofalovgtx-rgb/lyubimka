@@ -124,12 +124,21 @@ def make_app(runtime: Runtime, token: str) -> web.Application:
 
     async def upgrade(req):
         q = req.query
+        rt: Runtime = req.app[ST].runtime
         try:
+            stake, target = float(q.get("stake", 0)), float(q.get("target", 0))
             chance = q.get("chance")
-            res = upgrade_math(float(q.get("stake", 0)), float(q.get("target", 0)),
-                               float(chance) if chance not in (None, "") else None)
+            chance = float(chance) if chance not in (None, "") else None
+            res = upgrade_math(stake, target, chance)
         except ValueError as e:
             return _json({"error": str(e)}, 400)
+        site = q.get("site", "")
+        if chance is None and site in rt.sites and target > stake:
+            # шанса с сайта нет: по проверкам, по формуле сайта или приблизительно по ценам
+            est = rt.upgrade_estimate(site, stake, target)
+            if est["kind"] != "approx":
+                res = upgrade_math(stake, target, est["chance"] * 100)
+            res["estimate"] = est
         return _json(res)
 
     def _opt_num(v):

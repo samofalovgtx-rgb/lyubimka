@@ -98,3 +98,40 @@ def test_clean_and_store(tmp_path):
     assert plan.load("casebattle", f)["checks"][0]["chance"] == 31
     assert plan.load("caser", f)["inventory"][0]["name"] == "M4" and plan.load("caser", f)["checks"] == []
     assert plan.load("nope", f) == {"inventory": [], "checks": []}
+
+
+def test_site_formula_case_battle():
+    # case-battle: шанс = 1,03 × ставка / цена, не больше 75% (из кода страницы апгрейда)
+    model = plan.site_model({"upgrade": {"coef": 1.03, "max_chance": 75}})
+    assert model["coef"] == 1.03 and model["cap"] == 0.75
+    assert plan.site_model({}) is None and plan.site_model({"upgrade": {"coef": 7}}) is None
+    e = plan.chance_estimate(500, 1500, [], model)
+    assert e["kind"] == "site" and math.isclose(e["chance"], 1.03 / 3) and not e["capped"]
+    e = plan.chance_estimate(1000, 1200, [], model)                 # x1,2: по формуле 85,8%, сайт даёт 75%
+    assert e["capped"] and math.isclose(e["chance"], 0.75)
+    edge = plan.edge_summary([], model)
+    assert edge["known"] and edge["source"] == "site" and edge["flat"] and math.isclose(edge["min_edge"], -0.03)
+    assert math.isclose(edge["cap_mult"], 1.03 / 0.75)
+    # проверки пользователя главнее формулы
+    e = plan.chance_estimate(500, 1500, [{"stake": 500, "target": 1500, "chance": 30}], model)
+    assert e["kind"] == "checks" and math.isclose(e["chance"], 0.30)
+
+
+def test_approx_chance_without_checks():
+    e = plan.chance_estimate(500, 1000, [], None)
+    assert e["kind"] == "approx" and math.isclose(e["hi"], 0.5) and math.isclose(e["lo"], 0.5 * plan.APPROX_KEEP)
+    assert e["lo"] < e["chance"] < e["hi"]
+    up = plan.upgrade_plan([{"name": "A", "price": 1000}], [], target=4000)
+    g = up["skins"][0]["goal"]
+    assert math.isclose(g["chance"], 0.25) and math.isclose(g["lo"], 0.25 * plan.APPROX_KEEP) and g["ev"] is None
+
+
+def test_upgrade_plan_with_site_formula_avoids_cap():
+    model = plan.site_model({"upgrade": {"coef": 1.03, "max_chance": 75}})
+    inv = [{"name": "Близко", "price": 4500}, {"name": "Средний", "price": 2000}, {"name": "Дешёвый", "price": 500}]
+    up = plan.upgrade_plan(inv, [], target=5000, model=model)
+    close = next(s for s in up["skins"] if s["name"] == "Близко")
+    assert math.isclose(close["goal"]["chance"], 0.75)               # упирается в предел
+    assert up["pick_safe"] == "Близко" and up["pick"] == "Средний"   # самый высокий шанс без потерь на пределе
+    mid = next(s for s in up["skins"] if s["name"] == "Средний")
+    assert math.isclose(mid["goal"]["chance"], 1.03 * 2000 / 5000) and math.isclose(mid["goal"]["ev"], 1.03)

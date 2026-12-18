@@ -187,3 +187,24 @@ def test_value_needs_license(env):
         assert (await c.get("/api/value?site=casebattle", headers=H)).status == 403
         assert (await c.post("/api/value/crawl", headers=H, json={"site": "casebattle"})).status == 403
     run(env, sc)
+
+
+def test_upgrade_estimate_api(env, root):
+    priv, wd = env
+    (wd / "owner.key").write_text(L.owner_key_text(priv))
+    shutil.copy(root / "sites" / "caser.yaml", wd / "sites")
+
+    async def sc(c, app):
+        r = await (await c.get("/api/upgrade?stake=500&target=1500&site=casebattle", headers=H)).json()
+        assert r["estimate"]["kind"] == "site" and abs(r["chance"] - 1.03 / 3) < 1e-9 and r["estimate"]["title"] == "case-battle"
+        r = await (await c.get("/api/upgrade?stake=1000&target=1200&site=casebattle", headers=H)).json()
+        assert r["estimate"]["capped"] and abs(r["chance"] - 0.75) < 1e-9
+        r = await (await c.get("/api/upgrade?stake=500&target=1000&site=caser", headers=H)).json()
+        assert r["estimate"]["kind"] == "approx" and r["chance"] is None and abs(r["estimate"]["hi"] - 0.5) < 1e-9
+        r = await (await c.get("/api/upgrade?stake=500&target=1000&chance=45&site=caser", headers=H)).json()
+        assert "estimate" not in r and abs(r["chance"] - 0.45) < 1e-9     # шанс с сайта главнее оценки
+        r = await (await c.get("/api/upgrade?stake=500&target=1000", headers=H)).json()
+        assert "estimate" not in r and r["chance"] is None
+        d = await (await c.get("/api/plan?site=casebattle", headers=H)).json()
+        assert d["upgrade"]["edge"]["source"] == "site" and d["upgrade"]["edge"]["known"]
+    run(env, sc)
