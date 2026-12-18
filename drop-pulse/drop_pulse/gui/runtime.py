@@ -1,0 +1,211 @@
+"""Сайты внутри окна приложения: запуск и остановка ленты, статусы, последние дропы, шансы."""
+from __future__ import annotations
+
+import asyncio
+import logging
+import time
+from collections import deque
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from ..config import load_site
+from ..feed import pump
+from ..live import drain, overlay_fn, viewer_cfg, wants_window
+from ..parse import Parser
+from ..sources import ProtectionError, SourceError, make_source
+from ..sources.dom import DOMSource
+from ..store import Store
+
+log = logging.getLogger("drop_pulse.gui")
+
+TITLES = {"casebattle": "case-battle", "caser": "caser", "dinodrop": "dinodrop", "skinbro": "skinbro"}
+
+
+@dataclass
+class SiteRun:
+    name: str
+    path: Path
+    cfg: dict
+    state: str = "stopped"          # stopped | starting | check | running | error
+    message: str = "не запущен"
+    task: asyncio.Task | None = None
+    source: object | None = None
+    session_drops: int = 0
+    last_drop_at: float | None = None
+    started_at: float | None = None
+    log: deque = field(default_factory=lambda: deque(maxlen=20))
+
+    @property
+    def db(self) -> str:
+        return str(Path("data") / f"{self.name}.db")
+
+    @property
+    def title(self) -> str:
+        return TITLES.get(self.name, self.name)
+
+    @property
+    def mode(self) -> str:
+        return "окно сайта" if self.cfg["source"]["type"] == "dom" else "прямое подключение"
+
+
+class Runtime:
+    def __init__(self, site_paths: list[Path], license_label: str = ""):
+        self.sites: dict[str, SiteRun] = {}
+        for p in site_paths:
+            try:
+                cfg = load_site(p)
+            except Exception as e:  # noqa: BLE001 — сломанный yaml не должен ронять приложение
+                log.warning("не прочитан %s: %r", p, e)
+                continue
+            self.sites[cfg["name"]] = SiteRun(cfg["name"], Path(p), cfg)
+        self.feed: deque[dict] = deque(maxlen=300)
+        self.license_label = license_label
+        self._odds_cache: dict[str, tuple[float, dict]] = {}
+        self._count_cache: tuple[float, dict[str, int]] = (0.0, {})
+
+    # ---------- статусы ----------
+
+    def _note(self, sr: SiteRun, msg: str) -> None:
+        sr.message = msg
+        sr.log.append((time.time(), msg))
+        low = msg.lower()
+        if "проверку" in low and "пройдена" not in low:
+            sr.state = "check"
+        elif "лента найдена" in low or "проверка пройдена" in low:
+            sr.state = "running"
+        log.info("[%s] %s", sr.name, msg)
+
+    def case_counts(self) -> dict[str, int]:
+        t, cached = self._count_cache
+        if time.time() - t < 10:
+            return cached
+        out = {}
+        for sr in self.sites.values():
+            if not Path(sr.db).exists():
+                out[sr.name] = 0
+                continue
+            st = Store(sr.db)
+            try:
+                out[sr.name] = st.db.execute("SELECT COUNT(*) FROM drops WHERE source=? AND kind='case'",
+                                             (sr.name,)).fetchone()[0]
+            finally:
+                st.close()
+        self._count_cache = (time.time(), out)
+        return out
+
+    def state(self) -> dict:
+        counts = self.case_counts()
+        sites = []
+        for sr in self.sites.values():
+            if sr.state == "starting" and getattr(sr.source, "connected", False):
+                sr.state = "running"
+                sr.message = "подключено, жду дропы"
+            sites.append({
+                "name": sr.name, "title": sr.title, "url": sr.cfg.get("url"), "mode": sr.mode,
+                "state": sr.state, "message": sr.message, "session_drops": sr.session_drops,
+                "last_drop_at": sr.last_drop_at, "case_openings": counts.get(sr.name, 0),
+                "currency": sr.cfg.get("currency", ""),
+            })
+        return {"sites": sites, "feed": list(self.feed)[-120:], "now": time.time()}
+
+    # ---------- запуск ----------
+
+    def _on_drops(self, sr: SiteRun):
+        cur = sr.cfg.get("currency", "")
+
+        def cb(new, _t):
+            for d in new:
+                sr.session_drops += 1
+                sr.last_drop_at = d.ts
+                if sr.state in ("starting", "check"):
+                    sr.state = "running"
+                    sr.message = "лента идёт"
+                self.feed.append({"t": d.ts, "site": sr.title, "kind": d.kind, "price": d.price, "item": d.item,
+                                  "case": d.case, "rarity": d.rarity, "currency": cur})
+        return cb
+
+    async def _run(self, sr: SiteRun) -> None:
+        cfg = sr.cfg
+        store = Store(sr.db)
+        src = make_source(cfg, lambda m: self._note(sr, m))
+        sr.source = src
+        overlay = overlay_fn(cfg, sr.db, self.license_label)
+        if isinstance(src, DOMSource):
+            src.overlay = overlay
+        jobs = [self._guard_feed(sr, pump(src, Parser(cfg), store, self._on_drops(sr)))]
+        if not isinstance(src, DOMSource) and wants_window(cfg):
+            viewer = DOMSource(viewer_cfg(cfg), lambda m: self._note_viewer(sr, m))
+            viewer.overlay = overlay
+            jobs.append(self._guard_viewer(sr, drain(viewer)))
+        try:
+            await asyncio.gather(*jobs)
+        finally:
+            store.close()
+
+    def _note_viewer(self, sr: SiteRun, msg: str) -> None:
+        sr.log.append((time.time(), "окно: " + msg))
+        if "проверку" in msg.lower() and "пройдена" not in msg.lower():
+            sr.message = "окно сайта: " + msg
+
+    async def _guard_feed(self, sr: SiteRun, coro) -> None:
+        try:
+            await coro
+            sr.state, sr.message = "stopped", "лента закончилась"
+        except ProtectionError as e:
+            sr.state, sr.message = "error", f"стоп: {e}"
+        except SourceError as e:
+            sr.state, sr.message = "error", str(e)
+        except asyncio.CancelledError:
+            sr.state, sr.message = "stopped", "остановлен"
+            raise
+        except Exception as e:  # noqa: BLE001
+            log.exception("сайт %s", sr.name)
+            sr.state, sr.message = "error", f"ошибка: {e}"
+
+    async def _guard_viewer(self, sr: SiteRun, coro) -> None:
+        try:
+            await coro
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:  # noqa: BLE001 — окно с панелью не главное, лента идёт дальше
+            sr.log.append((time.time(), f"окно сайта: {e}"))
+
+    async def start(self, name: str) -> None:
+        names = list(self.sites) if name == "*" else [name]
+        for n in names:
+            sr = self.sites.get(n)
+            if not sr or (sr.task and not sr.task.done()):
+                continue
+            sr.state, sr.message = "starting", "запускаю"
+            sr.started_at = time.time()
+            sr.session_drops = 0
+            sr.task = asyncio.create_task(self._run(sr))
+
+    async def stop(self, name: str) -> None:
+        names = list(self.sites) if name == "*" else [name]
+        tasks = []
+        for n in names:
+            sr = self.sites.get(n)
+            if sr and sr.task and not sr.task.done():
+                sr.task.cancel()
+                tasks.append(sr.task)
+        if tasks:
+            await asyncio.wait(tasks, timeout=15)
+        for n in names:
+            sr = self.sites.get(n)
+            if sr and sr.state not in ("error",):
+                sr.state, sr.message = "stopped", "остановлен"
+
+    # ---------- шансы ----------
+
+    async def odds(self, name: str, max_age: float = 15) -> dict | None:
+        sr = self.sites.get(name)
+        if not sr:
+            return None
+        t, cached = self._odds_cache.get(name, (0.0, None))
+        if cached is not None and time.time() - t < max_age:
+            return cached
+        payload = await asyncio.to_thread(overlay_fn(sr.cfg, sr.db, self.license_label))
+        payload["title"] = sr.title
+        self._odds_cache[name] = (time.time(), payload)
+        return payload

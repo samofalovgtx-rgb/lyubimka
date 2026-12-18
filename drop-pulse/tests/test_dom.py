@@ -138,7 +138,7 @@ async def test_dom_case_prices_and_overlay_summary(root, tmp_path):
     assert "free" not in by_slug  # без цены — не карточка кейса
     assert src.overlay_pushes >= 1 and texts
     last = texts[-1]
-    assert "Drop Pulse" in last and "Revolution Case" in last and "похожи на витрину" in last
+    assert "HeadLessDROP" in last and "Revolution Case" in last and "похожи на витрину" in last
 
 
 async def test_overlay_on_case_page_viewer_mode(root, tmp_path):

@@ -1,4 +1,5 @@
-"""CLI: live / replay / report / record / probe / har / selftest. Без аргументов — меню."""
+"""HeadLessDROP. Без аргументов — окно приложения. CLI: live / replay / report / odds / record / probe / har /
+selftest / menu / hwid / activate / keygen."""
 from __future__ import annotations
 
 import argparse
@@ -12,8 +13,9 @@ from pathlib import Path
 from rich.console import Console
 from rich.table import Table
 
-from .config import load_site, site_from_dict
+from .config import load_site
 from .feed import print_drops, pump
+from .live import drain, overlay_fn, summary_text, viewer_cfg, wants_window
 from .parse import Parser
 from .sources import ProtectionError, SourceError, make_source
 from .sources.replay import ReplaySource
@@ -40,54 +42,11 @@ async def _guard(cfg: dict, coro) -> None:
         console.print(f"[bold red][{cfg['name']}] источник:[/] {e}")
 
 
-def _overlay_fn(cfg: dict, db_path: str):
-    """Данные для панели шансов в окне сайта: считаются по базе в отдельном потоке."""
-    def fn() -> dict:
-        from .odds import site_odds, to_payload
-        stats, drops = site_odds(cfg, db_path)
-        return to_payload(cfg, stats, drops)
-    return fn
-
-
-def _viewer_cfg(cfg: dict) -> dict:
-    """Окно сайта только для панели шансов (лента идёт из WS/HTTP)."""
-    w = cfg.get("browser_window")
-    opts = dict(w) if isinstance(w, dict) else {}
-    opts.pop("enabled", None)
-    return site_from_dict({"name": cfg["name"], "url": cfg.get("url"), "currency": cfg.get("currency", ""),
-                           "cases": cfg.get("cases") or {}, "case_prices": cfg.get("case_prices"),
-                           "source": {"type": "dom", "url": opts.pop("url", None) or cfg.get("url"),
-                                      "watch_feed": False, **opts}})
-
-
-def _wants_window(cfg: dict) -> bool:
-    w = cfg.get("browser_window")
-    return bool(w.get("enabled", True)) if isinstance(w, dict) else bool(w)
-
-
-async def _drain(src) -> None:
-    async for _ in src.messages():
-        pass
-
-
-def _summary_text(cfg: dict, db_path: str) -> str | None:
-    from .odds import overall_filter, site_odds
-    stats, drops = site_odds(cfg, db_path)
-    if not drops:
-        return None
-    bad, checked = overall_filter(stats)
-    enough = sum(1 for s in stats if s.enough)
-    text = f"шансы: открытий кейсов {len(drops)}, кейсов с данными (≥30 открытий) {enough}"
-    if checked:
-        text += f", похожи на витрину {bad} из {checked} проверенных"
-    return text + ". Подробно — панель в окне сайта или пункт 3 меню (можно во втором окне программы)."
-
-
 async def _summary_loop(cfg: dict, db_path: str, every: float) -> None:
     while True:
         await asyncio.sleep(every)
         try:
-            text = await asyncio.to_thread(_summary_text, cfg, db_path)
+            text = await asyncio.to_thread(summary_text, cfg, db_path)
         except Exception as e:  # noqa: BLE001 — сводка не главное
             logging.getLogger("drop_pulse").warning("сводка шансов: %r", e)
             continue
@@ -106,16 +65,16 @@ def cmd_live(args) -> int:
         console.print(f"[bold]live[/] {cfg['name']} ← {cfg['source'].get('url')}")
         cb = print_drops(console, cfg.get("currency", ""), tag=cfg["name"] if many else None)
         src = make_source(cfg, _notify(cfg))
-        overlay = _overlay_fn(cfg, db)
+        overlay = overlay_fn(cfg, db)
         if isinstance(src, DOMSource):
             src.overlay = overlay
         jobs.append(_guard(cfg, pump(src, Parser(cfg), store, cb)))
-        if not args.no_window and not isinstance(src, DOMSource) and _wants_window(cfg):
-            viewer = DOMSource(_viewer_cfg(cfg), _notify(cfg))
+        if not args.no_window and not isinstance(src, DOMSource) and wants_window(cfg):
+            viewer = DOMSource(viewer_cfg(cfg), _notify(cfg))
             viewer.overlay = overlay
             console.print(f"[dim][{cfg['name']}] открываю окно сайта с панелью шансов "
                           "(лента читается отдельно; окно можно закрыть)[/]")
-            jobs.append(_guard(cfg, _drain(viewer)))
+            jobs.append(_guard(cfg, drain(viewer)))
         summaries.append((cfg, db))
     console.print("[dim]Ctrl+C — остановить[/]")
 
@@ -260,8 +219,54 @@ def cmd_har(args) -> int:
     return 0
 
 
+def cmd_hwid(args) -> int:
+    from .license import machine_id
+    console.print(f"ID этого компьютера: [bold]{machine_id()}[/]")
+    return 0
+
+
+def cmd_activate(args) -> int:
+    from .license import LicenseError, activate
+    try:
+        lic = activate(args.key)
+    except LicenseError as e:
+        console.print(f"[bold red]Ключ не принят:[/] {e}")
+        return 3
+    until = f"до {lic.expires:%d.%m.%Y}" if lic.expires else "бессрочно"
+    console.print(f"[green]Активировано[/]: {lic.name}, {until}")
+    return 0
+
+
+def cmd_keygen(args) -> int:
+    from .license import LicenseError, find_owner, issue
+    priv = find_owner()
+    if not priv:
+        console.print("[bold red]Нет owner.key[/] рядом с программой: выдавать ключи может только владелец.")
+        return 3
+    try:
+        key = issue(priv, args.name, hwid=None if args.any else args.hwid, days=args.days or None)
+    except LicenseError as e:
+        console.print(f"[bold red]{e}[/]")
+        return 3
+    console.print(key, soft_wrap=True, highlight=False)
+    return 0
+
+
+def cmd_gui(args) -> int:
+    from .gui.app import run_gui
+    return run_gui(port=args.port, open_window=not args.no_window)
+
+
+def cmd_menu(args) -> int:
+    from .app import menu
+    return menu(console, main)
+
+
+OPEN_COMMANDS = {"selftest", "hwid", "activate", "keygen", "gui"}  # gui сам показывает вход по ключу
+
+
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="drop_pulse", description="Монитор live-ленты дропов (только чтение)")
+    p = argparse.ArgumentParser(prog="HeadLessDROP", description="Монитор live-ленты дропов (только чтение)")
     p.add_argument("-v", "--verbose", action="store_true")
     sub = p.add_subparsers(dest="cmd", required=True)
 
@@ -313,8 +318,31 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--url", help="часть адреса нужного WS для --fixture")
     s.set_defaults(func=cmd_har)
 
-    s = sub.add_parser("selftest", help="проверка работы: запись-пример и DOM-режим на тестовой странице")
+    s = sub.add_parser("selftest", help="проверка работы: запись-пример, DOM-режим, сервер приложения")
     s.set_defaults(func=cmd_selftest)
+
+    s = sub.add_parser("gui", help="окно приложения (то же, что запуск без аргументов)")
+    s.add_argument("--port", type=int, default=0)
+    s.add_argument("--no-window", action="store_true", help="не открывать окно, только напечатать адрес")
+    s.set_defaults(func=cmd_gui)
+
+    s = sub.add_parser("menu", help="старое текстовое меню в консоли")
+    s.set_defaults(func=cmd_menu)
+
+    s = sub.add_parser("hwid", help="показать ID этого компьютера (для ключа)")
+    s.set_defaults(func=cmd_hwid)
+
+    s = sub.add_parser("activate", help="ввести ключ")
+    s.add_argument("key")
+    s.set_defaults(func=cmd_activate)
+
+    s = sub.add_parser("keygen", help="выдать ключ (только владелец: нужен owner.key рядом с программой)")
+    s.add_argument("--name", required=True, help="кому выдаётся (видно в водяном знаке)")
+    g = s.add_mutually_exclusive_group(required=True)
+    g.add_argument("--hwid", help="ID компьютера покупателя")
+    g.add_argument("--any", action="store_true", help="на любой компьютер")
+    s.add_argument("--days", type=int, default=0, help="срок в днях, 0 — бессрочно")
+    s.set_defaults(func=cmd_keygen)
     return p
 
 
@@ -324,11 +352,19 @@ def main(argv: list[str] | None = None) -> int:
     if argv is None:
         argv = sys.argv[1:]
     if not argv:
-        from .app import menu
-        return menu(console, main)
+        argv = ["gui"]
     args = build_parser().parse_args(argv)
     logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING,
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    from . import license as lic_mod
+    if args.cmd not in OPEN_COMMANDS and lic_mod.required():
+        try:
+            lic_mod.current()
+        except lic_mod.LicenseError as e:
+            console.print(f"[bold red]Нужен ключ:[/] {e}\nID этого компьютера: [bold]{lic_mod.machine_id()}[/]\n"
+                          "Запустите HeadLessDROP.exe без параметров и введите ключ, "
+                          "или: HeadLessDROP.exe activate <ключ>")
+            return 3
     try:
         return args.func(args)
     except KeyboardInterrupt:

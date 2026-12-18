@@ -1,4 +1,4 @@
-// Drop Pulse: панель шансов поверх страницы сайта в окне программы.
+// HeadLessDROP: панель шансов поверх страницы сайта в окне программы.
 // Только показывает посчитанное программой: ничего не нажимает, не открывает и не отправляет.
 // Данные приходят из Python: window.__dpOverlay(payload). Панель живёт в Shadow DOM
 // (стили сайта её не ломают) и добавляется к <html>, а не к <body>, чтобы наблюдатель
@@ -29,8 +29,9 @@
 
   const CSS = `
     :host { all: initial; }
-    .box { font: 12px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #e8e8e8;
-      background: rgb(18, 20, 26); border: 1px solid #3a3f4b; border-radius: 10px; width: 440px; max-width: calc(100vw - 24px);
+    .box { font: 12px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #ece6d8;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='150'%3E%3Ctext x='10' y='90' transform='rotate(-20 130 75)' font-family='Segoe UI,Arial,sans-serif' font-size='22' font-weight='700' fill='%23ece6d8' fill-opacity='0.04'%3EHeadLessDROP%3C/text%3E%3C/svg%3E");
+      background-color: #13202a; border: 1px solid #2a4150; border-radius: 10px; width: 440px; max-width: calc(100vw - 24px);
       max-height: 70vh; display: flex; flex-direction: column; box-shadow: 0 6px 24px rgba(0,0,0,.45); }
     .hd { display: flex; align-items: center; gap: 6px; padding: 7px 10px; border-bottom: 1px solid #2c303a; cursor: default; }
     .hd b { color: #fff; }
@@ -54,7 +55,10 @@
     td.i { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .ft { color: #7f8591; margin-top: 8px; font-size: 11px; }
     .red { color: #ff8a8a; } .grn { color: #8fe3a8; } .yel { color: #f0d878; } .dim .red, td .red { color: #ff8a8a; }
-    .tab { font: 600 12px system-ui, Arial, sans-serif; background: rgba(18,20,26,.94); color: #fff; border: 1px solid #3a3f4b;
+    .lic { color: #8fa3b1; opacity: .7; margin-top: 4px; font-size: 10px; }
+    .gauge { display: flex; align-items: baseline; gap: 8px; margin: 6px 0 2px; }
+    .gauge b { font-size: 22px; color: #d9a441; } .gauge b.q { color: #8fa3b1; }
+    .tab { font: 600 12px system-ui, Arial, sans-serif; background: #13202a; color: #ece6d8; border: 1px solid #2a4150;
       border-radius: 8px; padding: 6px 10px; cursor: pointer; }
   `;
 
@@ -88,6 +92,11 @@
     if (c.rtp != null) h += ` · ср. дроп ${pct(c.rtp, 0)} цены`;
     h += `</div>`;
     const odds = c.filtered === false;
+    if (c.enough && c.filtered === false && c.profit != null) {
+      h += `<div class="gauge"><b>${pct(c.profit, 0)}</b><span>шанс окупить открытие (95%: ${pct(c.profit_lo, 0)}–${pct(c.profit_hi, 0)})</span></div>`;
+    } else if (c.enough && c.filtered) {
+      h += `<div class="gauge"><b class="q">?</b><span>шанс окупить открытие: по витрине не узнать</span></div>`;
+    }
     if (!c.enough) {
       h += `<div class="mid">Мало данных: ${c.n} из ${data.min} открытий. Цифры ниже очень неточные.</div>`;
     } else if (c.filtered) {
@@ -148,7 +157,7 @@
     ensure();
     lastHref = location.href;
     if (state.hidden) {
-      root.innerHTML = `<style>${CSS}</style><div class="tab" data-a="show">Drop Pulse · шансы</div>`;
+      root.innerHTML = `<style>${CSS}</style><div class="tab" data-a="show">HeadLessDROP: шансы</div>`;
       root.querySelector("[data-a=show]").onclick = () => { state.hidden = false; save(); render(); };
       return;
     }
@@ -165,11 +174,12 @@
     const since = data.since ? new Date(data.since * 1000) : null;
     const period = since ? ` · данные с ${since.toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : "";
     root.innerHTML = `<style>${CSS}</style><div class="box ${state.collapsed ? "col" : ""}">
-      <div class="hd"><b>Drop Pulse</b><span class="dim">${esc(data.site)} · ${esc(data.updated)}${period}</span><span class="sp"></span>
+      <div class="hd"><b>HeadLessDROP</b><span class="dim">${esc(data.site)} · ${esc(data.updated)}${period}</span><span class="sp"></span>
         <button data-a="col" title="свернуть">${state.collapsed ? "▴" : "▾"}</button><button data-a="hide" title="скрыть">×</button></div>
       <div class="bd">${body}
         <div class="ft">Оценка по ленте сайта, не обещание. Каждое открытие независимо: шанс не растёт оттого,
-        что предмет давно не выпадал, и не зависит от времени или «активности» ленты.</div></div></div>`;
+        что предмет давно не выпадал, и не зависит от времени или «активности» ленты.</div>
+        ${data.license ? `<div class="lic">HeadLessDROP, лицензия: ${esc(data.license)}</div>` : ""}</div></div>`;
     root.querySelector("[data-a=col]").onclick = () => { state.collapsed = !state.collapsed; save(); render(); };
     root.querySelector("[data-a=hide]").onclick = () => { state.hidden = true; save(); render(); };
   }

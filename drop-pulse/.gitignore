@@ -7,3 +7,7 @@ fixtures/*.partial*
 data/browser/
 data/*.cases*.json
 data/*.tmp
+
+# ключ владельца и введённые ключи — никогда не в репозиторий
+owner.key
+*.key

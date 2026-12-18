@@ -7,7 +7,7 @@ import httpx
 from drop_pulse.caseinfo import case_prices, norm, parse_case_prices, save_dom_prices
 from drop_pulse.model import Drop
 from drop_pulse.odds import (binom_two_sided, case_stats, opens_needed, overall_filter, site_odds, to_payload,
-                             wilson)
+                             upgrade_math, wilson)
 from drop_pulse.store import Store
 
 
@@ -158,3 +158,28 @@ def test_console_views_say_share_not_odds_for_showcase():
     assert "витрина" in out and "похожа на полную" in out and "1 из 2 проверенных" in out
     assert "Это не шансы" in out and "доля в ленте" in out
     assert "шанс (оценка)" in out and "открытий для 50%" in out
+
+
+def test_profit_share_is_drops_not_cheaper_than_case():
+    drops = _drops("Full", [("Knife", 2000, 2), ("AK", 120, 18), ("P250", 20, 80)])
+    [s] = case_stats(drops, prices={"Full": 100})
+    assert math.isclose(s.profit, 0.2)            # Knife + AK дороже 100 ₽
+    assert s.profit_lo < 0.2 < s.profit_hi
+    [u] = case_stats(drops, prices={})
+    assert u.profit is None                       # без цены кейса шанс окупить не считается
+
+
+def test_upgrade_math():
+    u = upgrade_math(500, 1500, 31)
+    assert math.isclose(u["fair"], 1 / 3) and math.isclose(u["chance"], 0.31)
+    assert math.isclose(u["ev"], 0.93) and math.isclose(u["loss"], 35)
+    assert math.isclose(u["edge"], 0.07) and u["n50"] == opens_needed(0.31, 0.5) == 2
+    assert math.isclose(u["tries_per_win"], 1 / 0.31)
+    bare = upgrade_math(100, 50)                  # предмет дешевле ставки: честный шанс 100%
+    assert bare["fair"] == 1 and bare["ev"] is None
+    for bad in ((0, 10), (10, 0), (-1, 5)):
+        try:
+            upgrade_math(*bad)
+        except ValueError:
+            continue
+        raise AssertionError(bad)

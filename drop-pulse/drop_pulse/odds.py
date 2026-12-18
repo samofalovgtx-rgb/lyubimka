@@ -91,6 +91,9 @@ class CaseStat:
     items: list[ItemStat] = field(default_factory=list)
     declared_rtp: float | None = None
     enough: bool = True
+    profit: float | None = None      # доля дропов не дешевле цены кейса = шанс окупить открытие
+    profit_lo: float | None = None
+    profit_hi: float | None = None
 
 
 def _declared(case_cfg: dict) -> tuple[dict[str, float], dict[str, float]]:
@@ -129,6 +132,10 @@ def case_stats(drops: list[Drop], cases_cfg: dict | None = None, prices: dict[st
         rtp = avg / price if (avg is not None and price) else None
         cheap = sum(p < price for p in priced) / len(priced) if (priced and price) else None
         st = CaseStat(case, n, price, avg, rtp, cheap, None, enough=n >= min_openings)
+        if priced and price:
+            k_profit = sum(p >= price for p in priced)
+            st.profit = k_profit / len(priced)
+            st.profit_lo, st.profit_hi = wilson(k_profit, len(priced))
         if price is None:
             st.reasons.append("цена кейса неизвестна — полноту ленты проверить нельзя")
         elif st.enough:
@@ -198,19 +205,40 @@ def _r(x: float | None, nd: int = 5) -> float | None:
 
 
 def to_payload(cfg: dict, stats: list[CaseStat], drops: list[Drop], max_cases: int = 80,
-               max_items: int = 15) -> dict:
-    """Данные для панели шансов в окне сайта (overlay.js)."""
+               max_items: int = 15, license_label: str = "") -> dict:
+    """Данные для панели шансов в окне сайта (overlay.js) и для окна приложения."""
     bad, checked = overall_filter(stats)
     return {
         "site": cfg["name"], "currency": cfg.get("currency", ""), "updated": time.strftime("%H:%M"),
+        "license": license_label,
         "min": MIN_OPENINGS, "total": len(drops), "bad": bad, "checked": checked,
         "since": min((d.ts for d in drops), default=None),
         "cases": [{
             "name": s.case, "key": norm(s.case), "n": s.n, "price": s.price, "avg": _r(s.avg_drop, 2),
             "rtp": _r(s.rtp_feed, 3), "cheap": _r(s.cheap_share, 3), "filtered": s.filtered, "enough": s.enough,
             "reasons": s.reasons, "declared_rtp": _r(s.declared_rtp, 3),
+            "profit": _r(s.profit), "profit_lo": _r(s.profit_lo), "profit_hi": _r(s.profit_hi),
             "items": [{"item": i.item, "count": i.count, "share": _r(i.share), "lo": _r(i.lo), "hi": _r(i.hi),
                        "avg": _r(i.avg_price, 2), "n50": i.n50, "n90": i.n90, "declared": i.declared,
                        "verdict": i.verdict} for i in s.items[:max_items]],
         } for s in stats[:max_cases]],
     }
+
+
+def upgrade_math(stake: float, target: float, chance_pct: float | None = None) -> dict:
+    """Апгрейд: ставка stake, предмет за target, шанс с сайта (в процентах, если известен).
+
+    Без комиссии честный шанс = stake / target (тогда в среднем ноль). Сайт показывает
+    шанс ниже — разница и есть его доля. Ожидаемый возврат = шанс × target / stake.
+    """
+    if not stake or not target or stake <= 0 or target <= 0:
+        raise ValueError("ставка и цена предмета должны быть больше нуля")
+    fair = min(1.0, stake / target)
+    out: dict = {"stake": stake, "target": target, "fair": fair, "chance": None, "ev": None, "loss": None,
+                 "edge": None, "n50": None, "tries_per_win": None}
+    if chance_pct is not None:
+        p = max(0.0, min(1.0, float(chance_pct) / 100))
+        ev = p * target / stake
+        out.update(chance=p, ev=ev, loss=stake * (1 - ev), edge=(1 - p / fair) if fair else None,
+                   n50=opens_needed(p, 0.5), tries_per_win=(1 / p) if p > 0 else None)
+    return out

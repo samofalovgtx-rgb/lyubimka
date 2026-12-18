@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HeadLessDROP</title>
+<link rel="icon" href="/assets/icon.png">
+<link rel="stylesheet" href="/assets/fonts.css">
+<link rel="stylesheet" href="/assets/app.css">
+<script src="/assets/app.js" defer></script>
+</head>
+<body>
+<div id="boot" class="boot"><span class="wordmark">HeadLessDROP</span></div>
+
+<!-- Вход по ключу -->
+<section id="login" class="login" hidden>
+  <div class="login-brand">
+    <svg class="dial login-dial" viewBox="0 0 320 190" aria-hidden="true"></svg>
+    <h1 class="wordmark wordmark-xl">HeadLessDROP</h1>
+    <p class="login-lead">Читает живую ленту дропов и считает, сколько кейс возвращает на самом деле.</p>
+  </div>
+  <form id="login-form" class="login-form" autocomplete="off">
+    <label for="key">Ключ</label>
+    <textarea id="key" rows="5" spellcheck="false" placeholder="HLD-…"></textarea>
+    <p id="login-error" class="error" role="alert" hidden></p>
+    <button type="submit" class="btn btn-brass">Войти</button>
+    <div class="hwid">
+      <span>ID этого компьютера</span>
+      <code id="login-hwid">…</code>
+      <button type="button" class="btn btn-quiet" data-copy="#login-hwid">Скопировать</button>
+    </div>
+    <p class="hint">Нет ключа? Отправьте ID компьютера владельцу программы: ключ выдаётся на этот компьютер.</p>
+  </form>
+</section>
+
+<!-- Приложение -->
+<div id="app" class="app" hidden>
+  <nav class="rail" aria-label="Разделы">
+    <div class="rail-brand"><span class="wordmark">HeadLessDROP</span></div>
+    <a href="#home" data-view="home" class="rail-link">Главная</a>
+    <a href="#feed" data-view="feed" class="rail-link">Лента и сайты</a>
+    <a href="#odds" data-view="odds" class="rail-link">Шансы по кейсам</a>
+    <a href="#keys" data-view="keys" class="rail-link" id="rail-keys" hidden>Ключи</a>
+    <a href="#about" data-view="about" class="rail-link">Программа</a>
+    <div class="rail-foot" id="rail-license"></div>
+  </nav>
+
+  <main class="stage">
+    <header class="lamps" id="lamps" aria-live="polite"></header>
+
+    <!-- Главная -->
+    <section class="view" id="view-home" data-title="Главная">
+      <div class="panel instruments">
+        <article class="instrument" id="inst-case">
+          <header class="inst-head">
+            <h2>Кейс</h2>
+            <div class="inst-pick">
+              <select id="case-site" aria-label="Сайт"></select>
+              <select id="case-name" aria-label="Кейс"></select>
+            </div>
+          </header>
+          <svg class="dial" id="dial-case" viewBox="0 0 320 190" role="img" aria-labelledby="case-num case-cap"></svg>
+          <div class="readout"><span class="num" id="case-num">—</span><span class="cap" id="case-cap">шанс окупить открытие</span></div>
+          <p class="verdict" id="case-verdict"></p>
+          <dl class="facts" id="case-facts"></dl>
+        </article>
+
+        <article class="instrument" id="inst-upgrade">
+          <header class="inst-head">
+            <h2>Апгрейд</h2>
+          </header>
+          <svg class="dial" id="dial-up" viewBox="0 0 320 190" role="img" aria-labelledby="up-num up-cap"></svg>
+          <div class="readout"><span class="num" id="up-num">—</span><span class="cap" id="up-cap">шанс выиграть апгрейд</span></div>
+          <p class="verdict" id="up-verdict"></p>
+          <form class="up-form" id="up-form" autocomplete="off">
+            <label>Ставлю, ₽<input id="up-stake" inputmode="decimal" placeholder="500"></label>
+            <label>Хочу предмет за, ₽<input id="up-target" inputmode="decimal" placeholder="1500"></label>
+            <label>Шанс на сайте, %<input id="up-chance" inputmode="decimal" placeholder="как показывает сайт"></label>
+          </form>
+          <dl class="facts" id="up-facts"></dl>
+        </article>
+      </div>
+      <p class="rule-note">Удачного момента нет. Каждое открытие и апгрейд независимы: шанс не растёт после проигрышей и не зависит от времени суток или ленты.</p>
+    </section>
+
+    <!-- Лента -->
+    <section class="view" id="view-feed" data-title="Лента и сайты" hidden>
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Сайты</h2>
+          <div class="panel-actions">
+            <button class="btn btn-brass" data-site-action="start" data-site="*">Запустить все</button>
+            <button class="btn btn-quiet" data-site-action="stop" data-site="*">Остановить все</button>
+          </div>
+        </div>
+        <table class="grid sites-grid">
+          <thead><tr><th>Сайт</th><th>Как читается</th><th>Состояние</th><th class="r">Открытий кейсов в базе</th><th></th></tr></thead>
+          <tbody id="sites-body"></tbody>
+        </table>
+        <p class="hint">Сайты с проверкой («Один момент», «Я не робот») открываются в отдельном окне браузера. Пройдите проверку там сами: программа её не проходит за вас.</p>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Последние дропы</h2><span class="hint" id="feed-count"></span></div>
+        <table class="grid feed-grid">
+          <thead><tr><th>Время</th><th>Сайт</th><th>Что</th><th class="r">Цена</th><th>Предмет</th><th>Кейс</th></tr></thead>
+          <tbody id="feed-body"></tbody>
+        </table>
+        <p class="empty" id="feed-empty">Лента пуста. Запустите сайты выше: дропы появятся через несколько секунд.</p>
+      </div>
+    </section>
+
+    <!-- Шансы -->
+    <section class="view" id="view-odds" data-title="Шансы по кейсам" hidden>
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Шансы по кейсам</h2>
+          <div class="seg" id="odds-sites" role="tablist" aria-label="Сайт"></div>
+        </div>
+        <p class="warn" id="odds-warn" hidden></p>
+        <table class="grid odds-grid">
+          <thead><tr><th>Кейс</th><th class="r">Цена</th><th class="r">Открытий</th><th class="r">Окупаются</th><th class="r">Средний дроп</th><th>Лента</th></tr></thead>
+          <tbody id="odds-body"></tbody>
+        </table>
+        <p class="empty" id="odds-empty" hidden>По этому сайту пока нет открытий кейсов. Запустите его в разделе «Лента и сайты» и подождите 20–30 минут.</p>
+      </div>
+      <div class="panel" id="odds-case" hidden></div>
+    </section>
+
+    <!-- Ключи -->
+    <section class="view" id="view-keys" data-title="Ключи" hidden>
+      <div class="panel narrow">
+        <h2>Выдать ключ</h2>
+        <p class="hint">Покупатель запускает HeadLessDROP и присылает ID компьютера с экрана входа. Ключ с этим ID работает только на его компьютере.</p>
+        <form id="keygen-form" class="stack" autocomplete="off">
+          <label>Кому<input id="kg-name" maxlength="40" placeholder="имя или ник — будет в водяном знаке" required></label>
+          <label>ID компьютера<input id="kg-hwid" placeholder="XXXX-XXXX-XXXX-XXXX" spellcheck="false"></label>
+          <label class="check"><input type="checkbox" id="kg-any"> На любой компьютер (без привязки)</label>
+          <label>Срок, дней<input id="kg-days" inputmode="numeric" value="30"><span class="hint">0 — бессрочно</span></label>
+          <p id="kg-error" class="error" role="alert" hidden></p>
+          <button type="submit" class="btn btn-brass">Выдать ключ</button>
+        </form>
+        <div id="kg-out" class="key-out" hidden>
+          <code id="kg-key"></code>
+          <button type="button" class="btn btn-quiet" data-copy="#kg-key">Скопировать ключ</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Программа -->
+    <section class="view" id="view-about" data-title="Программа" hidden>
+      <div class="panel narrow">
+        <h2>Лицензия</h2>
+        <dl class="facts" id="about-license"></dl>
+        <button class="btn btn-quiet" id="logout">Выйти из ключа</button>
+      </div>
+      <div class="panel narrow">
+        <h2>Проверка работы</h2>
+        <p class="hint">Проверяет разбор ленты, браузер для сайтов и само окно программы. Занимает около 20 секунд.</p>
+        <button class="btn btn-brass" id="selftest">Проверить</button>
+        <pre class="console" id="selftest-out" hidden></pre>
+      </div>
+      <div class="panel narrow prose">
+        <h2>Как читать цифры</h2>
+        <p>Шансы считаются по публичной ленте сайта, которую программа накопила у вас на компьютере. Это оценка, а не обещание.</p>
+        <p>Многие сайты показывают в ленте в основном выигрыши. Программа это проверяет по цене кейса: если дешёвых дропов слишком мало или средний дроп дороже кейса, лента помечается как витрина, и вместо шанса стоит знак вопроса.</p>
+        <p>Программа только читает. Она ничего не открывает и не ставит, в аккаунт не входит, ники игроков не сохраняет.</p>
+        <p class="hint" id="about-folder"></p>
+      </div>
+    </section>
+  </main>
+  <div class="licmark" id="licmark" aria-hidden="true"></div>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+</body>
+</html>

@@ -1,0 +1,208 @@
+"""Локальный сервер окна приложения: только 127.0.0.1, каждый запрос API — с токеном этого запуска.
+
+Токен передаётся окну в адресе (#t=…) и не виден другим программам и сайтам. Запросы с чужим
+Host (подмена DNS) отклоняются. Пока ключ не введён, доступны только вход и сведения о сессии.
+"""
+from __future__ import annotations
+
+import asyncio
+import logging
+from pathlib import Path
+
+from aiohttp import web
+
+from .. import APP_NAME, __version__
+from .. import license as lic
+from ..odds import upgrade_math
+from ..resources import bundle_dir, work_dir
+from .runtime import Runtime
+
+log = logging.getLogger("drop_pulse.gui")
+
+OPEN_API = {"/api/session", "/api/activate"}
+CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+       "font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+
+
+def web_dir() -> Path:
+    p = Path(__file__).with_name("web")
+    return p if p.exists() else bundle_dir() / "drop_pulse" / "gui" / "web"
+
+
+class AppState:
+    def __init__(self, runtime: Runtime, token: str):
+        self.runtime = runtime
+        self.token = token
+        self.hosts: set[str] = set()
+        self.license: lic.License | None = None
+        self.license_error: str | None = None
+        self.last_seen = 0.0
+        self.reload_license()
+
+    def reload_license(self) -> None:
+        try:
+            self.license = lic.current()
+            self.license_error = None
+        except lic.LicenseError as e:
+            self.license, self.license_error = None, str(e)
+        label = ""
+        if self.license:
+            label = self.license.name if not self.license.owner else "владелец"
+        self.runtime.license_label = label
+
+    @property
+    def licensed(self) -> bool:
+        return self.license is not None
+
+
+ST: "web.AppKey[AppState]" = web.AppKey("st", AppState)
+
+
+def _json(data, status: int = 200) -> web.Response:
+    return web.json_response(data, status=status)
+
+
+def make_app(runtime: Runtime, token: str) -> web.Application:
+    st = AppState(runtime, token)
+    app = web.Application(middlewares=[_guard], client_max_size=64 * 1024)
+    app[ST] = st
+    root = web_dir()
+
+    async def index(_req):
+        return web.FileResponse(root / "index.html")
+
+    async def session(req):
+        s: AppState = req.app[ST]
+        return _json({"app": APP_NAME, "version": __version__, "licensed": s.licensed,
+                      "license": s.license.as_dict() if s.license else None, "error": s.license_error,
+                      "hwid": lic.machine_id(), "owner": bool(s.license and s.license.owner),
+                      "folder": str(work_dir())})
+
+    async def activate(req):
+        s: AppState = req.app[ST]
+        body = await _body(req)
+        try:
+            lic.activate(str(body.get("key", "")))
+        except lic.LicenseError as e:
+            return _json({"ok": False, "error": str(e)}, 400)
+        s.reload_license()
+        return _json({"ok": s.licensed, "error": s.license_error})
+
+    async def logout(req):
+        s: AppState = req.app[ST]
+        if s.license and s.license.owner:
+            return _json({"ok": False, "error": "в режиме владельца выходить не нужно"}, 400)
+        await s.runtime.stop("*")
+        lic.deactivate()
+        s.reload_license()
+        return _json({"ok": True})
+
+    async def state(req):
+        return _json(req.app[ST].runtime.state())
+
+    async def sites(req):
+        body = await _body(req)
+        rt: Runtime = req.app[ST].runtime
+        name, action = str(body.get("name", "")), body.get("action")
+        if name != "*" and name not in rt.sites:
+            return _json({"ok": False, "error": "нет такого сайта"}, 404)
+        if action == "start":
+            await rt.start(name)
+        elif action == "stop":
+            await rt.stop(name)
+        else:
+            return _json({"ok": False, "error": "action: start или stop"}, 400)
+        return _json({"ok": True, **rt.state()})
+
+    async def odds(req):
+        rt: Runtime = req.app[ST].runtime
+        payload = await rt.odds(req.query.get("site", ""))
+        if payload is None:
+            return _json({"error": "нет такого сайта"}, 404)
+        return _json(payload)
+
+    async def upgrade(req):
+        q = req.query
+        try:
+            chance = q.get("chance")
+            res = upgrade_math(float(q.get("stake", 0)), float(q.get("target", 0)),
+                               float(chance) if chance not in (None, "") else None)
+        except ValueError as e:
+            return _json({"error": str(e)}, 400)
+        return _json(res)
+
+    async def keygen(req):
+        s: AppState = req.app[ST]
+        priv = lic.find_owner()
+        if not (s.license and s.license.owner and priv):
+            return _json({"ok": False, "error": "ключи выдаёт только владелец (нужен owner.key рядом с программой)"}, 403)
+        body = await _body(req)
+        try:
+            days = int(body.get("days") or 0)
+            if days < 0 or days > 36500:
+                raise ValueError
+        except (TypeError, ValueError):
+            return _json({"ok": False, "error": "срок — целое число дней, 0 — бессрочно"}, 400)
+        try:
+            key = lic.issue(priv, str(body.get("name", "")), hwid=None if body.get("any") else str(body.get("hwid", "")),
+                            days=days or None)
+        except lic.LicenseError as e:
+            return _json({"ok": False, "error": str(e)}, 400)
+        return _json({"ok": True, "key": key})
+
+    async def selftest(_req):
+        from rich.console import Console
+
+        from ..selftest import selftest as run
+        con = Console(record=True, width=100, force_terminal=False, color_system=None)
+        code = await asyncio.to_thread(run, con)
+        return _json({"ok": code == 0, "text": con.export_text()})
+
+    app.router.add_get("/", index)
+    app.router.add_get("/api/session", session)
+    app.router.add_post("/api/activate", activate)
+    app.router.add_post("/api/logout", logout)
+    app.router.add_get("/api/state", state)
+    app.router.add_post("/api/sites", sites)
+    app.router.add_get("/api/odds", odds)
+    app.router.add_get("/api/upgrade", upgrade)
+    app.router.add_post("/api/keygen", keygen)
+    app.router.add_post("/api/selftest", selftest)
+    app.router.add_static("/assets/", root, follow_symlinks=False)
+    return app
+
+
+async def _body(req) -> dict:
+    try:
+        data = await req.json()
+    except (ValueError, UnicodeDecodeError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+@web.middleware
+async def _guard(req: web.Request, handler):
+    import time as _t
+    st: AppState = req.app[ST]
+    if st.hosts and req.host not in st.hosts:
+        return _json({"error": "чужой адрес"}, 403)
+    if req.path.startswith("/api/"):
+        if req.headers.get("X-HLD-Token") != st.token:
+            return _json({"error": "нет доступа"}, 401)
+        st.last_seen = _t.monotonic()
+        if req.path not in OPEN_API and not st.licensed:
+            return _json({"error": "license", "message": st.license_error}, 403)
+    try:
+        resp = await handler(req)
+    except web.HTTPException as e:
+        _headers(e.headers)
+        raise
+    _headers(resp.headers)
+    return resp
+
+
+def _headers(h) -> None:
+    h["Cache-Control"] = "no-store"
+    h["X-Content-Type-Options"] = "nosniff"
+    h["Referrer-Policy"] = "no-referrer"
+    h["Content-Security-Policy"] = CSP

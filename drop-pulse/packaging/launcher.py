@@ -1,4 +1,4 @@
-"""Точка входа для DropPulse.exe (PyInstaller)."""
+"""Точка входа для HeadLessDROP.exe (PyInstaller)."""
 import multiprocessing
 import sys
 

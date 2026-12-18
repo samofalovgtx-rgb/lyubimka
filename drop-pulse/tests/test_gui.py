@@ -1,0 +1,108 @@
+"""Окно приложения: токен, чужой Host, вход по ключу, шансы, апгрейд, выдача ключей, файлы окна."""
+import asyncio
+import base64
+import shutil
+
+import pytest
+from aiohttp.test_utils import TestClient, TestServer
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+
+from drop_pulse import license as L
+from drop_pulse.gui.runtime import Runtime
+from drop_pulse.gui.server import ST, make_app
+
+TOKEN = "t" * 32
+
+
+@pytest.fixture
+def env(monkeypatch, tmp_path, root):
+    priv = Ed25519PrivateKey.generate()
+    pub = base64.b64encode(priv.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)).decode()
+    monkeypatch.setattr(L.license_pub, "PUBLIC_KEY", pub)
+    monkeypatch.setenv("HLD_MACHINE_ID", "gui-test")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(L, "owner_paths", lambda: [tmp_path / "owner.key"])
+    (tmp_path / "sites").mkdir()
+    shutil.copy(root / "sites" / "casebattle.yaml", tmp_path / "sites")
+    return priv, tmp_path
+
+
+def run(env, scenario):
+    async def go():
+        rt = Runtime(sorted((env[1] / "sites").glob("*.yaml")))
+        app = make_app(rt, TOKEN)
+        async with TestClient(TestServer(app)) as c:
+            app[ST].hosts = {f"127.0.0.1:{c.port}", f"localhost:{c.port}"}
+            await scenario(c, app)
+    asyncio.run(go())
+
+
+H = {"X-HLD-Token": TOKEN}
+
+
+def test_token_host_and_gate(env):
+    async def sc(c, app):
+        r = await c.get("/")
+        assert r.status == 200 and "HeadLessDROP" in await r.text()
+        assert r.headers["Content-Security-Policy"].startswith("default-src 'self'")
+        assert (await c.get("/assets/app.js")).status == 200
+        assert (await c.get("/assets/fonts/onest-cyrillic.woff2")).status == 200
+        assert (await c.get("/api/session")).status == 401                 # без токена
+        assert (await c.get("/api/session", headers={**H, "Host": "evil.example"})).status == 403
+        s = await (await c.get("/api/session", headers=H)).json()
+        assert s["app"] == "HeadLessDROP" and not s["licensed"] and s["hwid"] == L.machine_id()
+        r = await c.get("/api/state", headers=H)                           # без ключа — закрыто
+        assert r.status == 403 and (await r.json())["error"] == "license"
+        assert (await c.get("/api/odds?site=casebattle", headers=H)).status == 403
+    run(env, sc)
+
+
+def test_activate_and_use(env):
+    priv, _ = env
+
+    async def sc(c, app):
+        r = await c.post("/api/activate", headers=H, json={"key": "HLD-AAAAA-BBBBB"})
+        assert r.status == 400 and not (await r.json())["ok"]
+        other = L.issue(priv, "Чужой", hwid="AAAA-AAAA-AAAA-AAAA", days=30)
+        r = await c.post("/api/activate", headers=H, json={"key": other})
+        assert "другого компьютера" in (await r.json())["error"]
+        key = L.issue(priv, "Тестер", hwid=L.machine_id(), days=30)
+        r = await c.post("/api/activate", headers=H, json={"key": key})
+        assert (await r.json())["ok"]
+        s = await (await c.get("/api/session", headers=H)).json()
+        assert s["licensed"] and s["license"]["name"] == "Тестер" and not s["owner"]
+        st = await (await c.get("/api/state", headers=H)).json()
+        assert [x["name"] for x in st["sites"]] == ["casebattle"]
+        o = await (await c.get("/api/odds?site=casebattle", headers=H)).json()
+        assert o["license"] == "Тестер" and o["title"]
+        assert (await c.get("/api/odds?site=nope", headers=H)).status == 404
+        u = await (await c.get("/api/upgrade?stake=500&target=1500&chance=31", headers=H)).json()
+        assert u["fair"] == pytest.approx(1 / 3) and u["ev"] == pytest.approx(0.93)
+        assert (await c.get("/api/upgrade?stake=x&target=1", headers=H)).status == 400
+        assert (await c.post("/api/sites", headers=H, json={"name": "nope", "action": "start"})).status == 404
+        assert (await c.post("/api/sites", headers=H, json={"name": "casebattle", "action": "?"})).status == 400
+        r = await c.post("/api/keygen", headers=H, json={"name": "x", "any": True})
+        assert r.status == 403                                              # не владелец
+        assert (await (await c.post("/api/logout", headers=H)).json())["ok"]
+        assert (await c.get("/api/state", headers=H)).status == 403
+    run(env, sc)
+
+
+def test_owner_keygen(env):
+    priv, wd = env
+    (wd / "owner.key").write_text(L.owner_key_text(priv))
+
+    async def sc(c, app):
+        s = await (await c.get("/api/session", headers=H)).json()
+        assert s["licensed"] and s["owner"]
+        r = await c.post("/api/keygen", headers=H, json={"name": "Друг", "hwid": "bad", "days": 30})
+        assert r.status == 400
+        r = await c.post("/api/keygen", headers=H, json={"name": "Друг", "days": -1, "any": True})
+        assert r.status == 400
+        r = await c.post("/api/keygen", headers=H, json={"name": "Друг", "hwid": L.machine_id(), "days": 7})
+        key = (await r.json())["key"]
+        lic = L.verify(key)
+        assert lic.name == "Друг" and lic.bound and lic.days_left == 7
+        assert (await (await c.post("/api/logout", headers=H)).json())["ok"] is False
+    run(env, sc)

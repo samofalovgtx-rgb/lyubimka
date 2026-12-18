@@ -1,4 +1,4 @@
-"""Меню для запуска двойным кликом (DropPulse.exe без аргументов)."""
+"""Меню в консоли (HeadLessDROP.exe menu): прежний вид программы без окна приложения."""
 from __future__ import annotations
 
 from rich.panel import Panel
@@ -6,7 +6,7 @@ from rich.prompt import Prompt
 
 from .resources import site_files, work_dir
 
-TITLE = ("[bold]Drop Pulse[/] — монитор live-ленты дропов CS2-кейс сайтов\n"
+TITLE = ("[bold]HeadLessDROP[/] — монитор live-ленты дропов CS2-кейс сайтов\n"
          "[dim]Только читает ленту: ничего не открывает, не ставит и не входит в аккаунт.[/]")
 
 

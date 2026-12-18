@@ -1,4 +1,4 @@
-// Drop Pulse: наблюдатель ленты в странице (только чтение DOM).
+// HeadLessDROP: наблюдатель ленты в странице (только чтение DOM).
 // Ставится через add_init_script, переживает перезагрузки. Шлёт в Python:
 //   {"event":"dom","data":{item, price, case, rarity, kind, uid}}  — новый дроп
 //   {"event":"dom-status","data":{...}}                             — служебное
