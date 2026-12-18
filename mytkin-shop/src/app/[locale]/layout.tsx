@@ -11,9 +11,8 @@ import { SmoothScroll } from "@/components/shop/SmoothScroll";
 import { Header } from "@/components/shop/Header";
 import { Footer } from "@/components/shop/Footer";
 import { CartDrawer } from "@/components/shop/CartDrawer";
-import { LanguageChooser } from "@/components/shop/LanguageSwitch";
+import { LANG_CHOSEN_SCRIPT, LanguageChooser } from "@/components/shop/LanguageSwitch";
 
-export const dynamicParams = false;
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
 }
@@ -38,8 +37,9 @@ export default async function ShopLayout({ children, params }: { children: React
   const categories = (await getCategories()).map((c) => ({ slug: c.slug, name: pick(c, "name", locale) }));
 
   return (
-    <html lang={locale} className={`${serif.variable} ${sans.variable}`}>
+    <html lang={locale} className={`${serif.variable} ${sans.variable}`} suppressHydrationWarning>
       <body className="min-h-dvh bg-paper text-ink">
+        <script dangerouslySetInnerHTML={{ __html: LANG_CHOSEN_SCRIPT }} />
         <LocaleProvider locale={locale}>
           <SmoothScroll>
             <Header categories={categories} />

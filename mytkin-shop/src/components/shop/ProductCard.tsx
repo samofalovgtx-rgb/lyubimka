@@ -7,9 +7,9 @@ import { lp, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n";
 import { toneColor } from "./Placeholder";
 
-type Props = { card: Card; locale: Locale; sizes?: string; priority?: boolean };
+type Props = { card: Card; locale: Locale; sizes?: string; priority?: boolean; headingAs?: "h2" | "h3" };
 
-export function ProductCard({ card, locale, sizes = "(min-width: 64rem) 25vw, 50vw", priority }: Props) {
+export function ProductCard({ card, locale, sizes = "(min-width: 64rem) 25vw, 50vw", priority, headingAs: H = "h3" }: Props) {
   const t = getDictionary(locale);
   const off = discountPercent(card.price, card.compareAtPrice);
 
@@ -50,7 +50,7 @@ export function ProductCard({ card, locale, sizes = "(min-width: 64rem) 25vw, 50
         )}
       </div>
       <div className="mt-3 flex flex-col gap-1 sm:mt-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-        <h3 className="text-small sm:text-body">{card.name}</h3>
+        <H className="text-small sm:text-body">{card.name}</H>
         <p className="shrink-0 text-small tabular-nums sm:text-body">
           {off ? (
             <>

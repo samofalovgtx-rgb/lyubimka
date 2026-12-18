@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { lp, stripLocale } from "@/i18n/config";
 import { cartCount, useCart, useUi } from "@/lib/cart-store";
 import { useDict, useLocale } from "./LocaleProvider";
@@ -57,7 +57,10 @@ export function Header({ categories }: { categories: Cat[] }) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // после первой клиентской навигации включаем fade между страницами
+  const firstPath = useRef(pathname);
   useEffect(() => {
+    if (pathname !== firstPath.current) document.documentElement.setAttribute("data-navigated", "");
     setMenuOpen(false);
     setSearchOpen(false);
     setHidden(false);

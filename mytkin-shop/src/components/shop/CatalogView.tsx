@@ -117,9 +117,14 @@ export function CatalogView({ title, cards, facets, categories, query }: Props) 
         <ul key={pathname + dense} className={`grid grid-cols-2 gap-x-gap gap-y-12 lg:gap-y-16 ${dense ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
           {cards.map((c, i) => (
             <li key={c.id}>
-              <Reveal delay={(i % (dense ? 4 : 3)) * 0.06}>
-                <ProductCard card={c} locale={locale} priority={i < 2} sizes={dense ? "(min-width: 64rem) 25vw, 50vw" : "(min-width: 64rem) 33vw, 50vw"} />
-              </Reveal>
+              {i < (dense ? 4 : 3) ? (
+                // первый ряд виден сразу — без раскрытия, чтобы не задерживать LCP
+                <ProductCard card={c} locale={locale} headingAs="h2" priority sizes={dense ? "(min-width: 64rem) 25vw, 50vw" : "(min-width: 64rem) 33vw, 50vw"} />
+              ) : (
+                <Reveal delay={(i % (dense ? 4 : 3)) * 0.06}>
+                  <ProductCard card={c} locale={locale} headingAs="h2" sizes={dense ? "(min-width: 64rem) 25vw, 50vw" : "(min-width: 64rem) 33vw, 50vw"} />
+                </Reveal>
+              )}
             </li>
           ))}
         </ul>

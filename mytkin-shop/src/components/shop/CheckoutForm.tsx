@@ -202,9 +202,12 @@ export function CheckoutForm() {
     }
   }
 
-  if (hydrated && list.length === 0 && !orderRef.current) {
+  // до чтения корзины из localStorage держим место, чтобы подвал не прыгал
+  if (!hydrated) return <div className="mt-12 min-h-[70svh] border-t border-line" aria-busy="true" />;
+
+  if (list.length === 0 && !orderRef.current) {
     return (
-      <div className="mt-12 flex flex-col items-start gap-6 border-t border-line py-16">
+      <div className="mt-12 flex min-h-[70svh] flex-col items-start gap-6 border-t border-line py-16">
         <p className="display text-h3">{t.checkout.emptyCart}</p>
         <Link href={lp(locale, "/catalog")} className="caps link-line">
           {t.cart.continue}

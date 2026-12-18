@@ -5,6 +5,8 @@ import { LOCALE_COOKIE, defaultLocale, isLocale } from "@/i18n/config";
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
+  if (pathname === "/favicon.ico") return NextResponse.redirect(new URL("/icon.svg", req.url), 308);
+
   // Админка и её API: проверка сессии до рендера. Server actions дополнительно проверяют сессию сами.
   if (pathname.startsWith("/admin") || pathname.startsWith("/api/admin")) {
     if (pathname === "/admin/login") return NextResponse.next();
@@ -42,5 +44,5 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|fonts/).*)"],
+  matcher: ["/((?!_next/static|_next/image|icon.svg|robots.txt|sitemap.xml).*)"],
 };

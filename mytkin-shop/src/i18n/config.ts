@@ -44,3 +44,13 @@ export function pick(obj: Localized, field: string, locale: Locale): string {
 export function pickAll(obj: Localized, field: string): Record<Locale, string> {
   return { uk: pick(obj, field, "uk"), ru: pick(obj, field, "ru"), en: pick(obj, field, "en") };
 }
+
+/** Для страниц [locale]: неизвестный язык → 404 (страница рендерится параллельно с layout). */
+export async function resolveLocale<T extends { locale: string }>(params: Promise<T>): Promise<T & { locale: Locale }> {
+  const p = await params;
+  if (!isLocale(p.locale)) {
+    const { notFound } = await import("next/navigation");
+    notFound();
+  }
+  return p as T & { locale: Locale };
+}

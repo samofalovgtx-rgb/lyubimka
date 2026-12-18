@@ -1,13 +1,5 @@
-"use client";
-
-import { motion } from "motion/react";
-import { EASE } from "@/lib/motion";
-
-// Короткий fade при переходе между страницами.
+// Короткий fade при переходе между страницами. На CSS: шаблон монтируется заново при каждой навигации,
+// а контент не ждёт загрузки JS (не ухудшает LCP).
 export default function Template({ children }: { children: React.ReactNode }) {
-  return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.45, ease: EASE }}>
-      {children}
-    </motion.div>
-  );
+  return <div className="page-fade">{children}</div>;
 }

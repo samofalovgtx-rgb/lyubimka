@@ -1,3 +1,4 @@
+import { resolveLocale } from "@/i18n/config";
 import type { Metadata } from "next";
 import type { Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n";
@@ -5,12 +6,12 @@ import { Placeholder } from "@/components/shop/Placeholder";
 import { FadeUp, Reveal } from "@/components/shop/Reveal";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: Locale }> }): Promise<Metadata> {
-  const { locale } = await params;
+  const { locale } = await resolveLocale(params);
   return { title: getDictionary(locale).about.title };
 }
 
 export default async function AboutPage({ params }: { params: Promise<{ locale: Locale }> }) {
-  const { locale } = await params;
+  const { locale } = await resolveLocale(params);
   const t = getDictionary(locale);
   return (
     <main className="px-page pt-[calc(var(--spacing-header)+3rem)] lg:pt-[calc(var(--spacing-header)+5rem)]">

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { lp, type Locale } from "@/i18n/config";
+import { lp, type Locale, resolveLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n";
 import { db } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false } };
 
 export default async function OrderPage({ params, searchParams }: { params: Promise<{ locale: Locale; number: string }>; searchParams: Promise<{ t?: string }> }) {
-  const { locale, number } = await params;
+  const { locale, number } = await resolveLocale(params);
   const { t: token } = await searchParams;
   const n = Number(number);
   if (!Number.isInteger(n) || !token) notFound();

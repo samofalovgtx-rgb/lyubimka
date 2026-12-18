@@ -178,3 +178,33 @@ html.lenis body {
 .hero-line {
   animation: line-up 0.9s var(--ease-out) both;
 }
+
+/* Переход между страницами */
+@keyframes page-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+/* только при переходах внутри сайта: первая загрузка не ждёт анимации (LCP) */
+html[data-navigated] .page-fade {
+  animation: page-fade 0.45s var(--ease-out) both;
+}
+
+/* Плашка выбора языка: скрыта, если язык уже выбран; появляется сдвигом (только transform) */
+[data-lang-chosen] .lang-chooser {
+  display: none;
+}
+@keyframes chooser-in {
+  from {
+    transform: translateY(1.5rem);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+.lang-chooser {
+  animation: chooser-in 0.7s var(--ease-out) both;
+}

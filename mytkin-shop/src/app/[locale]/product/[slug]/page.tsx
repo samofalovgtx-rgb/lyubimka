@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { pick, pickAll, type Locale } from "@/i18n/config";
+import { pick, pickAll, type Locale, resolveLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n";
 import { getPairings, getProductBySlug, orderedImages } from "@/lib/catalog";
 import { ProductView, type ProductViewData } from "@/components/shop/ProductView";
@@ -14,14 +14,14 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: P): Promise<Metadata> {
-  const { locale, slug } = await params;
+  const { locale, slug } = await resolveLocale(params);
   const p = await getProductBySlug(slug);
   if (!p) return {};
   return { title: pick(p, "name", locale), description: pick(p, "description", locale).slice(0, 160) };
 }
 
 export default async function ProductPage({ params }: P) {
-  const { locale, slug } = await params;
+  const { locale, slug } = await resolveLocale(params);
   const p = await getProductBySlug(slug);
   if (!p) notFound();
   const t = getDictionary(locale);

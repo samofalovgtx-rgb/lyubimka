@@ -4,7 +4,6 @@ import localFont from "next/font/local";
 export const serif = localFont({
   src: [
     { path: "../fonts/NotoSerifDisplay.woff2", weight: "300 500", style: "normal" },
-    { path: "../fonts/NotoSerifDisplay-Italic.woff2", weight: "300 500", style: "italic" },
   ],
   variable: "--font-serif-face",
   display: "swap",

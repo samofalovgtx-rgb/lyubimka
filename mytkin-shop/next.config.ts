@@ -13,6 +13,7 @@ const nextConfig: NextConfig = {
     // загрузка фото до 10 МБ проходит через proxy (проверка сессии)
     proxyClientMaxBodySize: "11mb",
     agentUpgrade: false,
+    globalNotFound: true,
   },
   poweredByHeader: false,
   agentRules: false,

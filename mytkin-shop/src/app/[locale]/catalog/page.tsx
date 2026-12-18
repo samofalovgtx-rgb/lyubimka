@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pick, type Locale } from "@/i18n/config";
+import { pick, type Locale, resolveLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n";
 import { getCategories, queryCatalog, type CatalogQuery } from "@/lib/catalog";
 import { CatalogView } from "@/components/shop/CatalogView";
@@ -7,7 +7,7 @@ import { CatalogView } from "@/components/shop/CatalogView";
 type SP = Record<string, string | string[] | undefined>;
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: Locale }> }): Promise<Metadata> {
-  const { locale } = await params;
+  const { locale } = await resolveLocale(params);
   return { title: getDictionary(locale).catalog.title };
 }
 
@@ -18,7 +18,7 @@ const num = (v: string | string[] | undefined) => {
 };
 
 export default async function CatalogPage({ params, searchParams }: { params: Promise<{ locale: Locale }>; searchParams: Promise<SP> }) {
-  const { locale } = await params;
+  const { locale } = await resolveLocale(params);
   const sp = await searchParams;
   const sortRaw = typeof sp.sort === "string" ? sp.sort : "position";
   const query: CatalogQuery = {

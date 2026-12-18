@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { lp, pick, type Locale } from "@/i18n/config";
+import { lp, pick, type Locale, resolveLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n";
 import { getCategories, getHome, getVisibleProducts, toCard } from "@/lib/catalog";
 import { imageSrc } from "@/lib/images-shared";
@@ -18,7 +18,7 @@ const editorialLayout = [
 ];
 
 export default async function HomePage({ params }: { params: Promise<{ locale: Locale }> }) {
-  const { locale } = await params;
+  const { locale } = await resolveLocale(params);
   const t = getDictionary(locale);
   const [{ content, blocks, featured }, categories, all] = await Promise.all([getHome(), getCategories(), getVisibleProducts()]);
 
