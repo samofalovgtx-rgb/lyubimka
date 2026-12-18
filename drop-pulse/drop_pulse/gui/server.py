@@ -13,6 +13,7 @@ from aiohttp import web
 
 from .. import APP_NAME, __version__
 from .. import license as lic
+from .. import plan as planmod
 from ..odds import upgrade_math
 from ..resources import bundle_dir, work_dir
 from .runtime import Runtime
@@ -131,6 +132,44 @@ def make_app(runtime: Runtime, token: str) -> web.Application:
             return _json({"error": str(e)}, 400)
         return _json(res)
 
+    def _opt_num(v):
+        if v in (None, ""):
+            return None
+        x = float(str(v).replace(" ", "").replace(",", "."))
+        if not (0 < x < planmod.MAX_PRICE):
+            raise ValueError("число вне допустимых пределов")
+        return x
+
+    async def plan_get(req):
+        rt: Runtime = req.app[ST].runtime
+        try:
+            target, budget = _opt_num(req.query.get("target")), _opt_num(req.query.get("budget"))
+        except ValueError:
+            return _json({"error": "цель и бюджет — числа больше нуля"}, 400)
+        res = await rt.plan(req.query.get("site", ""), target, budget)
+        return _json(res) if res is not None else _json({"error": "нет такого сайта"}, 404)
+
+    async def plan_post(req):
+        rt: Runtime = req.app[ST].runtime
+        body = await _body(req)
+        site = str(body.get("site", ""))
+        if site not in rt.sites:
+            return _json({"ok": False, "error": "нет такого сайта"}, 404)
+        try:
+            await asyncio.to_thread(planmod.save, site, body.get("inventory"), body.get("checks"))
+            target, budget = _opt_num(body.get("target")), _opt_num(body.get("budget"))
+        except (planmod.PlanError, ValueError) as e:
+            return _json({"ok": False, "error": str(e)}, 400)
+        return _json({"ok": True, **(await rt.plan(site, target, budget))})
+
+    async def items(req):
+        rt: Runtime = req.app[ST].runtime
+        got = await rt.prices(req.query.get("site", ""))
+        if got is None:
+            return _json({"error": "нет такого сайта"}, 404)
+        top = sorted(got[0].values(), key=lambda x: -x["n"])[:2500]
+        return _json({"items": [{"name": x["name"], "price": x["price"]} for x in top]})
+
     async def keygen(req):
         s: AppState = req.app[ST]
         priv = lic.find_owner()
@@ -166,6 +205,9 @@ def make_app(runtime: Runtime, token: str) -> web.Application:
     app.router.add_post("/api/sites", sites)
     app.router.add_get("/api/odds", odds)
     app.router.add_get("/api/upgrade", upgrade)
+    app.router.add_get("/api/plan", plan_get)
+    app.router.add_post("/api/plan", plan_post)
+    app.router.add_get("/api/items", items)
     app.router.add_post("/api/keygen", keygen)
     app.router.add_post("/api/selftest", selftest)
     app.router.add_static("/assets/", root, follow_symlinks=False)

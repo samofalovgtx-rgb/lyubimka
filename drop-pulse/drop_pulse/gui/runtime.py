@@ -11,6 +11,8 @@ from pathlib import Path
 from ..config import load_site
 from ..feed import pump
 from ..live import drain, overlay_fn, viewer_cfg, wants_window
+from .. import plan as planmod
+from ..caseinfo import norm
 from ..parse import Parser
 from ..sources import ProtectionError, SourceError, make_source
 from ..sources.dom import DOMSource
@@ -62,6 +64,7 @@ class Runtime:
         self.license_label = license_label
         self._odds_cache: dict[str, tuple[float, dict]] = {}
         self._count_cache: tuple[float, dict[str, int]] = (0.0, {})
+        self._price_cache: dict[str, tuple[float, dict]] = {}
 
     # ---------- статусы ----------
 
@@ -209,3 +212,42 @@ class Runtime:
         payload["title"] = sr.title
         self._odds_cache[name] = (time.time(), payload)
         return payload
+
+    # ---------- подбор ----------
+
+    def _feed_prices(self, sr: SiteRun) -> tuple[dict, int]:
+        store = Store(sr.db)
+        try:
+            drops = store.drops(sr.cfg["name"])
+        finally:
+            store.close()
+        return planmod.feed_prices(drops), sum(1 for d in drops if d.kind == "upgrade")
+
+    async def prices(self, name: str, max_age: float = 60) -> tuple[dict, int] | None:
+        sr = self.sites.get(name)
+        if not sr:
+            return None
+        t, cached = self._price_cache.get(name, (0.0, None))
+        if cached is None or time.time() - t > max_age:
+            cached = await asyncio.to_thread(self._feed_prices, sr)
+            self._price_cache[name] = (time.time(), cached)
+        return cached
+
+    async def plan(self, name: str, target: float | None = None, budget: float | None = None) -> dict | None:
+        odds = await self.odds(name)
+        got = await self.prices(name)
+        if odds is None or got is None:
+            return None
+        fp, upgrades = got
+        saved = planmod.load(name)
+        inv = []
+        for it in saved["inventory"]:
+            f = fp.get(norm(it["name"]))
+            price = it["price"] if it["price"] is not None else (f["price"] if f else None)
+            inv.append({"name": it["name"], "price": price, "own_price": it["price"] is not None,
+                        "feed_price": f["price"] if f else None, "feed_n": f["n"] if f else 0})
+        return {"site": name, "title": odds.get("title", name), "currency": odds.get("currency", ""),
+                "min": odds.get("min"), "cases": planmod.rank_cases(odds["cases"], budget),
+                "upgrade": planmod.upgrade_plan(inv, saved["checks"], target),
+                "inventory": saved["inventory"], "checks": saved["checks"],
+                "feed_upgrades": upgrades, "budget": budget}

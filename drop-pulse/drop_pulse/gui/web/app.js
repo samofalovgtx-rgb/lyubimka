@@ -162,6 +162,7 @@ function go(name) {
   if (state) renderState();
   if (name === "odds") loadOdds();
   if (name === "home") refreshHome();
+  if (name === "pick") refreshPick();
 }
 window.addEventListener("hashchange", () => go(location.hash.slice(1)));
 
@@ -198,6 +199,7 @@ function pickSite(name) {
   renderLamps();
   if (view === "home") refreshHome();
   if (view === "odds") loadOdds();
+  if (view === "pick") refreshPick();
 }
 
 document.addEventListener("click", (e) => {
@@ -417,6 +419,222 @@ function renderCaseInstrument(d, c) {
     <dt>Лента</dt><dd>${feedTag(c)}</dd>`;
 }
 
+// ---------- подбор: что открыть и что кинуть в апгрейд (только выбранный сайт) ----------
+let pick = null;
+let pickItemsSite = "";
+const feedPrice = new Map();   // название в нижнем регистре → цена по ленте сайта
+const multTxt = (m) => `x${fmtNum(m, Number.isInteger(m) ? 0 : 1)}`;
+const signedMoney = (v, cur) => v == null ? "—" : `${v < 0 ? "минус" : "плюс"} ${money(Math.abs(v), cur)}`;
+const skippedText = (c) => [c.showcase ? `витрина — ${c.showcase}` : "", c.little ? `мало данных — ${c.little}` : "",
+  c.no_price ? `без цены — ${c.no_price}` : ""].filter(Boolean).join(", ");
+
+function pickParams() {
+  return { site: curSite, target: $("#pick-target").value.trim(), budget: $("#pick-budget").value.trim() };
+}
+
+async function refreshPick() {
+  if (!state) return;
+  pickDefaultSite();
+  if (!curSite) return;
+  const site = curSite, p = pickParams(), q = new URLSearchParams({ site });
+  if (p.target) q.set("target", p.target);
+  if (p.budget) q.set("budget", p.budget);
+  let d;
+  try { d = await api(`/api/plan?${q}`); } catch (e) { if (e.message !== "license") toast(e.message); return; }
+  if (site !== curSite) return;
+  pick = d;
+  renderPick();
+  loadFeedItems(site);
+}
+
+async function savePick(change) {
+  if (!pick) return false;
+  try {
+    const d = await api("/api/plan", { method: "POST", body: { ...pickParams(), inventory: pick.inventory, checks: pick.checks, ...change } });
+    if (d.site !== curSite) return false;
+    pick = d; renderPick();
+    return true;
+  } catch (e) { toast(e.message); return false; }
+}
+
+async function loadFeedItems(site) {
+  if (pickItemsSite === site) return;
+  pickItemsSite = site;
+  try {
+    const d = await api(`/api/items?site=${encodeURIComponent(site)}`);
+    feedPrice.clear();
+    d.items.forEach((x) => feedPrice.set(x.name.toLowerCase(), x.price));
+    $("#feed-items").innerHTML = d.items.map((x) => `<option value="${esc(x.name)}"></option>`).join("");
+  } catch (e) { pickItemsSite = ""; }
+}
+
+function answer(box, label, name, text, kind = "") {
+  box.className = `answer${kind ? ` is-${kind}` : ""}`;
+  box.innerHTML = (label ? `<span class="answer-label">${esc(label)}</span>` : "") +
+    (name ? `<strong class="answer-name">${esc(name)}</strong>` : "") + `<p class="answer-text">${esc(text)}</p>`;
+}
+
+function renderPick() {
+  const t = pick.title;
+  $("#pick-cases-title").textContent = `Какой кейс открыть на ${t}`;
+  $("#pick-up-title").textContent = `Апгрейд на ${t}: какой скин кинуть`;
+  $("#inv-title").textContent = `Инвентарь на ${t}`;
+  $("#chk-title").textContent = `Шанс апгрейда на ${t}`;
+  renderPickCases(pick);
+  renderPickUpgrade(pick);
+}
+
+function renderPickCases(d) {
+  const c = d.cases, cur = d.currency, rows = c.rows, box = $("#pick-case-answer");
+  $("#pick-cases-table").hidden = !rows.length;
+  if (!rows.length) {
+    if (!c.total) answer(box, "", "", `По ${d.title} пока нет открытий кейсов. Запустите сайт кнопкой вверху: через 20–30 минут здесь появится рейтинг.`, "dim");
+    else if (c.over_budget) answer(box, "", "", "В бюджет не помещается ни один кейс, который можно оценить. Увеличьте бюджет или очистите поле.", "dim");
+    else answer(box, "", "", `Ни один кейс ${d.title} пока не оценить (${skippedText(c)}). Лучший кейс по ленте не выбрать.`, c.showcase ? "warn" : "dim");
+  } else {
+    const b = rows[0];
+    let text = `Окупается ${pct(b.profit, 0)} открытий (95%: ${pct(b.lo, 0)} – ${pct(b.hi, 0)}), примерно ${oneIn(b.profit)}. ` +
+      `В среднем кейс возвращает ${pct(b.rtp, 0)} цены: ${signedMoney(b.per_open, cur)} с открытия.`;
+    if (c.best_rtp && c.best_rtp !== b.name) text += ` Больше всего в среднем возвращает ${c.best_rtp}.`;
+    if (rows.length > 1) text += c.sure ? ` Отрыв от ${rows[1].name} надёжный.` : ` Отрыв от ${rows[1].name} в пределах погрешности: по данным они почти равны.`;
+    if (rows.every((r) => r.rtp != null && r.rtp < 1)) text += " Все кейсы в минусе: лучший — тот, что теряет меньше.";
+    answer(box, "Лучше всего окупается", b.name, text);
+  }
+  $("#pick-cases-body").innerHTML = rows.map((r, i) => `<tr aria-selected="${i === 0}"><td class="r place">${i + 1}</td>
+    <td class="item"><b>${esc(r.name)}</b></td><td class="r">${money(r.price, cur)}</td><td class="r">${pct(r.profit, 0)}</td>
+    <td class="r">${pct(r.lo, 0)} – ${pct(r.hi, 0)}</td><td class="r">${pct(r.rtp, 0)}</td><td class="r">${signedMoney(r.per_open, cur)}</td></tr>`).join("");
+  const skipped = skippedText(c);
+  $("#pick-cases-note").textContent = !c.total ? "" : `Оценено ${rows.length} ${caseWord(rows.length)} из ${c.total}` +
+    (skipped ? `; не оцениваются: ${skipped}` : "") + (c.over_budget ? `; дороже бюджета: ${c.over_budget}` : "") +
+    ". Рейтинг — по всей накопленной ленте сайта, а не по последним минутам.";
+}
+
+function renderPickUpgrade(d) {
+  const up = d.upgrade, e = up.edge, cur = d.currency, title = d.title, target = up.target, skins = up.skins;
+  const box = $("#pick-up-answer");
+  const cand = skins.filter((s) => s.goal);
+  const byName = (n) => skins.find((s) => s.name === n);
+  if (!skins.length) {
+    answer(box, "", "", "Добавьте скины из инвентаря ниже: покажу, какой кинуть и на какой шанс.", "dim");
+  } else if (!skins.some((s) => s.price)) {
+    answer(box, "", "", "У скинов нет цены: этих предметов нет в ленте сайта. Впишите цену вручную.", "dim");
+  } else if (target && !cand.length) {
+    answer(box, "", "", `Все скины с ценой стоят не меньше ${money(target, cur)}: апгрейд до этой цены не нужен.`, "dim");
+  } else if (target && !e.known) {
+    const safe = byName(up.pick_safe);
+    answer(box, "Выше всего шанс у", safe.name, `Без комиссии шанс был бы ${pct(safe.goal.fair, 0)}. На сайте он ниже: добавьте проверку ниже, чтобы узнать, сколько забирает ${title}.`, "dim");
+  } else if (target && up.equal) {
+    const safe = byName(up.pick_safe), cheap = byName(up.pick_cheap);
+    let text = `Шанс ${pct(safe.goal.chance, 0)}, примерно ${oneIn(safe.goal.chance)}; проиграете — минус ${money(safe.price, cur)}. ` +
+      `В среднем все скины одинаково невыгодны: сайт забирает ${pct(1 - safe.goal.ev, 0)} ставки при любом шансе.`;
+    if (cheap && cheap.name !== safe.name) text += ` Дешевле всего попытка с ${cheap.name}: шанс ${pct(cheap.goal.chance, 0)}, риск ${money(cheap.price, cur)}.`;
+    answer(box, `Чтобы получить предмет за ${money(target, cur)}, выше всего шанс у`, safe.name, text);
+  } else if (target) {
+    const best = byName(up.pick);
+    answer(box, `Чтобы получить предмет за ${money(target, cur)}, лучше кинуть`, best.name,
+      `Шанс ${pct(best.goal.chance, 0)} (${multTxt(best.goal.mult)}), примерно ${oneIn(best.goal.chance)}. На этом множителе сайт забирает меньше всего: ` +
+      `${pct(1 - best.goal.ev, 1)} ставки, в среднем минус ${money(best.goal.loss, cur)} с попытки.`);
+  } else if (!e.known) {
+    answer(box, "", "", `Шанс апгрейда на ${title} неизвестен: добавьте проверку ниже. Пока в таблице честный шанс без комиссии, на сайте он будет ниже.`, "dim");
+  } else if (e.flat) {
+    answer(box, "На какой шанс кидать", `На любой: ${title} забирает ${pct(e.min_edge, 0)} при каждом`,
+      `Апгрейд в среднем возвращает ${pct(1 - e.min_edge, 0)} стоимости скина, какой шанс ни выбери. Выше шанс — реже проигрыш, но меньше выигрыш. ` +
+      "Меньше всего в рублях рискует самый дешёвый скин. Впишите вверху цену нужного предмета, чтобы выбрать скин под него.");
+  } else {
+    const bm = e.rows.find((r) => r.mult === e.best_mult);
+    answer(box, "Кидать на шанс около", `${pct(bm.chance, 0)} (${multTxt(bm.mult)})`,
+      `При таком множителе ${title} забирает меньше всего: ${pct(e.min_edge, 1)} ставки, при самом невыгодном — ${pct(e.max_edge, 1)}. ` +
+      "В таблице — лучший вариант для каждого скина. Впишите вверху цену нужного предмета, чтобы выбрать скин под него.");
+  }
+  const bestCase = d.cases.rows[0];
+  if (e.known && bestCase && bestCase.rtp != null) {
+    box.insertAdjacentHTML("beforeend", `<p class="hint">Для сравнения: лучший кейс на ${esc(title)} возвращает ${pct(bestCase.rtp, 0)} цены, апгрейд — ${pct(1 - e.min_edge, 0)} ставки${e.flat ? "" : " при лучшем шансе"}.</p>`);
+  }
+
+  const chosen = target ? (up.pick || up.pick_safe) : null;
+  $("#pick-up-table").hidden = !skins.length;
+  $("#pick-up-body").innerHTML = skins.map((s) => {
+    const name = `<td class="item" title="${esc(s.name)}"><b>${esc(s.name)}</b></td>`;
+    if (!s.price) return `<tr>${name}<td class="r">—</td><td colspan="5" class="tag-bad">нет цены: этого предмета нет в ленте, впишите цену в инвентаре</td></tr>`;
+    let o = target ? s.goal : s.best, fairOnly = false;
+    if (!o && target) return `<tr>${name}<td class="r">${money(s.price, cur)}</td><td colspan="5" class="tag-dim">дороже цели</td></tr>`;
+    if (!o) { o = { mult: 2, target: s.price * 2, chance: 0.5, loss: null, tries: 2 }; fairOnly = true; }
+    if (o.ev == null) fairOnly = true;
+    return `<tr aria-selected="${s.name === chosen}">${name}<td class="r">${money(s.price, cur)}${s.own_price ? "" : ` <span class="tag-dim">по ленте</span>`}</td>
+      <td class="r">${multTxt(o.mult)}</td><td class="r">${money(o.target, cur)}</td>
+      <td class="r">${fairOnly ? "до " : ""}${pct(o.chance, 1)}</td><td class="r">${o.loss != null ? money(o.loss, cur) : "—"}</td>
+      <td class="r">${o.tries ? `≈ ${fmtNum(o.tries, 1)}` : "—"}</td></tr>`;
+  }).join("");
+
+  $("#inv-list").innerHTML = d.inventory.map((it, i) => {
+    const s = skins[i] || {};
+    const src = it.price != null ? "ваша цена" : s.price ? "по ленте сайта" : "нет в ленте, впишите цену";
+    return `<li><span class="nm" title="${esc(it.name)}">${esc(it.name)}</span><span class="pr">${money(s.price, cur)}</span>
+      <span class="src${s.price ? "" : " is-warn"}">${src}</span><button class="del" type="button" data-inv-del="${i}">Убрать</button></li>`;
+  }).join("") || `<li class="hint">Пока пусто.</li>`;
+
+  $("#chk-list").innerHTML = d.checks.map((c, i) => {
+    const r = (c.chance / 100) / Math.min(1, c.stake / c.target);
+    return `<li><span class="nm">${money(c.stake, cur)} на ${money(c.target, cur)} (${multTxt(c.target / c.stake)}): шанс ${fmtNum(c.chance, c.chance % 1 ? 1 : 0)}%</span>
+      <span class="src">сайт забирает ${pct(1 - r, 1)}</span><button class="del" type="button" data-chk-del="${i}">Убрать</button></li>`;
+  }).join("") || `<li class="hint">Проверок пока нет.</li>`;
+  $("#edge-facts").innerHTML = e.known ? e.rows.map((r) =>
+    `<dt>${multTxt(r.mult)}</dt><dd>шанс ${pct(r.chance, 1)}, сайт забирает ${pct(r.edge, 1)}</dd>`).join("") : "";
+  $("#edge-facts").hidden = !e.known;
+}
+
+function parseSkinLine(l) {
+  let m = l.match(/^(.+?)\s*(?:\t|;|\s[—–-]\s)\s*(\d[\d\s]*(?:[.,]\d+)?)\s*(?:₽|руб\.?|р\.?)?$/i);
+  if (!m) m = l.match(/^(.+?)\s+(\d[\d\s]*(?:[.,]\d+)?)\s*(?:₽|руб\.?|р\.?)$/i);
+  return m ? { name: m[1].trim(), price: num(m[2]) } : { name: l, price: null };
+}
+
+$("#inv-name").addEventListener("input", (e) => {
+  const fp = feedPrice.get(e.target.value.trim().toLowerCase());
+  $("#inv-price").placeholder = fp != null ? `по ленте ${money(fp)}` : "Цена, ₽";
+});
+
+$("#inv-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const name = $("#inv-name").value.trim(), raw = $("#inv-price").value.trim();
+  const price = raw ? num(raw) : null;
+  if (!name) return;
+  if (raw && !price) { toast("Цена — число больше нуля"); return; }
+  if (await savePick({ inventory: [...pick.inventory, { name, price }] })) {
+    $("#inv-name").value = ""; $("#inv-price").value = ""; $("#inv-price").placeholder = "Цена, ₽"; $("#inv-name").focus();
+  }
+});
+
+$("#inv-paste-add").addEventListener("click", async () => {
+  const lines = $("#inv-paste").value.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (!lines.length) return;
+  if (await savePick({ inventory: [...pick.inventory, ...lines.map(parseSkinLine)] })) {
+    $("#inv-paste").value = "";
+    toast(`Добавлено скинов: ${lines.length}`);
+  }
+});
+
+$("#chk-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const stake = num($("#chk-stake").value), target = num($("#chk-target").value), chance = num($("#chk-chance").value);
+  if (!stake || !target || !chance) { toast("Впишите ставку, цену предмета и шанс числами"); return; }
+  if (await savePick({ checks: [...pick.checks, { stake, target, chance }] })) {
+    ["#chk-stake", "#chk-target", "#chk-chance"].forEach((s) => { $(s).value = ""; });
+    $("#chk-stake").focus();
+  }
+});
+
+document.addEventListener("click", (e) => {
+  const inv = e.target.closest("[data-inv-del]");
+  if (inv && pick) { savePick({ inventory: pick.inventory.filter((_, i) => i !== +inv.dataset.invDel) }); return; }
+  const chk = e.target.closest("[data-chk-del]");
+  if (chk && pick) savePick({ checks: pick.checks.filter((_, i) => i !== +chk.dataset.chkDel) });
+});
+
+["#pick-target", "#pick-budget"].forEach((sel) => $(sel).addEventListener("input", () => {
+  clearTimeout(refreshPick._t); refreshPick._t = setTimeout(refreshPick, 450);
+}));
+
 // ---------- главная: апгрейд ----------
 const num = (s) => { const v = parseFloat(String(s).replace(/\s/g, "").replace(",", ".")); return Number.isFinite(v) ? v : null; };
 
@@ -495,7 +713,7 @@ async function start() {
   go((location.hash || "#home").slice(1));
   refreshUpgrade();
   clearInterval(start._p); start._p = setInterval(poll, 2000);
-  clearInterval(start._o); start._o = setInterval(() => { if (view === "home") refreshHome(); if (view === "odds") loadOdds(); }, 12000);
+  clearInterval(start._o); start._o = setInterval(() => { if (view === "home") refreshHome(); if (view === "odds") loadOdds(); if (view === "pick") refreshPick(); }, 12000);
 }
 
 start().catch((e) => { if (e.message !== "license") { $("#boot").innerHTML = `<p class="error">Не удалось связаться с программой: ${esc(e.message)}. Закройте окно и запустите HeadLessDROP снова.</p>`; } });

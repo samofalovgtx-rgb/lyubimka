@@ -11,3 +11,6 @@ data/*.tmp
 # ключ владельца и введённые ключи — никогда не в репозиторий
 owner.key
 *.key
+data/plan.json
+data/*.log
+data/.hld_seen

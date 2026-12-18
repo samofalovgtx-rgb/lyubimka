@@ -106,3 +106,36 @@ def test_owner_keygen(env):
         assert lic.name == "Друг" and lic.bound and lic.days_left == 7
         assert (await (await c.post("/api/logout", headers=H)).json())["ok"] is False
     run(env, sc)
+
+
+def test_plan_api(env):
+    priv, wd = env
+    (wd / "owner.key").write_text(L.owner_key_text(priv))
+
+    async def sc(c, app):
+        r = await c.get("/api/plan?site=casebattle", headers=H)
+        d = await r.json()
+        assert r.status == 200 and d["cases"]["rows"] == [] and d["upgrade"]["skins"] == []
+        assert (await c.get("/api/plan?site=nope", headers=H)).status == 404
+        assert (await c.get("/api/plan?site=casebattle&target=abc", headers=H)).status == 400
+        body = {"site": "casebattle", "target": "5000",
+                "inventory": [{"name": "Мой скин", "price": "1000"}, {"name": "Без цены", "price": ""}],
+                "checks": [{"stake": 500, "target": 1500, "chance": 31}]}
+        d = await (await c.post("/api/plan", headers=H, json=body)).json()
+        assert d["ok"] and len(d["inventory"]) == 2 and d["checks"][0]["chance"] == 31
+        up = d["upgrade"]
+        assert up["edge"]["known"] and up["pick_safe"] == "Мой скин" and up["skins"][1]["price"] is None
+        assert abs(up["skins"][0]["goal"]["chance"] - 0.93 * 0.2) < 1e-9
+        bad = await c.post("/api/plan", headers=H, json={"site": "casebattle", "checks": [{"stake": 1, "target": 1, "chance": 5}]})
+        assert bad.status == 400
+        again = await (await c.get("/api/plan?site=casebattle", headers=H)).json()
+        assert [x["name"] for x in again["inventory"]] == ["Мой скин", "Без цены"]   # плохая проверка не стёрла данные
+        assert (await (await c.get("/api/items?site=casebattle", headers=H)).json())["items"] == []
+    run(env, sc)
+
+
+def test_plan_needs_license(env):
+    async def sc(c, app):
+        assert (await c.get("/api/plan?site=casebattle", headers=H)).status == 403
+        assert (await c.post("/api/plan", headers=H, json={"site": "casebattle"})).status == 403
+    run(env, sc)

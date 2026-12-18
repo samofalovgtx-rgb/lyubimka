@@ -38,6 +38,7 @@
   <nav class="rail" aria-label="Разделы">
     <div class="rail-brand"><span class="wordmark">HeadLessDROP</span></div>
     <a href="#home" data-view="home" class="rail-link">Главная</a>
+    <a href="#pick" data-view="pick" class="rail-link">Подбор</a>
     <a href="#feed" data-view="feed" class="rail-link">Лента и сайты</a>
     <a href="#odds" data-view="odds" class="rail-link">Шансы по кейсам</a>
     <a href="#keys" data-view="keys" class="rail-link" id="rail-keys" hidden>Ключи</a>
@@ -80,6 +81,66 @@
         </article>
       </div>
       <p class="rule-note">Удачного момента нет. Каждое открытие и апгрейд независимы: шанс не растёт после проигрышей и не зависит от времени суток или ленты.</p>
+    </section>
+
+    <!-- Подбор: что открыть и что кинуть в апгрейд, по выбранному сайту -->
+    <section class="view" id="view-pick" data-title="Подбор" hidden>
+      <div class="panel">
+        <div class="panel-head">
+          <h2 id="pick-cases-title">Какой кейс открыть</h2>
+          <label class="inline">Бюджет до, ₽<input id="pick-budget" inputmode="decimal" placeholder="любой" autocomplete="off"></label>
+        </div>
+        <div class="answer" id="pick-case-answer"></div>
+        <table class="grid pick-grid" id="pick-cases-table">
+          <thead><tr><th class="r">Место</th><th>Кейс</th><th class="r">Цена</th><th class="r">Окупается</th><th class="r">95% интервал</th><th class="r">Возврат</th><th class="r">С открытия</th></tr></thead>
+          <tbody id="pick-cases-body"></tbody>
+        </table>
+        <p class="hint pick-note" id="pick-cases-note"></p>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2 id="pick-up-title">Апгрейд: какой скин кинуть</h2>
+          <label class="inline">Хочу предмет за, ₽<input id="pick-target" inputmode="decimal" placeholder="не важно" autocomplete="off"></label>
+        </div>
+        <div class="answer" id="pick-up-answer"></div>
+        <table class="grid pick-grid" id="pick-up-table">
+          <thead><tr><th>Скин</th><th class="r">Цена</th><th class="r">Множитель</th><th class="r">Предмет до</th><th class="r">Шанс</th><th class="r">Минус в среднем</th><th class="r">Попыток на выигрыш</th></tr></thead>
+          <tbody id="pick-up-body"></tbody>
+        </table>
+
+        <div class="pick-cols">
+          <section aria-labelledby="inv-title">
+            <h3 id="inv-title">Инвентарь</h3>
+            <p class="hint">Впишите скины, которые лежат у вас на этом сайте. Цену можно не вписывать: программа возьмёт цену этого предмета из ленты сайта.</p>
+            <form class="row-form" id="inv-form" autocomplete="off">
+              <input id="inv-name" list="feed-items" placeholder="Название скина" aria-label="Название скина" required>
+              <input id="inv-price" inputmode="decimal" placeholder="Цена, ₽" aria-label="Цена, ₽">
+              <button class="btn btn-brass btn-sm" type="submit">Добавить</button>
+            </form>
+            <datalist id="feed-items"></datalist>
+            <ul class="plain-list" id="inv-list"></ul>
+            <details class="paste">
+              <summary>Вставить списком</summary>
+              <textarea id="inv-paste" rows="5" placeholder="AK-47 | Красная линия 1250&#10;AWP | Азимов&#10;по одному скину в строке, цена в конце строки — по желанию"></textarea>
+              <button class="btn btn-quiet btn-sm" type="button" id="inv-paste-add">Добавить списком</button>
+            </details>
+          </section>
+          <section aria-labelledby="chk-title">
+            <h3 id="chk-title">Шанс апгрейда на сайте</h3>
+            <p class="hint">Лента апгрейдов показывает только выигрыши, поэтому шанс по ней не посчитать. Откройте апгрейд на сайте, выберите скин и предмет и впишите, какой шанс показывает сайт. Две-три проверки с разными множителями покажут, при каком шансе сайт забирает меньше.</p>
+            <form class="row-form" id="chk-form" autocomplete="off">
+              <input id="chk-stake" inputmode="decimal" placeholder="Ставка, ₽" aria-label="Ставлю, ₽" required>
+              <input id="chk-target" inputmode="decimal" placeholder="Предмет, ₽" aria-label="Предмет за, ₽" required>
+              <input id="chk-chance" inputmode="decimal" placeholder="Шанс, %" aria-label="Шанс на сайте, %" required>
+              <button class="btn btn-brass btn-sm" type="submit">Добавить</button>
+            </form>
+            <ul class="plain-list" id="chk-list"></ul>
+            <dl class="facts" id="edge-facts"></dl>
+          </section>
+        </div>
+      </div>
+      <p class="rule-note">Это подсказка по накопленной ленте, а не прогноз: каждое открытие и апгрейд независимы, и в среднем все варианты в минусе. Лучший — тот, что теряет меньше. Программа ничего не открывает и не ставит.</p>
     </section>
 
     <!-- Лента -->

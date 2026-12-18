@@ -255,6 +255,7 @@ def to_payload(cfg: dict, stats: list[CaseStat], drops: list[Drop], max_cases: i
             "rtp": _r(s.rtp_feed, 3), "cheap": _r(s.cheap_share, 3), "filtered": s.filtered, "enough": s.enough,
             "reasons": s.reasons, "declared_rtp": _r(s.declared_rtp, 3),
             "profit": _r(s.profit), "profit_lo": _r(s.profit_lo), "profit_hi": _r(s.profit_hi),
+            "kp": s.k_profit, "np": s.n_priced,
             "items": [{"item": i.item, "count": i.count, "share": _r(i.share), "lo": _r(i.lo), "hi": _r(i.hi),
                        "avg": _r(i.avg_price, 2), "n50": i.n50, "n90": i.n90, "declared": i.declared,
                        "verdict": i.verdict} for i in s.items[:max_items]],
