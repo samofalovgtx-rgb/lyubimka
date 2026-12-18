@@ -114,10 +114,16 @@ def test_items_list(make_cfg):
 
 
 def test_site_configs_load(root):
+    from urllib.parse import urlsplit
+
     from drop_pulse.config import load_site
+    manual = (root / "ИНСТРУКЦИЯ.txt").read_text(encoding="utf-8")
+    assert load_site(root / "sites" / "caser.yaml")["url"] == "https://caser.new/ru"
     for name in ("casebattle", "caser", "dinodrop", "skinbro"):
         cfg = load_site(root / "sites" / f"{name}.yaml")
         assert cfg["name"] == name and cfg["parse"]["rules"]
+        host = urlsplit(cfg["url"]).hostname.removeprefix("www.")
+        assert cfg["url"].startswith("https://") and host in manual   # адрес сайта в инструкции — тот же, что в настройках
         if cfg["source"]["type"] == "dom":
             assert cfg["source"]["url"] == cfg["url"] and cfg["source"]["headless"] is False
             [d] = Parser(cfg).parse('{"event":"dom","data":{"item":"AK-47 | Redline","price":"1 250 ₽","case":"C","kind":"case"}}', 1.0)
