@@ -18,10 +18,14 @@ hiddenimports = [
     "drop_pulse.app", "drop_pulse.selftest", "drop_pulse.record", "drop_pulse.har",
     "drop_pulse.sources.ws", "drop_pulse.sources.poll", "drop_pulse.sources.dom", "drop_pulse.sources.replay",
 ]
-d, b, h = collect_all("playwright")
-datas += d
-binaries += b
-hiddenimports += h
+for pkg in ("playwright", "tzdata"):
+    try:
+        d, b, h = collect_all(pkg)
+    except Exception:  # tzdata нужен только в Windows
+        continue
+    datas += d
+    binaries += b
+    hiddenimports += h
 
 a = Analysis(
     [os.path.join(SPECPATH, "launcher.py")],

@@ -27,7 +27,7 @@ def test_cli_replay(root, tmp_path, capsys):
     rc = main(["replay", "--site", str(root / "sites/example.yaml"), "--file", str(root / "fixtures/example.jsonl"),
                "--speed", "0", "--db", str(db)])
     assert rc == 0
-    out = capsys.readouterr().out
+    out = " ".join(capsys.readouterr().out.split())
     assert "AK-47 | Redline" in out and "новых событий 7" in out
     rc = main(["report", "--site", str(root / "sites/example.yaml"), "--db", str(db)])
     assert rc == 0

@@ -32,7 +32,7 @@ jobs:
       - name: Зависимости
         run: |
           python -m pip install --upgrade pip
-          pip install websockets httpx pyyaml rich playwright pyinstaller pytest pytest-asyncio
+          pip install websockets httpx pyyaml rich tzdata playwright pyinstaller pytest pytest-asyncio
           python -m playwright install chromium
 
       - name: Тесты

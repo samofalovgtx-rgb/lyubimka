@@ -69,7 +69,8 @@ def cmd_replay(args) -> int:
     source = ReplaySource(args.file, speed=args.speed)
     cb = print_drops(console, cfg.get("currency", "")) if not args.quiet else None
     n = asyncio.run(pump(source, parser, store, cb))
-    console.print(f"[bold]replay[/] {args.file}: новых событий {n}, в базе {store.count(cfg['name'])} → {db}")
+    console.print(f"[bold]replay[/] {args.file}: новых событий {n}, в базе {store.count(cfg['name'])} → {db}",
+                  soft_wrap=True)
     if parser.bad_items:
         console.print(f"[yellow]не разобрано элементов: {parser.bad_items}[/]")
     return 0

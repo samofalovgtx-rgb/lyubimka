@@ -16,7 +16,8 @@ from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Iterable
-from zoneinfo import ZoneInfo
+from functools import lru_cache
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .model import KINDS, Drop
 
@@ -177,6 +178,18 @@ def to_float(v: Any) -> float | None:
         return None
 
 
+@lru_cache(maxsize=16)
+def _zone(tz: str):
+    if tz == "UTC":
+        return timezone.utc
+    try:
+        return ZoneInfo(tz)
+    except (ZoneInfoNotFoundError, ValueError):  # в Windows без пакета tzdata зон нет
+        import logging
+        logging.getLogger("drop_pulse.parse").warning("часовой пояс %s не найден, считаю время в UTC", tz)
+        return timezone.utc
+
+
 def to_ts(v: Any, fmt: str = "auto", tz: str = "UTC") -> float | None:
     if v is None or isinstance(v, bool):
         return None
@@ -193,7 +206,7 @@ def to_ts(v: Any, fmt: str = "auto", tz: str = "UTC") -> float | None:
     except ValueError:
         return None
     if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc if tz == "UTC" else ZoneInfo(tz))
+        dt = dt.replace(tzinfo=_zone(tz))
     return dt.timestamp()
 
 
