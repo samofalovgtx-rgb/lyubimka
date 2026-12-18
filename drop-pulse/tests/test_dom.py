@@ -33,13 +33,21 @@ def _cfg(root, tmp_path, page, **src):
     })
 
 
-async def _collect(src: DOMSource, seconds: float):
+async def _collect(src: DOMSource, seconds: float, settle: float | None = None):
+    """Собирает сообщения seconds секунд. С settle — заканчивает раньше, когда дропы перестали
+    приходить на settle секунд: так тест не зависит от того, как быстро машина запускает браузер."""
     out = []
     agen = src.messages()
 
     async def go():
+        last = None
+        loop = asyncio.get_running_loop()
         async for m in agen:
             out.append(m)
+            if '"dom-status"' not in m.data:
+                last = loop.time()
+            elif settle and last is not None and loop.time() - last >= settle:
+                return
 
     try:
         await asyncio.wait_for(go(), timeout=seconds)
@@ -55,7 +63,7 @@ async def test_dom_auto_detect(root, tmp_path, mode):
     cfg = _cfg(root, tmp_path, f"feed.html?mode={mode}")
     notes = []
     src = DOMSource(cfg, notify=notes.append)
-    msgs = await _collect(src, 9)
+    msgs = await _collect(src, 40, settle=2.0)   # страница выдаёт дропы 4 секунды; ждём, пока она закончит
     raw = "\n".join(m.data for m in msgs)
     # приватность: ни ников, ни steamid, ни аватарок
     assert "Nick" not in raw and "7656119" not in raw and "avatar" not in raw
