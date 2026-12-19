@@ -50,9 +50,13 @@ def open_private(url: str):
         webbrowser.open(url)
 
 
+# Свой сервер на 127.0.0.1 — без системного прокси: VPN-программы часто его включают.
+LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
 def already_running(port: int) -> bool:
     try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/ping", timeout=1) as resp:
+        with LOCAL.open(f"http://127.0.0.1:{port}/api/ping", timeout=1) as resp:
             return json.loads(resp.read().decode("utf-8")).get("app") == APP_ID
     except Exception:
         return False

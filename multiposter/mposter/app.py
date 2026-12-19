@@ -71,8 +71,31 @@ class AppContext:
         return True
 
     def start_background(self):
+        self.clean_media()
         self.publisher.start()
         self.refresh_analytics(only_if_stale=True)
 
     def stop_background(self):
         self.publisher.stop()
+
+    # ---------- копии видео ----------
+    def clean_media(self, now=None, unused_hours=6, failed_days=7) -> int:
+        """Удаляет копии видео, которые больше не нужны: опубликованные, брошенные
+        (загружены, но не отправлены за 6 часов) и неудачные старше недели."""
+        now = time.time() if now is None else now
+        keep = self.store.media_in_use(failed_since=now - failed_days * 86400)
+        removed = 0
+        for path in self.media_dir.iterdir():
+            try:
+                if not path.is_file() or str(path) in keep:
+                    continue
+                if now - path.stat().st_mtime < unused_hours * 3600:
+                    continue  # только что загружено, публикацию ещё могут нажать
+                path.unlink()
+                removed += 1
+            except OSError:
+                log.warning("media cleanup: cannot remove %s", path.name)
+        return removed
+
+    def close(self):
+        self.store.close()

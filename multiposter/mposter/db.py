@@ -91,6 +91,13 @@ class Store:
             self._db.executescript(_SCHEMA)
             self._db.commit()
 
+    def close(self):
+        """Закрывает базу (на Windows иначе файл нельзя удалить или перенести)."""
+        with self._lock:
+            if self._db is not None:
+                self._db.close()
+                self._db = None
+
     # ---------- общее ----------
     def _exec(self, sql, params=()):
         with self._lock:
@@ -230,6 +237,14 @@ class Store:
         return self._decode_post(self._one(
             "select * from posts where platform=? and status='queued' order by id limit 1",
             (platform,)))
+
+    def media_in_use(self, failed_since: float) -> set:
+        """Файлы видео, которые ещё нужны: идущие задачи и недавние неудачи (для «Повторить»)."""
+        rows = self._all("select distinct media_path from posts where media_path != '' and "
+                         "(status in ('queued', 'uploading', 'processing') or "
+                         "(status = 'failed' and coalesce(updated_at, created_at, 0) >= ?))",
+                         (failed_since,))
+        return {r["media_path"] for r in rows}
 
     def count_active_posts(self) -> int:
         row = self._one("select count(*) as n from posts where status in "

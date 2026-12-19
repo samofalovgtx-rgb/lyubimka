@@ -135,3 +135,21 @@ def test_daily_rows_upsert(tmp_path):
     rows = s.daily(a, "2026-11-01")
     assert [r["day"] for r in rows] == ["2026-12-01", "2026-12-02"]
     assert rows[0]["views"] == 6
+
+
+def test_close_releases_database_file(tmp_path):
+    store = Store(tmp_path / "x.sqlite3")
+    store.set_setting("a", "1")
+    store.close()
+    (tmp_path / "x.sqlite3").unlink()  # на Windows открытый файл удалить нельзя
+    assert not (tmp_path / "x.sqlite3").exists()
+    store.close()  # повторный вызов не падает
+
+
+def test_media_in_use_keeps_active_and_recent_failed(tmp_path):
+    s = make(tmp_path)
+    for path, status in (("q", "queued"), ("u", "uploading"), ("p", "processing"),
+                         ("f", "failed"), ("old", "failed"), ("done", "published"), ("i", "inbox")):
+        s.create_post(account_id=1, platform="tiktok", media_path=path, status=status)
+    s._exec("update posts set updated_at=0 where media_path='old'")
+    assert s.media_in_use(failed_since=1000) == {"q", "u", "p", "f"}

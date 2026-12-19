@@ -206,3 +206,31 @@ def test_should_exit_waits_for_active_posts(tmp_path):
     assert ctx.should_exit(idle_limit=60) is True
     ctx.store.create_post(account_id=1, platform="tiktok", media_path="x", status="uploading")
     assert ctx.should_exit(idle_limit=60) is False
+
+
+def test_context_close_releases_database(tmp_path):
+    ctx = AppContext(tmp_path, clients=FakeClients(), open_private=lambda u: None)
+    ctx.close()
+    (tmp_path / "multiposter.sqlite3").unlink()  # на Windows открытую базу не удалить
+
+
+def test_clean_media_removes_finished_and_abandoned_files(tmp_path):
+    import os
+    ctx = AppContext(tmp_path, clients=FakeClients(), open_private=lambda u: None)
+    now = time.time()
+    names = {"done": "a" * 32 + ".mp4", "busy": "b" * 32 + ".mp4", "fresh": "c" * 32 + ".mp4",
+             "retry": "d" * 32 + ".mp4", "stale": "e" * 32 + ".mp4"}
+    for key, name in names.items():
+        (ctx.media_dir / name).write_bytes(b"x")
+        os.utime(ctx.media_dir / name, (now - 7 * 3600, now - 7 * 3600))
+    os.utime(ctx.media_dir / names["fresh"], (now, now))  # только что загружен, ещё не опубликован
+    store = ctx.store
+    store.create_post(account_id=1, platform="tiktok", media_path=str(ctx.media_dir / names["done"]), status="published")
+    store.create_post(account_id=1, platform="youtube", media_path=str(ctx.media_dir / names["busy"]), status="uploading")
+    store.create_post(account_id=1, platform="tiktok", media_path=str(ctx.media_dir / names["retry"]), status="failed")
+    stale = store.create_post(account_id=1, platform="tiktok", media_path=str(ctx.media_dir / names["stale"]), status="failed")
+    store._exec("update posts set updated_at=? where id=?", (now - 8 * 86400, stale))
+    assert ctx.clean_media(now=now) == 2  # «done» и «stale»
+    left = sorted(p.name for p in ctx.media_dir.iterdir())
+    assert left == sorted([names["busy"], names["fresh"], names["retry"]])
+    ctx.close()

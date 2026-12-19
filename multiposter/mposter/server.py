@@ -4,6 +4,7 @@ import json
 import logging
 import mimetypes
 import re
+import socket
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -295,8 +296,18 @@ ROUTES = [
 ]
 
 
+class LocalServer(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def server_bind(self):
+        # В Windows SO_REUSEADDR позволяет второй программе занять тот же порт —
+        # там просим порт в единоличное пользование, чтобы занятый порт был виден сразу.
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.allow_reuse_address = False
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
 def make_server(ctx, host="127.0.0.1", port=47321) -> ThreadingHTTPServer:
     handler = type("BoundHandler", (Handler,), {"ctx": ctx})
-    server = ThreadingHTTPServer((host, port), handler)
-    server.daemon_threads = True
-    return server
+    return LocalServer((host, port), handler)
