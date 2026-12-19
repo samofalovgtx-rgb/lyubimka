@@ -195,15 +195,16 @@ class YouTubeClient:
                                                   "Нажми «Повторить».")
         return location
 
-
     def upload(self, token, path, size, metadata, progress_cb, chunk=8 * MiB):
+        """token — строка или функция, которая возвращает свежий токен (для долгих загрузок)."""
+        get_token = token if callable(token) else (lambda: token)
         ctype = _video_ctype(path)
-        session_url = self._start_upload(token, size, metadata, ctype)
-        auth = {"Authorization": f"Bearer {token}"}
+        session_url = self._start_upload(get_token(), size, metadata, ctype)
         offset, failures, probe = 0, 0, False
         with open(path, "rb") as f:
             while True:
                 try:
+                    auth = {"Authorization": f"Bearer {get_token()}"}
                     if probe:
                         resp = self.http.put(session_url, data=b"", timeout=TIMEOUT, headers={
                             **auth, "Content-Length": "0", "Content-Range": f"bytes */{size}"})

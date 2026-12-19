@@ -176,3 +176,16 @@ def test_recent_videos():
                        "views": 10, "likes": 2, "comments": 1, "shares": None}
     assert vids[1]["likes"] == 0
     assert responses.calls[1].request.params["id"] == "v1,v2"
+
+
+@responses.activate
+def test_upload_token_callable_evaluated_per_request(tmp_path):
+    size = 10 * MiB
+    path = make_file(tmp_path, size)
+    responses.post(INIT, status=200, headers={"Location": SESSION})
+    responses.put(SESSION, status=308, headers={"Range": f"bytes=0-{8 * MiB - 1}"})
+    responses.put(SESSION, status=200, json={"id": "VID4"})
+    tokens = iter(["T1", "T2", "T3"])
+    client().upload(lambda: next(tokens), path, size, META, lambda p: None, chunk=8 * MiB)
+    auth = [c.request.headers["Authorization"] for c in responses.calls]
+    assert auth == ["Bearer T1", "Bearer T2", "Bearer T3"]
