@@ -112,3 +112,21 @@ class FakeClients:
 
 def reconnect_error():
     return ApiError("invalid_grant", "expired", reconnect=True)
+
+
+def _auth_url(self, redirect_uri, state, challenge):
+    return f"https://auth.example/{self.name}?state={state}&challenge={challenge}"
+
+
+def _exchange(self, code, redirect_uri, verifier):
+    self.calls.append(("exchange_code", code, redirect_uri, verifier))
+    if code == "BAD":
+        raise ApiError("invalid_grant", "bad code", "Код входа недействителен.")
+    return {"access_token": "AT-" + code, "refresh_token": "RT", "expires_at": time.time() + 3600,
+            "refresh_expires_at": None, "scope": "s", "open_id": "open-1"}
+
+
+for _cls, _name in ((FakeTikTok, "tiktok"), (FakeYouTube, "youtube")):
+    _cls.name = _name
+    _cls.auth_url = _auth_url
+    _cls.exchange_code = _exchange
