@@ -1,3 +1,243 @@
 <!DOCTYPE html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="mp-token" content="{{MP_TOKEN}}">
-<title>МультиПостер</title></head><body></body></html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="mp-token" content="{{MP_TOKEN}}">
+<title>МультиПостер</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="rack" aria-label="Аккаунты">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name">МультиПостер</span>
+    </div>
+    <p class="rack-hint">Нажми на аккаунт, чтобы выложить в него видео. Горит жёлтым — выбран.</p>
+    <div id="rack"></div>
+    <div class="rack-foot" id="rack-foot"></div>
+  </aside>
+
+  <main class="desk">
+    <nav class="tabs" role="tablist" aria-label="Разделы">
+      <button role="tab" id="tab-publish" aria-controls="view-publish" aria-selected="true">Публикация</button>
+      <button role="tab" id="tab-analytics" aria-controls="view-analytics" aria-selected="false" tabindex="-1">Аналитика</button>
+      <button role="tab" id="tab-history" aria-controls="view-history" aria-selected="false" tabindex="-1">История <span class="tab-badge" id="active-badge" hidden></span></button>
+      <button role="tab" id="tab-settings" aria-controls="view-settings" aria-selected="false" tabindex="-1">Настройки</button>
+    </nav>
+
+    <!-- ПУБЛИКАЦИЯ -->
+    <section class="view" id="view-publish" role="tabpanel" aria-labelledby="tab-publish">
+      <div class="banner" id="keys-banner" hidden>
+        <p>Сначала введи ключи приложений TikTok и Google — это делается один раз.</p>
+        <button class="btn" data-goto="settings">Открыть настройки</button>
+      </div>
+      <div class="publish">
+        <div class="clip">
+          <label class="drop" id="drop" for="file-input">
+            <input type="file" id="file-input" accept="video/mp4,video/quicktime,video/webm,video/*" hidden>
+            <span class="drop-empty" id="drop-empty">
+              <span class="drop-title">Перетащи видео сюда</span>
+              <span class="drop-sub">или нажми, чтобы выбрать файл. MP4, MOV или WebM.</span>
+            </span>
+            <video id="preview" muted playsinline controls hidden></video>
+          </label>
+          <div class="clip-meta" id="clip-meta" hidden>
+            <div class="facts" id="clip-facts"></div>
+            <div class="bar" id="copy-bar" hidden><span id="copy-fill"></span></div>
+            <p class="clip-status" id="clip-status"></p>
+            <button class="btn ghost" id="replace-video" type="button">Заменить видео</button>
+          </div>
+        </div>
+
+        <form class="form" id="publish-form" novalidate>
+          <div class="field">
+            <span class="label">Куда</span>
+            <div class="targets" id="targets"><span class="muted">Отметь аккаунты слева.</span></div>
+          </div>
+          <div class="field">
+            <label class="label" for="caption">Подпись</label>
+            <textarea id="caption" rows="4" placeholder="О чём видео. В TikTok это подпись, на YouTube — описание."></textarea>
+            <span class="count" id="caption-count"></span>
+          </div>
+          <div class="field">
+            <label class="label" for="hashtags">Хэштеги</label>
+            <input id="hashtags" type="text" placeholder="#юмор #shorts" autocomplete="off">
+            <span class="hint">Через пробел или запятую. В YouTube они станут ещё и тегами.</span>
+          </div>
+
+          <fieldset class="group" id="yt-group" hidden>
+            <legend>YouTube</legend>
+            <div class="field">
+              <label class="label" for="yt-title">Название</label>
+              <input id="yt-title" type="text" maxlength="100" autocomplete="off">
+              <span class="count" id="yt-title-count">0 / 100</span>
+            </div>
+            <div class="field">
+              <span class="label" id="yt-privacy-label">Доступ</span>
+              <div class="seg" role="radiogroup" aria-labelledby="yt-privacy-label">
+                <label><input type="radio" name="yt-privacy" value="public" checked><span>Открытый</span></label>
+                <label><input type="radio" name="yt-privacy" value="unlisted"><span>По ссылке</span></label>
+                <label><input type="radio" name="yt-privacy" value="private"><span>Приватный</span></label>
+              </div>
+            </div>
+            <div class="field">
+              <span class="label" id="yt-kids-label">Видео снято для детей?</span>
+              <div class="seg" role="radiogroup" aria-labelledby="yt-kids-label">
+                <label><input type="radio" name="yt-kids" value="no"><span>Нет</span></label>
+                <label><input type="radio" name="yt-kids" value="yes"><span>Да</span></label>
+              </div>
+            </div>
+            <div class="field">
+              <label class="label" for="yt-category">Категория</label>
+              <select id="yt-category">
+                <option value="22">Люди и блоги</option>
+                <option value="24">Развлечения</option>
+                <option value="23">Юмор</option>
+                <option value="20">Видеоигры</option>
+                <option value="10">Музыка</option>
+                <option value="17">Спорт</option>
+                <option value="26">Хобби и стиль</option>
+                <option value="27">Образование</option>
+                <option value="28">Наука и техника</option>
+                <option value="19">Путешествия</option>
+                <option value="15">Животные</option>
+                <option value="2">Транспорт</option>
+                <option value="1">Фильмы и анимация</option>
+                <option value="25">Новости и политика</option>
+              </select>
+            </div>
+            <p class="note">Пока Google не проверил твоё приложение, YouTube делает загруженные видео приватными. Как подать на проверку — во вкладке «Настройки».</p>
+          </fieldset>
+
+          <fieldset class="group" id="tt-group" hidden>
+            <legend>TikTok</legend>
+            <p class="creators" id="tt-creators"></p>
+            <div class="field">
+              <span class="label" id="tt-mode-label">Как выложить</span>
+              <div class="seg" role="radiogroup" aria-labelledby="tt-mode-label">
+                <label><input type="radio" name="tt-mode" value="direct" checked><span>Опубликовать сразу</span></label>
+                <label><input type="radio" name="tt-mode" value="inbox"><span>В черновики TikTok</span></label>
+              </div>
+              <span class="hint" id="tt-mode-hint"></span>
+            </div>
+            <div id="tt-direct">
+              <div class="field">
+                <label class="label" for="tt-privacy">Кто увидит видео</label>
+                <select id="tt-privacy"><option value="" disabled selected>Выбери</option></select>
+              </div>
+              <div class="field">
+                <span class="label">Что разрешить зрителям</span>
+                <div class="checks">
+                  <label class="check"><input type="checkbox" id="tt-comment"><span>Комментарии</span></label>
+                  <label class="check"><input type="checkbox" id="tt-duet"><span>Дуэты</span></label>
+                  <label class="check"><input type="checkbox" id="tt-stitch"><span>Стежки</span></label>
+                </div>
+                <span class="hint" id="tt-interact-hint"></span>
+              </div>
+              <div class="field">
+                <label class="switch"><input type="checkbox" id="tt-commercial"><span>Это коммерческий контент</span></label>
+                <div class="commercial" id="tt-commercial-box" hidden>
+                  <label class="check"><input type="checkbox" id="tt-brand-organic"><span>Ваш бренд — продвигаешь себя или свой бизнес</span></label>
+                  <label class="check"><input type="checkbox" id="tt-brand-content"><span>Брендированный контент — платное партнёрство с другим брендом</span></label>
+                  <span class="hint" id="tt-commercial-hint"></span>
+                </div>
+              </div>
+            </div>
+            <p class="warn" id="tt-duration-warn" hidden></p>
+            <p class="consent" id="tt-consent"></p>
+          </fieldset>
+
+          <div class="send">
+            <ul class="errors" id="form-errors" hidden></ul>
+            <button class="btn primary" id="publish-btn" type="submit" disabled>Опубликовать</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- АНАЛИТИКА -->
+    <section class="view" id="view-analytics" role="tabpanel" aria-labelledby="tab-analytics" hidden>
+      <header class="view-head">
+        <h1>Аналитика</h1>
+        <p class="muted" id="an-updated"></p>
+        <button class="btn" id="an-refresh" type="button">Обновить цифры</button>
+      </header>
+      <div class="meters" id="an-totals"></div>
+      <div class="table-wrap">
+        <table class="grid" id="an-table">
+          <thead><tr>
+            <th scope="col">Аккаунт</th><th scope="col" class="num">Подписчики</th>
+            <th scope="col" class="num">За 7 дней</th><th scope="col" class="num">Просмотры</th>
+            <th scope="col" class="num">Лайки</th><th scope="col" class="num">Видео</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <section class="detail" id="an-detail" hidden aria-live="polite"></section>
+    </section>
+
+    <!-- ИСТОРИЯ -->
+    <section class="view" id="view-history" role="tabpanel" aria-labelledby="tab-history" hidden>
+      <header class="view-head"><h1>История публикаций</h1></header>
+      <p class="note">Если закрыть окно во время загрузки, программа доделает её в фоне и закроется сама.</p>
+      <ol class="history" id="history"></ol>
+    </section>
+
+    <!-- НАСТРОЙКИ -->
+    <section class="view" id="view-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+      <header class="view-head"><h1>Настройки</h1></header>
+      <p class="lead">Программа выкладывает видео через официальные API. Для этого нужны твои приложения разработчика в TikTok и Google — их ключи вводятся здесь один раз.</p>
+      <div class="redirect">
+        <span>Адрес возврата (Redirect URI)</span>
+        <code id="redirect-uri"></code>
+        <button class="btn ghost" type="button" id="copy-redirect">Скопировать</button>
+      </div>
+      <div class="settings">
+        <form class="keys" id="tt-keys">
+          <h2>TikTok</h2>
+          <label class="label" for="tt-key">Client Key</label>
+          <input id="tt-key" type="text" autocomplete="off" spellcheck="false">
+          <label class="label" for="tt-secret">Client Secret</label>
+          <input id="tt-secret" type="password" autocomplete="off">
+          <button class="btn primary" type="submit">Сохранить ключи TikTok</button>
+          <ol class="steps">
+            <li>Зайди на developers.tiktok.com, войди и создай приложение: Manage apps → Connect an app.</li>
+            <li>В разделе Platforms отметь Desktop.</li>
+            <li>Добавь продукты Login Kit и Content Posting API. В Content Posting API включи Direct Post.</li>
+            <li>В Scopes включи: user.info.basic, user.info.profile, user.info.stats, video.list, video.publish, video.upload.</li>
+            <li>В Login Kit добавь Redirect URI для Desktop — адрес сверху этой страницы.</li>
+            <li>Скопируй сюда Client Key и Client Secret и сохрани.</li>
+            <li>Если при входе TikTok пишет, что приложение недоступно, включи Sandbox и добавь свои аккаунты в Target users.</li>
+            <li>Чтобы видео сразу были публичными, отправь приложение на проверку (Submit for review). TikTok попросит описание, ссылку на политику конфиденциальности и демо-видео: запиши экран, как подключаешь аккаунт и выкладываешь видео в этой программе.</li>
+          </ol>
+        </form>
+        <form class="keys" id="yt-keys">
+          <h2>YouTube (Google)</h2>
+          <label class="label" for="g-id">Client ID</label>
+          <input id="g-id" type="text" autocomplete="off" spellcheck="false">
+          <label class="label" for="g-secret">Client Secret</label>
+          <input id="g-secret" type="password" autocomplete="off">
+          <button class="btn primary" type="submit">Сохранить ключи Google</button>
+          <ol class="steps">
+            <li>Открой console.cloud.google.com и создай проект.</li>
+            <li>APIs &amp; Services → Library: включи YouTube Data API v3 и YouTube Analytics API.</li>
+            <li>OAuth consent screen: тип External, заполни название и почту. Добавь scopes youtube.upload, youtube.readonly и yt-analytics.readonly.</li>
+            <li>В Audience нажми Publish app (статус In production). Иначе Google будет отключать аккаунты каждые 7 дней. При входе Google покажет «Приложение не проверено» — нажми «Дополнительно», затем «Перейти».</li>
+            <li>Credentials → Create credentials → OAuth client ID → тип Desktop app. Redirect URI для такого клиента указывать не нужно.</li>
+            <li>Скопируй сюда Client ID и Client Secret и сохрани.</li>
+            <li>Чтобы видео не блокировались как приватные, заполни форму YouTube API Services — Audit and Quota Extension. Там же можно попросить больше загрузок в сутки (сейчас около 6).</li>
+          </ol>
+        </form>
+      </div>
+      <p class="muted small" id="version-line"></p>
+    </section>
+  </main>
+</div>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<div class="tooltip" id="tooltip" role="presentation" hidden></div>
+<script src="charts.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
