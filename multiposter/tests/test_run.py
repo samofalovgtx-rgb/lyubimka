@@ -62,8 +62,12 @@ def test_run_serves_then_exits_when_window_is_gone(isolated, monkeypatch):
     assert run.main([]) == 0
     assert seen and seen[0]["app"] == "multiposter"
     assert (isolated / "data" / "multiposter.log").is_file()
-    with pytest.raises(ConnectionRefusedError):  # сервер закрыт, порт свободен
-        socket.create_connection(("127.0.0.1", port), timeout=1).close()
+    # программу можно сразу запустить снова: порт свободен, хотя соединения ещё в TIME_WAIT
+    from mposter.app import AppContext
+    from mposter.server import make_server
+    again = AppContext(isolated / "again", open_private=lambda u: None)
+    make_server(again, "127.0.0.1", port).server_close()
+    again.close()
 
 
 def test_busy_port_shows_message(isolated, monkeypatch):

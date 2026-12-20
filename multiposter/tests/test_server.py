@@ -1,4 +1,5 @@
 import json
+import socket
 import threading
 import time
 import urllib.error
@@ -233,4 +234,24 @@ def test_clean_media_removes_finished_and_abandoned_files(tmp_path):
     assert ctx.clean_media(now=now) == 2  # «done» и «stale»
     left = sorted(p.name for p in ctx.media_dir.iterdir())
     assert left == sorted([names["busy"], names["fresh"], names["retry"]])
+    ctx.close()
+
+
+def test_server_restarts_on_same_port_right_after_shutdown(tmp_path):
+    """Закрыли программу и сразу открыли снова — порт не должен считаться занятым."""
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    ctx = AppContext(tmp_path, clients=FakeClients(), open_private=lambda u: None)
+    srv = make_server(ctx, "127.0.0.1", port)
+    threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
+    for _ in range(5):
+        req = urllib.request.Request(f"http://127.0.0.1:{port}/api/ping",
+                                     headers={"Host": f"127.0.0.1:{port}"})
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            resp.read()
+    srv.shutdown()
+    srv.server_close()
+    again = make_server(ctx, "127.0.0.1", port)
+    again.server_close()
     ctx.close()
