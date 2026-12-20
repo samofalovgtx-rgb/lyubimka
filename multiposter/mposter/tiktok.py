@@ -13,7 +13,10 @@ SCOPES = ("user.info.basic,user.info.profile,user.info.stats,"
 TIMEOUT = 30
 
 _RECONNECT_CODES = {"invalid_grant", "access_token_invalid", "scope_not_authorized",
-                    "invalid_client", "token_expired", "refresh_token_invalid"}
+                    "token_expired", "refresh_token_invalid"}
+# Неверные ключи приложения — дело «Настроек», а не аккаунтов: их не помечаем «переподключить».
+KEYS_TEXT = ("TikTok не принял ключи приложения. Проверь Client Key и Client Secret "
+             "во вкладке «Настройки».")
 
 
 def _tokenset(data: dict, old_refresh: str = "") -> dict:
@@ -172,7 +175,9 @@ class TikTokClient:
             code = data.get("error") or f"http_{resp.status_code}"
             if isinstance(code, dict):
                 code = code.get("code", "unknown")
-            raise ApiError(code, data.get("error_description", ""),
+            if code == "invalid_client":
+                raise ApiError(code, data.get("error_description", ""), KEYS_TEXT)
+            raise ApiError(code, data.get("error_description", ""), friendly_error(code),
                            reconnect=code in _RECONNECT_CODES or "grant" in code)
         return _tokenset(data, old_refresh)
 

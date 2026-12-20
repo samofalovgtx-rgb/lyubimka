@@ -262,3 +262,92 @@ def test_start_marks_interrupted_and_threads_process(env):
         assert store.get_post(pid)["status"] == "published"
     finally:
         pub.stop()
+
+
+# ---------- без двойных публикаций в TikTok ----------
+def net_error():
+    return ApiError("network", "timeout", "Нет связи с TikTok.")
+
+
+def inits(clients):
+    return [c for c in clients.tt.calls if c[0] == "init_upload"]
+
+
+def test_tiktok_poll_blip_keeps_polling(env):
+    store, clients, pub, tt, yt, video = env
+    clients.tt.statuses = [net_error(), {"status": "PUBLISH_COMPLETE", "post_ids": ["7001"]}]
+    [pid] = pub.enqueue(form(video, [tt]))
+    pub.run_once("tiktok")
+    assert store.get_post(pid)["status"] == "published"
+    assert len(inits(clients)) == 1
+
+
+def test_tiktok_poll_errors_after_upload_end_in_check_not_retry(env):
+    store, clients, pub, tt, yt, video = env
+    clients.tt.statuses = [net_error()]
+    pub.poll_timeout = 0
+    [pid] = pub.enqueue(form(video, [tt]))
+    pub.run_once("tiktok")
+    assert store.get_post(pid)["status"] == "check"
+    assert pub.retry(pid) is False
+
+
+def test_tiktok_poll_reconnect_error_ends_in_check(env):
+    store, clients, pub, tt, yt, video = env
+    clients.tt.statuses = [ApiError("access_token_invalid", "x", "Переподключи.", reconnect=True)]
+    [pid] = pub.enqueue(form(video, [tt]))
+    pub.run_once("tiktok")
+    assert store.get_post(pid)["status"] == "check"
+    assert store.get_account(tt)["status"] == "needs_reconnect"
+
+
+def test_tiktok_lost_last_chunk_answer_counts_when_tiktok_has_all_bytes(env):
+    store, clients, pub, tt, yt, video = env
+    clients.tt.upload_error = net_error()
+    clients.tt.statuses = [{"status": "PROCESSING_UPLOAD", "uploaded_bytes": 2048},
+                           {"status": "PUBLISH_COMPLETE", "post_ids": ["7001"]}]
+    [pid] = pub.enqueue(form(video, [tt]))
+    pub.run_once("tiktok")
+    assert store.get_post(pid)["status"] == "published"
+
+
+def test_tiktok_incomplete_upload_fails_and_can_retry(env):
+    store, clients, pub, tt, yt, video = env
+    clients.tt.upload_error = net_error()
+    clients.tt.statuses = [{"status": "PROCESSING_UPLOAD", "uploaded_bytes": 1024}]
+    [pid] = pub.enqueue(form(video, [tt]))
+    pub.run_once("tiktok")
+    post = store.get_post(pid)
+    assert post["status"] == "failed" and post["error"] == "Нет связи с TikTok."
+    assert pub.retry(pid) is True
+    post = store.get_post(pid)
+    assert post["publish_id"] in (None, "") and post["url"] in (None, "")
+
+
+def test_start_turns_interrupted_tiktok_processing_into_check(env):
+    store, clients, pub, tt, yt, video = env
+    done = store.create_post(account_id=tt, platform="tiktok", media_path=str(video),
+                             status="processing", publish_id="pub-9")
+    pub.start()
+    try:
+        post = store.get_post(done)
+        assert post["status"] == "check"
+        assert pub.retry(done) is False
+    finally:
+        pub.stop()
+
+
+# ---------- правила описания YouTube ----------
+def test_youtube_description_has_no_angle_brackets():
+    desc, _ = publisher.youtube_texts("люблю <3, a -> b", "#тест")
+    assert "<" not in desc and ">" not in desc
+    assert "люблю ‹3, a -› b" in desc
+
+
+def test_validate_youtube_description_byte_limit(env):
+    store, clients, pub, tt, yt, video = env
+    long_caption = "ж" * 2600  # кириллица — 2 байта на букву: 5200 байт
+    errs = validate(form(video, [yt], caption=long_caption), accounts(store))
+    assert any("5000" in e and "YouTube" in e for e in errs)
+    assert not any("5000" in e for e in validate(form(video, [tt], caption="ж" * 2100),
+                                                 accounts(store)))

@@ -21,6 +21,8 @@ ANALYTICS_URL = "https://youtubeanalytics.googleapis.com/v2/reports"
 MAX_FAILURES = 5
 
 _FRIENDLY = {
+    "insufficientPermissions": "Google не дал программе нужное разрешение. Нажми «Переподключить» "
+                               "и на странице Google отметь все галочки.",
     "quotaExceeded": "Дневной лимит YouTube API исчерпан (примерно 6 загрузок в сутки на "
                      "приложение). Лимит обновится в полночь по тихоокеанскому времени "
                      "(утром по Европе) — тогда нажми «Повторить».",
@@ -36,6 +38,8 @@ _FRIENDLY = {
     "accessNotConfigured": "В Google Cloud не включены YouTube Data API v3 и YouTube Analytics "
                            "API. Включи их (см. «Настройки» → инструкция).",
 }
+KEYS_TEXT = ("Google не принял ключи приложения. Проверь Client ID и Client Secret "
+             "во вкладке «Настройки».")
 _RECONNECT = {"authError", "invalid_grant", "unauthorized", "UNAUTHENTICATED", "insufficientPermissions"}
 
 
@@ -125,8 +129,17 @@ class YouTubeClient:
             data = {}
         if resp.status_code >= 400 or not data.get("access_token"):
             code = data.get("error") or f"http_{resp.status_code}"
+            if code == "invalid_client":
+                raise ApiError(code, data.get("error_description", ""), KEYS_TEXT)
+            if code == "unauthorized_client":  # ключи сменили на другой проект Google
+                raise ApiError(code, data.get("error_description", ""), (
+                    "Канал подключён через другие ключи Google. Если ты менял ключи в «Настройках», "
+                    "переподключи канал."), reconnect=True)
+            reconnect = code == "invalid_grant"
             raise ApiError(code, data.get("error_description", ""),
-                           reconnect=code in ("invalid_grant", "unauthorized_client"))
+                           friendly_error("invalid_grant") if reconnect
+                           else f"Google не выдал доступ ({code}). Попробуй ещё раз.",
+                           reconnect=reconnect)
         now = time.time()
         return {"access_token": data["access_token"],
                 "refresh_token": data.get("refresh_token") or old_refresh,
@@ -217,7 +230,10 @@ class YouTubeClient:
                             "Content-Range": f"bytes {offset}-{end}/{size}"})
                     if resp.status_code >= 500:
                         raise _Network(f"HTTP {resp.status_code}")
-                except (requests.RequestException, _Network) as exc:
+                except (requests.RequestException, _Network, ApiError) as exc:
+                    # Сеть пропала, в том числе пока обновлялся токен, — докачиваем.
+                    if isinstance(exc, ApiError) and exc.code != "network":
+                        raise
                     failures += 1
                     if failures > MAX_FAILURES:
                         raise ApiError("network", str(exc), "Связь с YouTube оборвалась несколько "
@@ -230,7 +246,10 @@ class YouTubeClient:
                     progress_cb(100)
                     return resp.json()["id"]
                 if resp.status_code == 308:
-                    offset = _next_offset(resp)
+                    new_offset = _next_offset(resp)
+                    if new_offset > offset:
+                        failures = 0  # дело движется: считаем только обрывы подряд
+                    offset = new_offset
                     progress_cb(int(offset * 100 / size))
                     continue
                 raise _error_from(resp)

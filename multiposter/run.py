@@ -132,6 +132,23 @@ def _logging(path: Path) -> logging.Handler:
     return handler
 
 
+def wait_for_exit(ctx):
+    """Ждёт, пока окно закрыто и загрузок нет. Попутно убирает ненужные копии видео."""
+    last_tick = last_clean = time.time()
+    while True:
+        time.sleep(TICK)
+        now = time.time()
+        if now - last_tick > TICK * 3:
+            # Компьютер спал: окно ещё не успело подать «пульс», это не значит, что его закрыли.
+            ctx.heartbeat()
+        last_tick = now
+        if now - last_clean >= CLEAN_EVERY:
+            ctx.clean_media()
+            last_clean = now
+        if ctx.should_exit(IDLE_LIMIT):
+            return
+
+
 def main(argv=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv[:1] == ["selftest"]:
@@ -142,8 +159,13 @@ def main(argv=None) -> int:
         launcher.open_app_window(url)
         return 0
 
-    data = paths.data_dir()
-    handler = _logging(data / "multiposter.log")
+    try:
+        data = paths.data_dir()
+        handler = _logging(data / "multiposter.log")
+    except OSError:
+        alert("Не получилось создать папку data рядом с программой. Перенеси MultiPoster.exe "
+              "в обычную папку, например C:\\МультиПостер, и запусти снова.")
+        return 1
     try:
         from mposter.app import AppContext
         from mposter.server import make_server
@@ -160,13 +182,8 @@ def main(argv=None) -> int:
         threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.2},
                          daemon=True, name="http").start()
         launcher.open_app_window(url)
-        last_clean = time.monotonic()
         try:
-            while not ctx.should_exit(IDLE_LIMIT):
-                time.sleep(TICK)
-                if time.monotonic() - last_clean >= CLEAN_EVERY:
-                    ctx.clean_media()
-                    last_clean = time.monotonic()
+            wait_for_exit(ctx)
         except KeyboardInterrupt:
             pass
         log.info("window closed and no uploads left, exiting")

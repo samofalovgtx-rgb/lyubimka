@@ -121,3 +121,32 @@ def test_google_refresh_invalid_grant_sets_reconnect():
         YouTubeClient("cid", "sec").refresh("RT")
     assert exc.value.reconnect is True
     assert exc.value.code == "invalid_grant"
+
+
+@responses.activate
+def test_tiktok_wrong_client_secret_points_to_settings():
+    responses.post("https://open.tiktokapis.com/v2/oauth/token/", json={
+        "error": "invalid_client", "error_description": "Client secret is invalid."})
+    with pytest.raises(ApiError) as exc:
+        TikTokClient("ck", "bad").refresh("RT")
+    assert exc.value.reconnect is False  # аккаунты тут ни при чём — ключи в Настройках
+    assert "Настройк" in exc.value.friendly
+
+
+@responses.activate
+def test_google_wrong_client_secret_points_to_settings():
+    responses.post("https://oauth2.googleapis.com/token", status=401, json={
+        "error": "invalid_client", "error_description": "Unauthorized"})
+    with pytest.raises(ApiError) as exc:
+        YouTubeClient("cid", "bad").refresh("RT")
+    assert exc.value.reconnect is False
+    assert "Настройк" in exc.value.friendly
+
+
+@responses.activate
+def test_google_expired_grant_explained_in_russian():
+    responses.post("https://oauth2.googleapis.com/token", status=400, json={
+        "error": "invalid_grant", "error_description": "Token has been expired or revoked."})
+    with pytest.raises(ApiError) as exc:
+        YouTubeClient("cid", "sec").refresh("RT")
+    assert "Переподключи" in exc.value.friendly

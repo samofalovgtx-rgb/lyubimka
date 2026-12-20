@@ -189,3 +189,42 @@ def test_upload_token_callable_evaluated_per_request(tmp_path):
     client().upload(lambda: next(tokens), path, size, META, lambda p: None, chunk=8 * MiB)
     auth = [c.request.headers["Authorization"] for c in responses.calls]
     assert auth == ["Bearer T1", "Bearer T2", "Bearer T3"]
+
+
+def test_insufficient_permissions_explains_checkboxes():
+    from mposter.youtube import friendly_error
+    assert "галочк" in friendly_error("insufficientPermissions")
+
+
+@responses.activate
+def test_upload_survives_many_separate_recovered_drops(tmp_path, monkeypatch):
+    """Каждая часть один раз обрывается и докачивается — это не «обрыв подряд»."""
+    monkeypatch.setattr(youtube.time, "sleep", lambda s: None)
+    size = 7 * MiB
+    path = make_file(tmp_path, size)
+    responses.post(INIT, status=200, headers={"Location": SESSION})
+    for k in range(7):
+        responses.put(SESSION, body=requests.ConnectionError("blip"))
+        responses.put(SESSION, status=308, headers={"Range": f"bytes=0-{k * MiB - 1}"} if k else {})
+        if k < 6:
+            responses.put(SESSION, status=308, headers={"Range": f"bytes=0-{(k + 1) * MiB - 1}"})
+    responses.put(SESSION, status=201, json={"id": "VID7"})
+    assert client().upload("TOK", path, size, META, lambda p: None, chunk=MiB) == "VID7"
+
+
+@responses.activate
+def test_upload_rides_out_network_error_while_refreshing_token(tmp_path, monkeypatch):
+    monkeypatch.setattr(youtube.time, "sleep", lambda s: None)
+    size = 2 * MiB
+    path = make_file(tmp_path, size)
+    responses.post(INIT, status=200, headers={"Location": SESSION})
+    responses.put(SESSION, status=308, headers={"Range": f"bytes=0-{MiB - 1}"})
+    responses.put(SESSION, status=200, json={"id": "VID8"})
+    calls = {"n": 0}
+
+    def token():
+        calls["n"] += 1
+        if calls["n"] == 3:  # обновление токена посреди загрузки упало из-за сети
+            raise ApiError("network", "dns", "Нет связи с YouTube.")
+        return "TOK"
+    assert client().upload(token, path, size, META, lambda p: None, chunk=MiB) == "VID8"

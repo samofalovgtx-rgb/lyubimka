@@ -105,3 +105,42 @@ def test_run_cleans_media_while_running(isolated, monkeypatch):
     monkeypatch.setattr(launcher, "open_app_window", lambda url: None)
     assert run.main([]) == 0
     assert len(calls) >= 2  # при старте и потом по таймеру
+
+
+def test_waking_from_sleep_does_not_close_the_program(monkeypatch):
+    """После сна ПК окно ещё не успело подать «пульс» — это не повод закрываться."""
+    clock = {"now": 1000.0, "sleeps": 0}
+
+    def fake_sleep(sec):
+        clock["sleeps"] += 1
+        clock["now"] += sec + (3600 if clock["sleeps"] == 2 else 0)  # второй «тик» — после часа сна
+    monkeypatch.setattr(run.time, "time", lambda: clock["now"])
+    monkeypatch.setattr(run.time, "sleep", fake_sleep)
+    monkeypatch.setattr(run, "IDLE_LIMIT", 180)
+    monkeypatch.setattr(run, "TICK", 5)
+
+    class Ctx:
+        last = clock["now"]
+
+        def heartbeat(self):
+            self.last = clock["now"]
+
+        def should_exit(self, limit):
+            return clock["now"] - self.last > limit
+
+        def clean_media(self):
+            return 0
+    run.wait_for_exit(Ctx())
+    assert clock["sleeps"] > 2 + 180 // 5  # после пробуждения ждём окно ещё 3 минуты
+
+
+def test_read_only_folder_gets_a_clear_message(isolated, monkeypatch):
+    alerts = []
+
+    def no_write():
+        raise PermissionError("Access is denied")
+    monkeypatch.setattr(run.paths, "data_dir", no_write)
+    monkeypatch.setattr(run, "alert", alerts.append)
+    monkeypatch.setattr(launcher, "already_running", lambda p: False)
+    assert run.main([]) == 1
+    assert len(alerts) == 1 and "C:\\МультиПостер" in alerts[0]

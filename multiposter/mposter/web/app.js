@@ -169,8 +169,8 @@
         el("div", { class: "strip-name" }, acc.display_name),
         el("div", { class: "strip-sub" + (need ? " alert" : "") }, sub)),
       el("div", { class: "strip-actions" },
-        need ? el("button", { class: "plug", type: "button", onclick: () => connect(platform, slot) }, "Переподключить")
-          : el("button", { class: "unplug", type: "button", onclick: () => disconnect(acc) }, "Отключить"),
+        need ? el("button", { class: "plug", type: "button", onclick: () => connect(platform, slot) }, "Переподключить") : null,
+        el("button", { class: "unplug", type: "button", onclick: () => disconnect(acc) }, "Отключить"),
         el("span", { class: "lamp", "aria-hidden": "true" })));
     if (!need) {
       node.prepend(el("button", { class: "arm", type: "button", "aria-pressed": on ? "true" : "false",
@@ -247,6 +247,15 @@
   ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
   ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
   drop.addEventListener("drop", e => { if (e.dataTransfer.files[0]) pickFile(e.dataTransfer.files[0]); });
+  // Бросили видео мимо зоны: окно не должно открыть файл вместо программы.
+  const hasFiles = e => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("Files");
+  window.addEventListener("dragover", e => { if (hasFiles(e)) e.preventDefault(); });
+  window.addEventListener("drop", e => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    if (drop.contains(e.target)) return;
+    if (S.tab === "publish" && e.dataTransfer.files[0]) pickFile(e.dataTransfer.files[0]);
+  });
   input.addEventListener("change", () => { if (input.files[0]) pickFile(input.files[0]); input.value = ""; });
   $("#replace-video").addEventListener("click", () => input.click());
 
@@ -370,7 +379,7 @@
       $("#tt-direct").hidden = mode !== "direct";
       $("#tt-mode-hint").textContent = mode === "direct"
         ? "Пока TikTok не проверил твоё приложение, сразу публиковать можно только в приватный аккаунт."
-        : "Видео придёт уведомлением в приложение TikTok. Открой уведомление и нажми «Опубликовать».";
+        : "Видео придёт уведомлением в приложение TikTok. Подпись и хэштеги TikTok в черновик не передаёт: в «Истории» будет кнопка «Скопировать подпись», вставишь её в приложении перед публикацией.";
       // приватность: только варианты, доступные всем выбранным аккаунтам
       const okInfos = infos.filter(i => !i.error);
       let options = Object.keys(PRIVACY);
@@ -512,10 +521,11 @@
         el("div", { class: "job-title" }, p.title || p.media_name || "Видео"),
         el("div", { class: "job-sub" }, `${PLATFORM[p.platform]}: ${p.account_label || "аккаунт"}, ${when(p.created_at)}`));
       if (p.status === "uploading") main.appendChild(el("div", { class: "bar" }, el("span", { style: `width:${p.progress || 0}%` })));
-      if (p.status === "inbox") main.appendChild(el("div", { class: "job-sub" }, "Открой уведомление в приложении TikTok и нажми «Опубликовать»."));
+      if (p.status === "inbox") main.appendChild(el("div", { class: "job-sub" }, "Открой уведомление в приложении TikTok, вставь подпись и нажми «Опубликовать»."));
       if (p.error) main.appendChild(el("div", { class: "job-err" }, p.error));
       const actions = el("div", { class: "job-actions" });
       if (p.url) actions.appendChild(el("a", { class: "btn ghost", href: p.url, target: "_blank", rel: "noreferrer" }, p.status === "published" ? "Открыть" : "Профиль"));
+      if (p.status === "inbox" && p.description) actions.appendChild(el("button", { class: "btn ghost", type: "button", onclick: () => copyText(p.description, "Подпись скопирована. Вставь её в TikTok.") }, "Скопировать подпись"));
       if (p.status === "failed") actions.appendChild(el("button", { class: "btn", type: "button", onclick: () => retry(p.id) }, "Повторить"));
       list.appendChild(el("li", { class: `job ${p.status}` }, el("div", { class: "job-state" }, el("i", { "aria-hidden": "true" }), state), main, actions));
     }
@@ -630,8 +640,11 @@
   function renderSettings() {
     const s = S.state.settings;
     $("#redirect-uri").textContent = s.redirect_uri;
-    if (document.activeElement !== $("#tt-key")) $("#tt-key").value = s.tiktok_client_key || "";
-    if (document.activeElement !== $("#g-id")) $("#g-id").value = s.google_client_id || "";
+    // Поле, которое человек начал править, не перезаписываем — иначе опрос раз в 30 с стёр бы ввод.
+    for (const [sel, value] of [["#tt-key", s.tiktok_client_key], ["#g-id", s.google_client_id]]) {
+      const field = $(sel);
+      if (!field.dataset.dirty && document.activeElement !== field) field.value = value || "";
+    }
     $("#tt-secret").placeholder = s.has_tiktok_secret ? "Сохранён. Введи новый, чтобы заменить" : "";
     $("#g-secret").placeholder = s.has_google_secret ? "Сохранён. Введи новый, чтобы заменить" : "";
     $("#version-line").textContent = `МультиПостер ${S.state.version}. Данные и копии видео хранятся в папке data рядом с программой.`;
@@ -641,16 +654,19 @@
     try {
       await api("POST", "/api/settings", body);
       $("#tt-secret").value = ""; $("#g-secret").value = "";
+      delete $("#tt-key").dataset.dirty; delete $("#g-id").dataset.dirty;
       await loadState();
       toast(`Ключи ${label} сохранены.`);
     } catch (e) { toast(e.message, { bad: true }); }
   }
   $("#tt-keys").addEventListener("submit", e => { e.preventDefault(); saveKeys({ tiktok_client_key: $("#tt-key").value, tiktok_client_secret: $("#tt-secret").value }, "TikTok"); });
   $("#yt-keys").addEventListener("submit", e => { e.preventDefault(); saveKeys({ google_client_id: $("#g-id").value, google_client_secret: $("#g-secret").value }, "Google"); });
-  $("#copy-redirect").addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText(S.state.settings.redirect_uri); toast("Адрес скопирован."); }
-    catch (e) { toast("Не удалось скопировать — выдели адрес и скопируй вручную.", { bad: true }); }
-  });
+  ["#tt-key", "#g-id"].forEach(sel => $(sel).addEventListener("input", e => { e.target.dataset.dirty = "1"; }));
+  async function copyText(text, done) {
+    try { await navigator.clipboard.writeText(text); toast(done); }
+    catch (e) { toast("Не удалось скопировать — выдели текст и скопируй вручную.", { bad: true }); }
+  }
+  $("#copy-redirect").addEventListener("click", () => copyText(S.state.settings.redirect_uri, "Адрес скопирован."));
 
   // ---------- запуск ----------
   function beat() { api("POST", "/api/heartbeat", {}).catch(() => {}); }

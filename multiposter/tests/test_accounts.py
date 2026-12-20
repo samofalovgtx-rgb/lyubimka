@@ -6,6 +6,7 @@ from fakes import FakeClients, reconnect_error
 from mposter.accounts import AccountService, Clients
 from mposter.db import Store
 from mposter.errors import ApiError
+from mposter.youtube import SCOPES as GOOGLE_SCOPES
 
 
 @pytest.fixture
@@ -17,7 +18,7 @@ def env(tmp_path):
 
 def tokens(expires_in=86400):
     return {"access_token": "AT", "refresh_token": "RT", "expires_at": time.time() + expires_in,
-            "refresh_expires_at": None, "scope": "s", "open_id": "open-1"}
+            "refresh_expires_at": None, "scope": GOOGLE_SCOPES, "open_id": "open-1"}
 
 
 def test_complete_connect_tiktok_saves_profile(env):
@@ -91,3 +92,26 @@ def test_clients_without_keys_raise_friendly(tmp_path):
     store.set_setting("google_client_id", "id")
     store.set_setting("google_client_secret", "sec", secret=True)
     assert Clients(store).youtube().client_secret == "sec"
+
+
+def test_reconnect_slot_with_other_account_refused(env):
+    store, clients, svc = env
+    first = svc.complete_connect("tiktok", 1, tokens())
+    clients.tt.user = {**clients.tt.user, "open_id": "open-2", "display_name": "Другой"}
+    with pytest.raises(ApiError) as exc:
+        svc.complete_connect("tiktok", 1, {**tokens(), "open_id": "open-2"})
+    assert exc.value.code == "slot_taken"
+    assert "Ник" in exc.value.friendly and "Отключи" in exc.value.friendly
+    acc = store.get_account(first)
+    assert acc["external_id"] == "open-1" and acc["display_name"] == "Ник"
+
+
+def test_youtube_connect_without_all_permissions_refused(env):
+    store, clients, svc = env
+    partial = " ".join(s for s in GOOGLE_SCOPES.split() if "analytics" not in s)
+    with pytest.raises(ApiError) as exc:
+        svc.complete_connect("youtube", 1, {**tokens(), "scope": partial})
+    assert exc.value.code == "scope_missing"
+    assert "галочк" in exc.value.friendly
+    assert store.list_accounts() == []
+    assert ("channel", "AT") not in clients.yt.calls

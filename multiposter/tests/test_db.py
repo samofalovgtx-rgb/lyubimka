@@ -153,3 +153,34 @@ def test_media_in_use_keeps_active_and_recent_failed(tmp_path):
         s.create_post(account_id=1, platform="tiktok", media_path=path, status=status)
     s._exec("update posts set updated_at=0 where media_path='old'")
     assert s.media_in_use(failed_since=1000) == {"q", "u", "p", "f"}
+
+
+def _undecryptable(monkeypatch):
+    """Папку перенесли на другой ПК: DPAPI не может расшифровать старые ключи."""
+    from mposter import crypto
+    real = crypto.unprotect
+
+    def unprotect(blob):
+        if blob and blob.startswith("dpapi:"):
+            raise OSError("CryptUnprotectData failed")
+        return real(blob)
+    monkeypatch.setattr(crypto, "unprotect", unprotect)
+
+
+def test_undecryptable_tokens_ask_for_reconnect(tmp_path, monkeypatch):
+    s = make(tmp_path)
+    acc = s.upsert_account("tiktok", 1, external_id="o1", display_name="Ник",
+                           access_token="AT", refresh_token="RT", expires_at=0)
+    s._exec("update accounts set access_token='dpapi:QUJD', refresh_token='dpapi:QUJD' where id=?", (acc,))
+    _undecryptable(monkeypatch)
+    [row] = s.list_accounts()
+    assert row["display_name"] == "Ник"
+    assert row["access_token"] == "" and row["refresh_token"] == ""
+    assert row["status"] == "needs_reconnect"
+
+
+def test_undecryptable_secret_setting_counts_as_missing(tmp_path, monkeypatch):
+    s = make(tmp_path)
+    s._exec("insert into settings(key, value) values('tiktok_client_secret', 'dpapi:QUJD')")
+    _undecryptable(monkeypatch)
+    assert s.get_setting("tiktok_client_secret", default=None, secret=True) is None

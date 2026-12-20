@@ -91,7 +91,9 @@ def seed(ctx):
     for acc, platform, label, status, progress, url, error in posts:
         s.create_post(account_id=acc, platform=platform, account_label=label,
                       media_path="demo.mp4", media_name="kot_sneg_final.mp4",
-                      title="Кот впервые увидел снег", status=status, progress=progress,
+                      title="Кот впервые увидел снег",
+                      description="Кот впервые увидел снег 😹 #коты #снег",
+                      status=status, progress=progress,
                       url=url, error=error)
 
 

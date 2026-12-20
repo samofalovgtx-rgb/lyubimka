@@ -2,7 +2,6 @@
 import html
 import json
 import logging
-import mimetypes
 import re
 import socket
 import uuid
@@ -40,6 +39,14 @@ def page(title, text, ok):
                         text=html.escape(text)).encode("utf-8")
 
 
+STATIC_TYPES = {
+    ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml; charset=utf-8",
+    ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8", ".png": "image/png",
+    ".ico": "image/x-icon", ".json": "application/json; charset=utf-8",
+}
+
+
 class Handler(BaseHTTPRequestHandler):
     ctx = None
     server_version = "MultiPoster"
@@ -54,6 +61,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
         self.end_headers()
         self.wfile.write(body)
 
@@ -132,9 +141,8 @@ class Handler(BaseHTTPRequestHandler):
         if root not in target.parents or not target.is_file():
             return self._send(404, "Не найдено".encode("utf-8"), "text/plain; charset=utf-8")
         body = target.read_bytes()
-        ctype = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
-        if target.suffix in (".html", ".js", ".css", ".svg"):
-            ctype += "; charset=utf-8"
+        # Свой список: mimetypes в Windows читает реестр, где .js бывает text/plain.
+        ctype = STATIC_TYPES.get(target.suffix.lower(), "application/octet-stream")
         if target.name == "index.html":
             body = body.replace(b"{{MP_TOKEN}}", self.ctx.token.encode("ascii"))
         self._send(200, body, ctype)
@@ -208,7 +216,8 @@ class Handler(BaseHTTPRequestHandler):
         acc = self.ctx.store.get_account(acc_id)
         self.ctx.refresh_analytics(account_id=acc_id)
         self._send(200, page("Готово", f"Аккаунт «{acc['display_name']}» подключён. "
-                                       "Это окно можно закрыть.", True),
+                                       "Закрой это окно, прежде чем подключать следующий аккаунт: "
+                                       "иначе новое окно входа откроется уже в этом аккаунте.", True),
                    "text/html; charset=utf-8")
 
     def api_disconnect(self, acc_id):

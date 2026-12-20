@@ -180,6 +180,7 @@ def test_callback_completes_connect(srv):
     state, verifier = ctx.pending.start("tiktok", 4)
     status, body = call(base, "GET", f"/callback/?code=CODE1&state={state}&scopes=x")
     assert status == 200 and "подключён" in body
+    assert "Закрой это окно" in body  # окна InPrivate делят вход: открытое окно подставит этот аккаунт
     acc = ctx.store.find_account_by_external("tiktok", "open-1")
     assert acc["slot"] == 4 and acc["access_token"] == "AT-CODE1"
     ex = next(c for c in ctx.clients.tt.calls if c[0] == "exchange_code")
@@ -255,3 +256,21 @@ def test_server_restarts_on_same_port_right_after_shutdown(tmp_path):
     again = make_server(ctx, "127.0.0.1", port)
     again.server_close()
     ctx.close()
+
+
+def test_static_types_do_not_depend_on_windows_registry(srv, monkeypatch):
+    """В реестре Windows .js бывает записан как text/plain — тогда Edge не запустит скрипт."""
+    import mimetypes
+    monkeypatch.setattr(mimetypes, "guess_type", lambda *a, **k: ("text/plain", None))
+    base = srv[1]
+    for path, ctype in (("/app.js", "text/javascript; charset=utf-8"),
+                        ("/style.css", "text/css; charset=utf-8"),
+                        ("/", "text/html; charset=utf-8"),
+                        ("/fonts/golos-latin.woff2", "font/woff2")):
+        with urllib.request.urlopen(urllib.request.Request(base + path), timeout=5) as resp:
+            assert resp.headers["Content-Type"] == ctype, path
+
+
+def test_pages_cannot_be_framed_by_other_sites(srv):
+    with urllib.request.urlopen(srv[1] + "/", timeout=5) as resp:
+        assert resp.headers["X-Frame-Options"] == "DENY"

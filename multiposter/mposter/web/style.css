@@ -91,7 +91,9 @@ a { color: var(--series-1); }
 .strip .unplug:hover { color: var(--slate-ink); text-decoration: underline; }
 .strip .unplug:focus-visible { opacity: 1; outline: 2px solid var(--tally); }
 .strip.need { grid-template-rows: auto auto; row-gap: 6px; }
-.strip.need .strip-actions { grid-column: 3 / -1; justify-content: space-between; }
+.strip.need .strip-actions { grid-column: 2 / -1; justify-content: flex-start; gap: 4px; }
+.strip.need .unplug { position: static; transform: none; opacity: 1; background: none; }
+.strip.need .lamp { display: none; } /* красная надпись уже говорит, что доступ истёк */
 .strip.empty { background: transparent; border: 1px dashed #3f525d; }
 .strip.empty .avatar { background: transparent; border: 1px dashed #4a5f6b; }
 .plug { all: unset; position: relative; z-index: 1; font-size: 13px; font-weight: 600; padding: 6px 10px;

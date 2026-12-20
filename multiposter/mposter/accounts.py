@@ -4,7 +4,7 @@ import time
 
 from .errors import ApiError
 from .tiktok import TikTokClient
-from .youtube import YouTubeClient
+from .youtube import SCOPES as GOOGLE_SCOPES, YouTubeClient
 
 REFRESH_MARGIN = 5 * 60
 PLATFORM_NAMES = {"tiktok": "TikTok", "youtube": "YouTube"}
@@ -76,6 +76,12 @@ class AccountService:
 
     def complete_connect(self, provider: str, slot: int, tokens: dict) -> int:
         token = tokens["access_token"]
+        if provider == "youtube" and tokens.get("scope"):
+            granted = set(tokens["scope"].split())
+            if not set(GOOGLE_SCOPES.split()) <= granted:
+                raise ApiError("scope_missing", friendly=(
+                    "Google дал не все разрешения. Нажми «Подключить» ещё раз и на странице Google "
+                    "отметь все галочки (или «Выбрать всё»)."))
         if provider == "tiktok":
             user = self.clients.tiktok().user_info(token)
             external_id = tokens.get("open_id") or user.get("open_id")
@@ -100,6 +106,13 @@ class AccountService:
             raise ApiError("duplicate", friendly=(
                 f"Этот аккаунт {PLATFORM_NAMES[provider]} уже подключён в слоте "
                 f"{existing['slot']}. Войди в другой аккаунт."))
+        current = next((a for a in self.store.list_accounts()
+                        if a["platform"] == provider and a["slot"] == slot), None)
+        if current and current["external_id"] != external_id:
+            # Иначе новый аккаунт молча занял бы место старого вместе с его историей и графиком.
+            raise ApiError("slot_taken", friendly=(
+                f"В слоте {slot} подключён другой аккаунт — «{current['display_name']}». "
+                f"Войди именно в него. Чтобы поставить сюда новый аккаунт, сначала нажми «Отключить»."))
         return self.store.upsert_account(
             provider, slot, external_id=external_id,
             access_token=token, refresh_token=tokens.get("refresh_token", ""),

@@ -118,7 +118,12 @@ class Store:
         row = self._one("select value from settings where key=?", (key,))
         if row is None or row["value"] in (None, ""):
             return default
-        return crypto.unprotect(row["value"]) if secret else row["value"]
+        if not secret:
+            return row["value"]
+        try:
+            return crypto.unprotect(row["value"])
+        except (OSError, ValueError):
+            return default  # не расшифровать на этом ПК — программа попросит ключи заново
 
     def set_setting(self, key, value, secret=False):
         value = "" if value is None else str(value)
@@ -145,7 +150,13 @@ class Store:
         if row is None:
             return None
         for key in _TOKEN_COLS:
-            row[key] = crypto.unprotect(row.get(key))
+            try:
+                row[key] = crypto.unprotect(row.get(key))
+            except (OSError, ValueError):
+                # Папку перенесли на другой ПК или в другую учётную запись Windows:
+                # ключ не расшифровать, аккаунт нужно просто подключить заново.
+                row[key] = ""
+                row["status"] = "needs_reconnect"
         row["extra"] = json.loads(row["extra"]) if row.get("extra") else {}
         return row
 
@@ -251,7 +262,11 @@ class Store:
                         "('queued', 'uploading', 'processing')")
         return row["n"]
 
-    def mark_interrupted(self) -> int:
+    def mark_interrupted(self, check_text=None) -> int:
+        if check_text:
+            # Загрузка в TikTok уже закончилась: видео выйдет и без программы, повтор дал бы дубль.
+            self._exec("update posts set status='check', error=?, updated_at=? "
+                       "where status='processing' and platform='tiktok'", (check_text, time.time()))
         cur = self._exec(
             "update posts set status='failed', error=?, updated_at=? where status in (?, ?)",
             (INTERRUPTED_TEXT, time.time(), *ACTIVE_STATUSES))

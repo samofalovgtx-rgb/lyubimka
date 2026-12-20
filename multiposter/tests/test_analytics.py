@@ -114,3 +114,15 @@ def test_detail(env):
     assert d["series"][-1]["followers"] == 300
     assert d["daily"][0]["day"] == "2026-12-15"
     assert d["top"][0]["video_id"] == "v1"
+
+
+def test_youtube_without_analytics_permission_stays_connected(env):
+    from mposter.errors import ApiError
+    store, clients, an, tt, yt = env
+
+    def no_permission(*a, **k):
+        raise ApiError("insufficientPermissions", "scope", "нет разрешения", reconnect=True)
+    clients.yt.daily_report = no_permission
+    an.refresh_account(store.get_account(yt))
+    assert store.get_account(yt)["status"] == "ok"
+    assert store.snapshots(yt, "2000-01-01")

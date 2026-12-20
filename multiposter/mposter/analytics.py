@@ -65,7 +65,8 @@ class Analytics:
         try:
             self.store.save_daily(acc["id"], client.daily_report(token, self._day(28), self._day()))
         except ApiError as exc:
-            if exc.reconnect:
+            # Нет разрешения только на аналитику — канал всё равно может публиковать.
+            if exc.reconnect and exc.code != "insufficientPermissions":
                 raise
             log.warning("YouTube Analytics недоступен: %s", exc)
         self.store.save_snapshot(acc["id"], self._day(), followers=ch["subscribers"],

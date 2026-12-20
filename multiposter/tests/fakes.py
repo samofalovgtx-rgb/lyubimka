@@ -2,6 +2,7 @@
 import time
 
 from mposter.errors import ApiError
+from mposter.youtube import SCOPES as GOOGLE_SCOPES
 
 
 class FakeTikTok:
@@ -48,14 +49,21 @@ class FakeTikTok:
             raise self.init_error
         return "pub-1", "https://upload/1"
 
+    upload_error = None
+
     def upload_file(self, url, path, size, cb):
         self.calls.append(("upload_file", url, size))
         cb(50)
+        if self.upload_error:
+            raise self.upload_error
         cb(100)
 
     def fetch_status(self, token, publish_id):
         self.calls.append(("fetch_status", publish_id))
-        return self.statuses.pop(0) if len(self.statuses) > 1 else self.statuses[0]
+        item = self.statuses.pop(0) if len(self.statuses) > 1 else self.statuses[0]
+        if isinstance(item, Exception):
+            raise item
+        return item
 
 
 class FakeYouTube:
@@ -123,7 +131,8 @@ def _exchange(self, code, redirect_uri, verifier):
     if code == "BAD":
         raise ApiError("invalid_grant", "bad code", "Код входа недействителен.")
     return {"access_token": "AT-" + code, "refresh_token": "RT", "expires_at": time.time() + 3600,
-            "refresh_expires_at": None, "scope": "s", "open_id": "open-1"}
+            "refresh_expires_at": None, "open_id": "open-1",
+            "scope": GOOGLE_SCOPES if self.name == "youtube" else "s"}
 
 
 for _cls, _name in ((FakeTikTok, "tiktok"), (FakeYouTube, "youtube")):

@@ -13,8 +13,11 @@ from .youtube import validate_title
 log = logging.getLogger("mposter.publisher")
 
 TIKTOK_CAPTION_MAX = 2200
+YOUTUBE_DESCRIPTION_MAX_BYTES = 5000
 YOUTUBE_TAGS_MAX = 500
 YT_PRIVACY = ("public", "unlisted", "private")
+INTERRUPTED_CHECK_TEXT = ("Программа закрылась, пока TikTok обрабатывал видео. Проверь профиль "
+                          "в TikTok: скорее всего, видео уже вышло. Повторять не нужно — будет дубль.")
 CHECK_TEXT = ("TikTok всё ещё обрабатывает видео. Проверь профиль в TikTok через несколько "
               "минут — повторно выкладывать не нужно.")
 MISSING_FILE = "Файл видео не найден. Загрузи его заново."
@@ -38,7 +41,8 @@ def tiktok_caption(caption: str, hashtags: str) -> str:
 
 def youtube_texts(caption: str, hashtags: str):
     tags = parse_hashtags(hashtags)
-    desc = (caption or "").strip()
+    # YouTube не принимает < и > в описании: меняем на похожие ‹ ›, чтобы «<3» не ломало загрузку.
+    desc = (caption or "").strip().replace("<", "‹").replace(">", "›")
     if tags:
         desc = (desc + "\n\n" if desc else "") + " ".join(f"#{t}" for t in tags)
     kept, total = [], 0
@@ -92,6 +96,11 @@ def validate(form: dict, accounts: list) -> list:
         title_error = validate_title(form.get("yt_title", ""))
         if title_error:
             errors.append(title_error)
+        desc, _ = youtube_texts(form.get("caption", ""), form.get("hashtags", ""))
+        size = len(desc.encode("utf-8"))
+        if size > YOUTUBE_DESCRIPTION_MAX_BYTES:
+            errors.append(f"Описание для YouTube длиннее {YOUTUBE_DESCRIPTION_MAX_BYTES} байт "
+                          f"({size}; русская буква занимает 2 байта). Сократи подпись.")
         if yt.get("made_for_kids") not in (True, False):
             errors.append("Укажи для YouTube, снято ли видео для детей.")
         if yt.get("privacy") not in YT_PRIVACY:
@@ -135,12 +144,13 @@ class Publisher:
         post = self.store.get_post(post_id)
         if not post or post["status"] != "failed":
             return False
-        self.store.update_post(post_id, status="queued", progress=0, error=None)
+        self.store.update_post(post_id, status="queued", progress=0, error=None,
+                               publish_id=None, remote_id=None, url=None)
         self._events[post["platform"]].set()
         return True
 
     def start(self):
-        self.store.mark_interrupted()
+        self.store.mark_interrupted(check_text=INTERRUPTED_CHECK_TEXT)
         self._stop.clear()
         for platform in PLATFORMS:
             t = threading.Thread(target=self._loop, args=(platform,), daemon=True,
@@ -236,11 +246,28 @@ class Publisher:
         publish_id, upload_url = client.init_upload(self.accounts.valid_token(acc_id), mode,
                                                     post_info, size)
         self.store.update_post(pid, publish_id=publish_id)
-        client.upload_file(upload_url, post["media_path"], size, self._progress(pid))
+        try:
+            client.upload_file(upload_url, post["media_path"], size, self._progress(pid))
+        except ApiError:
+            # Ответ на последнюю часть мог потеряться, а файл уже у TikTok: тогда он его
+            # опубликует сам, и «Повторить» дало бы дубль.
+            if not self._tiktok_has_file(client, acc_id, publish_id, size):
+                raise
         self.store.update_post(pid, status="processing", progress=100)
+        # С этого момента TikTok опубликует видео и без нас: ошибки опроса не делают
+        # публикацию «неудачной», иначе «Повторить» выложило бы видео второй раз.
         deadline = time.time() + self.poll_timeout
         while True:
-            st = client.fetch_status(self.accounts.valid_token(acc_id), publish_id)
+            try:
+                st = client.fetch_status(self.accounts.valid_token(acc_id), publish_id)
+            except ApiError as exc:
+                if exc.reconnect:
+                    self.accounts.mark_reconnect(acc_id)
+                    self.store.update_post(pid, status="check", error=CHECK_TEXT,
+                                           url=acc.get("profile_url") or "")
+                    return
+                log.warning("tiktok status poll: %s", exc.code)
+                st = {}
             status = st.get("status")
             if status == "PUBLISH_COMPLETE":
                 ids = st.get("post_ids") or []
@@ -260,6 +287,14 @@ class Publisher:
                                        url=acc.get("profile_url") or "")
                 return
             time.sleep(self.poll_interval)
+
+    def _tiktok_has_file(self, client, acc_id, publish_id, size) -> bool:
+        try:
+            st = client.fetch_status(self.accounts.valid_token(acc_id), publish_id)
+        except ApiError:
+            return False
+        return int(st.get("uploaded_bytes") or 0) >= size or st.get("status") in (
+            "PROCESSING_DOWNLOAD", "SEND_TO_USER_INBOX", "PUBLISH_COMPLETE")
 
     def _youtube(self, post):
         pid, acc_id, opts = post["id"], post["account_id"], post["options"]
