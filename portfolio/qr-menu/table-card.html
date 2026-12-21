@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Картка на стіл: Борщ і Бріош (демо)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400..700&family=Yeseva+One&display=swap" rel="stylesheet">
+<style>
+@page { size: A6 portrait; margin: 0; }
+:root { --beet: #7a1236; --ink: #2a1a1f; --muted: #6f5a61; --paper: #faf3f2; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: #d9cfd1; font-family: "Commissioner", system-ui, sans-serif; color: var(--ink);
+  min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.card { width: 105mm; height: 148mm; background: var(--paper); display: flex; flex-direction: column;
+  box-shadow: 0 12px 40px rgba(42, 26, 31, .25); overflow: hidden; }
+.top { background: var(--beet); color: #fbe9ee; padding: 7mm 8mm 6mm; }
+.top h1 { margin: 0; font-family: "Yeseva One", Georgia, serif; font-weight: 400; font-size: 26pt; line-height: 1.05; }
+.top p { margin: 1.5mm 0 0; font-size: 9pt; color: #e9b9c7; }
+.stitch { display: block; width: 100%; height: 42px; margin: 3mm 0 0; }
+.st-r { stroke: var(--beet); stroke-width: 1.7; stroke-linecap: round; fill: none; }
+.st-d { stroke: var(--ink); stroke-width: 1.7; stroke-linecap: round; fill: none; }
+.body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 8mm 2mm; }
+.cta { margin: 0; font-size: 15pt; font-weight: 700; line-height: 1.2; }
+.cta-en { margin: 1mm 0 0; font-size: 9.5pt; color: var(--muted); }
+.qr { width: 60mm; height: 60mm; margin: 4mm 0 2mm; image-rendering: pixelated; background: #fff; border-radius: 2mm; }
+.url { margin: 0; font-size: 8pt; color: var(--muted); word-break: break-all; }
+.table { margin: 2mm 0 0; font-size: 11pt; font-weight: 700; color: var(--beet); }
+.foot { margin: 0; padding: 0 8mm 5mm; font-size: 6.5pt; line-height: 1.35; color: var(--muted); text-align: center; }
+.foot span { display: block; }
+@media print {
+  body { background: none; padding: 0; display: block; min-height: 0; }
+  .card { box-shadow: none; }
+}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="top">
+    <h1>Борщ і Бріош</h1>
+    <p>Українська кухня і свіжа випічка</p>
+  </div>
+  <svg class="stitch" aria-hidden="true" focusable="false"><defs><pattern id="stitch" width="72" height="42" patternUnits="userSpaceOnUse"><path d="M37 1L41 5M41 1L37 5M31 7L35 11M35 7L31 11M43 7L47 11M47 7L43 11M25 13L29 17M29 13L25 17M49 13L53 17M53 13L49 17M19 19L23 23M23 19L19 23M55 19L59 23M59 19L55 23M25 25L29 29M29 25L25 29M49 25L53 29M53 25L49 29M31 31L35 35M35 31L31 35M43 31L47 35M47 31L43 35M37 37L41 41M41 37L37 41M37 19L41 23M41 19L37 23" class="st-r"/><path d="M1 13L5 17M5 13L1 17M67 19L71 23M71 19L67 23M7 19L11 23M11 19L7 23M1 25L5 29M5 25L1 29M1 19L5 23M5 19L1 23" class="st-d"/></pattern></defs><rect width="100%" height="100%" fill="url(#stitch)"/></svg>
+  <div class="body">
+    <p class="cta">Скануйте, щоб відкрити меню</p>
+    <p class="cta-en">Scan to open the menu</p>
+    <img class="qr" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAApQAAAKUCAIAAAA1rT9rAAANUklEQVR4nO3Xu3HkSBBAwePFeAEFOvw3BToU2DFnwcWS7N0pvp1MHdGFxudFfzyfz38AgI5/pwcAAL5GvAEgRrwBIEa8ASBGvAEgRrwBIEa8ASBGvAEgRrwBIEa8ASBGvAEgRrwBIEa8ASBGvAEgRrwBIEa8ASBGvAEgRrwBIEa8ASBGvAEgRrwBIEa8ASBGvAEgRrwBIEa8ASBGvAEgRrwBIEa8ASBGvAEgRrwBIEa8ASBGvAEgRrwBIEa8ASBGvAEgRrwBIEa8ASBGvAEgRrwBIEa8ASBGvAEgRrwBIEa8ASBGvAEgRrwBIEa8ASBGvAEgRrwBIEa8ASBGvAEgRrwBIEa8ASBGvAEgRrwBIEa8ASBGvAEgRrwBIEa8ASBGvAEgRrwBIEa8ASBGvAEgRrwBIEa8ASBGvAEgRrwBIEa8ASBGvAEgRrwBIEa8ASBGvAEgRrwBIEa8ASBGvAEgRrwBIEa8ASBGvAEgRrwBIEa8ASDmMT3Aqx3bPj0Cv3De18i6K+/G1Mwrivc7NbP/xs9X/AZXOHkDQIx4A0CMeANAjHgDQIx4A0CMeANAjHgDQIx4A0CMeANAjHgDQIx4A0CMeANAjHgDQIx4A0CMeANAjHgDQIx4A0CMeANAjHgDQMxjeoCS876mR8g4tn16hIyVvZp6Jz3fz/Pf+Dzv1ec5eQNAjHgDQIx4A0CMeANAjHgDQIx4A0CMeANAjHgDQIx4A0CMeANAjHgDQIx4A0CMeANAjHgDQIx4A0CMeANAjHgDQIx4A0CMeANAzGN6gHdxbPv0CF923tf0CF9W3OcpK893ZZ+L79WU4vvs+b6GkzcAxIg3AMSINwDEiDcAxIg3AMSINwDEiDcAxIg3AMSINwDEiDcAxIg3AMSINwDEiDcAxIg3AMSINwDEiDcAxIg3AMSINwDEiDcAxDymB4Cf4ryvb197bHtu3SlTewV/EydvAIgRbwCIEW8AiBFvAIgRbwCIEW8AiBFvAIgRbwCIEW8AiBFvAIgRbwCIEW8AiBFvAIgRbwCIEW8AiBFvAIgRbwCIEW8AiBFvAIh5TA8A9Jz3NbLuse3fvnZqZvgTnLwBIEa8ASBGvAEgRrwBIEa8ASBGvAEgRrwBIEa8ASBGvAEgRrwBIEa8ASBGvAEgRrwBIEa8ASBGvAEgRrwBIEa8ASBGvAEgRrwBIOYxPcC7OO9regR+4dj26RFeauWdnNqrd/uO3u1++TwnbwCIEW8AiBFvAIgRbwCIEW8AiBFvAIgRbwCIEW8AiBFvAIgRbwCIEW8AiBFvAIgRbwCIEW8AiBFvAIgRbwCIEW8AiBFvAIgRbwCIeUwPUHJs+/QI/EHnfX37Wu/G503t88q6K7wb/AlO3gAQI94AECPeABAj3gAQI94AECPeABAj3gAQI94AECPeABAj3gAQI94AECPeABAj3gAQI94AECPeABAj3gAQI94AECPeABAj3gAQ85ge4NXO+5oegR/q2PZvX7vyXq2sy2v4b/DTOHkDQIx4A0CMeANAjHgDQIx4A0CMeANAjHgDQIx4A0CMeANAjHgDQIx4A0CMeANAjHgDQIx4A0CMeANAjHgDQIx4A0CMeANAjHgDQMzH8/mcnuGljm3/9rXnfY2s+25W9nnK1POdeieLz2iF7/fz3u3dmOLkDQAx4g0AMeINADHiDQAx4g0AMeINADHiDQAx4g0AMeINADHiDQAx4g0AMeINADHiDQAx4g0AMeINADHiDQAx4g0AMeINADHiDQAxH8/nc3oG/qBj27997Xlfv22Or5iaubjulKl3Y0Xx+dpn/o+TNwDEiDcAxIg3AMSINwDEiDcAxIg3AMSINwDEiDcAxIg3AMSINwDEiDcAxIg3AMSINwDEiDcAxIg3AMSINwDEiDcAxIg3AMSINwDEfDyfz+kZXurY9m9fe97Xb5vjK8zMn7DyjIre7Vsorrvi3f4bTt4AECPeABAj3gAQI94AECPeABAj3gAQI94AECPeABAj3gAQI94AECPeABAj3gAQI94AECPeABAj3gAQI94AECPeABAj3gAQI94AEPOYHqDk2PZvX3ve12+b41WK97sy84qV+zXzz1e836lv0Hv1Gk7eABAj3gAQI94AECPeABAj3gAQI94AECPeABAj3gAQI94AECPeABAj3gAQI94AECPeABAj3gAQI94AECPeABAj3gAQI94AECPeABDzmB6g5Lyvb197bLt1X7DulJX7XTH1jKYU77f4HRXfjXfj5A0AMeINADHiDQAx4g0AMeINADHiDQAx4g0AMeINADHiDQAx4g0AMeINADHiDQAx4g0AMeINADHiDQAx4g0AMeINADHiDQAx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" alt="QR-код з посиланням на меню: https://example.com/menu">
+    <p class="url">example.com/menu</p>
+    
+  </div>
+  <p class="foot"><span>Демо-макет: кафе «Борщ і Бріош» вигадане.</span><span lang="en">Demo layout: Borshch & Brioche is a fictional café.</span></p>
+</main>
+</body>
+</html>

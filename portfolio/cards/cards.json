@@ -1,0 +1,443 @@
+[
+ {
+  "id": 3,
+  "slug": "telegram-bot",
+  "accent": "#4DA3FF",
+  "hl": "#F2C94C",
+  "frames": [
+   {
+    "type": "window",
+    "title": "pytest",
+    "x": 64,
+    "y": 520,
+    "w": 780,
+    "h": 400,
+    "text": {
+     "uk": "<span class=\"dim\">$</span> python -m pytest\n<span class=\"ok\">✓</span> test_busy_time_removes_conflicting_slots\n<span class=\"ok\">✓</span> test_past_slots_are_hidden_today\n<span class=\"ok\">✓</span> test_overlapping_booking_is_rejected\n<span class=\"ok\">✓</span> test_user_cannot_cancel_someone_elses_booking\n<span class=\"ok\">✓</span> test_reminder_window[exactly-2h-before]\n<span class=\"ok\">✓</span> test_missing_token_stops_with_clear_message\n<span class=\"dim\">  …ще 51 тест</span>\n<span class=\"ok\">57 passed</span> in 0.35s",
+     "en": "<span class=\"dim\">$</span> python -m pytest\n<span class=\"ok\">✓</span> test_busy_time_removes_conflicting_slots\n<span class=\"ok\">✓</span> test_past_slots_are_hidden_today\n<span class=\"ok\">✓</span> test_overlapping_booking_is_rejected\n<span class=\"ok\">✓</span> test_user_cannot_cancel_someone_elses_booking\n<span class=\"ok\">✓</span> test_reminder_window[exactly-2h-before]\n<span class=\"ok\">✓</span> test_missing_token_stops_with_clear_message\n<span class=\"dim\">  …51 more</span>\n<span class=\"ok\">57 passed</span> in 0.35s"
+    }
+   },
+   {
+    "type": "window",
+    "title": ".env",
+    "x": 64,
+    "y": 960,
+    "w": 560,
+    "h": 180,
+    "z": 2,
+    "text": "<span class=\"c\">BOT_TOKEN</span>=<span class=\"dim\">••••••••••:•••••••••••••</span>\n<span class=\"c\">ADMIN_ID</span>=123456789\n<span class=\"c\">TZ</span>=Europe/Kyiv"
+   },
+   {
+    "type": "phone",
+    "src": "../screenshots/bot-chat-1.png",
+    "x": 880,
+    "y": 500,
+    "w": 300,
+    "h": 640,
+    "z": 3
+   },
+   {
+    "type": "phone",
+    "src": "../screenshots/bot-chat-2.png",
+    "x": 1236,
+    "y": 470,
+    "w": 300,
+    "h": 640,
+    "z": 4
+   }
+  ],
+  "uk": {
+   "labels": [
+    "Демо-проєкт",
+    "Python · aiogram 3 · SQLite",
+    "57 автотестів"
+   ],
+   "kicker": "Telegram-бот · запис клієнтів",
+   "title": "Бот запису до барбершопу",
+   "lead": "Клієнт обирає послугу, майстра й вільний час кнопками, а бот нагадує про візит і повідомляє власника.",
+   "category": "Telegram-боти",
+   "body": [
+    "Telegram-бот для запису до вигаданого барбершопу «Гострий кут». Демо-проєкт: заклад, майстри й адреса вигадані.",
+    "Запис у кілька кроків на кнопках: послуга з ціною й тривалістю, майстер, дата, вільний час і підтвердження. На кожному кроці є «Назад» і «Скасувати». Вільний час рахується з графіка роботи, тривалості послуги й зайнятих записів, а перед збереженням бот ще раз перевіряє слот, тож двоє клієнтів не запишуться на той самий час.",
+    "Є «Мої записи» зі скасуванням, нагадування за 2 години до візиту, повідомлення власнику про нові й скасовані записи та команда /today. 57 автотестів, серед них повний сценарій запису з імітацією Telegram."
+   ],
+   "tags": [
+    "telegrambot",
+    "python",
+    "aiogram",
+    "sqlite",
+    "автоматизація"
+   ]
+  },
+  "en": {
+   "labels": [
+    "Demo project",
+    "Python · aiogram 3 · SQLite",
+    "57 automated tests"
+   ],
+   "kicker": "Telegram bot · bookings",
+   "title": "Barbershop booking bot",
+   "lead": "Clients pick a service, a barber and a free time with buttons; the bot sends reminders and notifies the owner.",
+   "category": "Telegram bots",
+   "body": [
+    "A Telegram bot for booking at a fictional barbershop. Demo project: the shop, barbers and address are made up.",
+    "Booking takes a few button steps: service with price and duration, barber, date, free time and confirmation, with Back and Cancel on every step. Free times come from opening hours, service length and existing bookings, and the slot is checked again before saving, so two clients can't book the same time.",
+    "It has \"My bookings\" with cancellation, a reminder 2 hours before the visit, owner notifications for new and cancelled bookings, and a /today command. 57 automated tests, including the full booking flow against a fake Telegram API."
+   ],
+   "tags": [
+    "telegrambot",
+    "python",
+    "aiogram",
+    "sqlite",
+    "automation"
+   ]
+  }
+ },
+ {
+  "id": 4,
+  "slug": "price-scraper",
+  "accent": "#F2B84B",
+  "hl": "#F2B84B",
+  "frames": [
+   {
+    "type": "window",
+    "title": "bash",
+    "x": 64,
+    "y": 500,
+    "w": 850,
+    "h": 500,
+    "text": "<span class=\"dim\">$</span> python scrape.py demo/index.html\nProducts: 12 found, compared with run #1\n<span class=\"c\">Changes: 8</span>\n  <span class=\"y\">Price up     </span> <span class=\"dim\">FK-B01</span> Ramen bowl      $56.00 → $59.00   <span class=\"y\">+5.4%</span>\n  <span class=\"y\">Price up     </span> <span class=\"dim\">FK-P03</span> Serving platter $88.00 → $94.00   <span class=\"y\">+6.8%</span>\n  <span class=\"ok\">Price down   </span> <span class=\"dim\">FK-M01</span> Morning mug     $34.00 → $31.00   <span class=\"ok\">−8.8%</span>\n  <span class=\"ok\">Price down   </span> <span class=\"dim\">FK-V03</span> Small moon jar  $120.00 → $112.00 <span class=\"ok\">−6.7%</span>\n  <span class=\"c\">New product  </span> <span class=\"dim\">FK-V04</span> Bottle vase     $58.00\n  <span class=\"r\">Removed      </span> <span class=\"dim\">FK-P01</span> Side plate      $24.00\n  <span class=\"r\">Sold out     </span> <span class=\"dim\">FK-B03</span> Nesting bowls   $78.00\n  <span class=\"ok\">Back in stock</span> <span class=\"dim\">FK-M03</span> Stacking cups   $42.00\n<span class=\"ok\">Saved</span> prices.xlsx"
+   },
+   {
+    "type": "window",
+    "title": "scrape.py",
+    "x": 944,
+    "y": 530,
+    "w": 592,
+    "h": 250,
+    "z": 2,
+    "text": {
+     "uk": "<span class=\"dim\"># scrape.py: що збирати зі сторінки</span>\nfor card in soup.select(<span class=\"y\">\"[data-sku]\"</span>):\n    name  = card.select_one(<span class=\"y\">\".product__name\"</span>)\n    price = card.select_one(<span class=\"y\">\".product__price\"</span>)\n    stock = card.select_one(<span class=\"y\">\".product__stock\"</span>)",
+     "en": "<span class=\"dim\"># scrape.py: what to collect from the page</span>\nfor card in soup.select(<span class=\"y\">\"[data-sku]\"</span>):\n    name  = card.select_one(<span class=\"y\">\".product__name\"</span>)\n    price = card.select_one(<span class=\"y\">\".product__price\"</span>)\n    stock = card.select_one(<span class=\"y\">\".product__stock\"</span>)"
+    }
+   },
+   {
+    "type": "window",
+    "title": "prices.xlsx — Changes",
+    "src": "../screenshots/scraper-changes.png",
+    "pos": "left top",
+    "x": 700,
+    "y": 890,
+    "w": 836,
+    "h": 279,
+    "z": 3
+   }
+  ],
+  "uk": {
+   "labels": [
+    "Демо-проєкт",
+    "Python · BeautifulSoup · openpyxl",
+    "Історія цін в Excel"
+   ],
+   "kicker": "Парсинг · моніторинг цін",
+   "title": "Парсер цін зі звітом змін",
+   "lead": "Скрипт збирає товари й ціни зі сторінки магазину і показує в Excel, що подорожчало, подешевшало чи зникло.",
+   "category": "Парсинг даних",
+   "body": [
+    "Python-скрипт, який читає сторінку інтернет-магазину за посиланням або з файлу й збирає артикул, назву, категорію, ціну та наявність кожного товару. Демо-проєкт: магазин вигаданий, парсинг показано на його демо-сторінці.",
+    "Кожен запуск додає знімок цін в історію. Аркуш змін порівнює з минулим запуском: ціна зросла чи знизилась, нові й зниклі товари, «закінчився» і «знову в наявності». Різниця й відсоток рахуються формулами Excel.",
+    "Під інший сайт скрипт налаштовується заміною кількох CSS-селекторів. Якщо сторінка не відкрилась, товарів не знайдено або файл відкритий в Excel, скрипт пише зрозуміле повідомлення."
+   ],
+   "tags": [
+    "парсинг",
+    "python",
+    "beautifulsoup",
+    "excel",
+    "моніторингцін"
+   ]
+  },
+  "en": {
+   "labels": [
+    "Demo project",
+    "Python · BeautifulSoup · openpyxl",
+    "Price history in Excel"
+   ],
+   "kicker": "Scraping · price monitoring",
+   "title": "Price scraper with a change report",
+   "lead": "A script collects products and prices from a shop page and shows in Excel what went up, down or disappeared.",
+   "category": "Web scraping",
+   "body": [
+    "A Python script that reads a shop page from a URL or a saved file and collects the SKU, name, category, price and stock of every product. Demo project: the shop is fictional and the scraping runs on its demo page.",
+    "Each run adds a price snapshot to the history. The Changes sheet compares with the previous run: price up or down, new and removed products, sold out and back in stock. Difference and percent are Excel formulas.",
+    "It adapts to another site by changing a few CSS selectors. If the page can't be opened, no products are found or the file is open in Excel, it prints a clear message."
+   ],
+   "tags": [
+    "webscraping",
+    "python",
+    "beautifulsoup",
+    "excel",
+    "pricemonitoring"
+   ]
+  }
+ },
+ {
+  "id": 9,
+  "slug": "dashboard",
+  "accent": "#E9A66B",
+  "hl": "#E9A66B",
+  "frames": [
+   {
+    "type": "browser",
+    "src": "../screenshots/dashboard-dark-desktop.png",
+    "addr": "pinewick-demo / dashboard",
+    "x": 64,
+    "y": 486,
+    "w": 1130,
+    "h": 622
+   },
+   {
+    "type": "phone",
+    "src": "../screenshots/dashboard-dark-mobile.png",
+    "x": 1226,
+    "y": 500,
+    "w": 310,
+    "h": 660,
+    "z": 2
+   }
+  ],
+  "uk": {
+   "labels": [
+    "Демо-проєкт",
+    "HTML · CSS · JavaScript · SVG",
+    "Дані згенеровані"
+   ],
+   "kicker": "Аналітика · дашборд",
+   "title": "Дашборд продажів мережі",
+   "lead": "Виручка, замовлення й середній чек мережі кав'ярень з фільтрами за періодом і закладом та експортом у CSV.",
+   "category": "Дашборди",
+   "body": [
+    "Дашборд аналітики продажів для вигаданої мережі з трьох кав'ярень. Демо-проєкт: заклади й дані згенеровані на 360 днів.",
+    "Показники з порівнянням до попереднього періоду, графік виручки по днях, порівняння закладів, топ-8 товарів і теплова карта замовлень за днями тижня й годинами. Фільтри за періодом і закладом оновлюють усі графіки й таблицю разом.",
+    "Кожен графік можна переглянути як таблицю, відфільтровані дані вивантажуються в CSV. Графіки намальовані на SVG без бібліотек, є темна тема й керування з клавіатури."
+   ],
+   "tags": [
+    "дашборд",
+    "аналітика",
+    "javascript",
+    "svg",
+    "візуалізаціяданих"
+   ]
+  },
+  "en": {
+   "labels": [
+    "Demo project",
+    "HTML · CSS · JavaScript · SVG",
+    "Generated data"
+   ],
+   "kicker": "Analytics · dashboard",
+   "title": "Café chain sales dashboard",
+   "lead": "Revenue, orders and average check for a chain of coffee shops, with period and location filters and CSV export.",
+   "category": "Dashboards",
+   "body": [
+    "A sales analytics dashboard for a fictional chain of three coffee shops. Demo project: the locations and 360 days of data are generated.",
+    "KPIs with change vs the previous period, a daily revenue chart, a location comparison, the top 8 products and a heatmap of orders by weekday and hour. Period and location filters update every chart and the table together.",
+    "Every chart has a table view, and the filtered data exports to CSV. Charts are plain SVG with no libraries; there is a dark theme and keyboard navigation."
+   ],
+   "tags": [
+    "dashboard",
+    "analytics",
+    "javascript",
+    "svg",
+    "dataviz"
+   ]
+  }
+ },
+ {
+  "id": 10,
+  "slug": "telegram-bot",
+  "accent": "#3DD68C",
+  "hl": "#3DD68C",
+  "frames": [
+   {
+    "type": "window",
+    "title": "pytest",
+    "x": 64,
+    "y": 520,
+    "w": 780,
+    "h": 400,
+    "text": {
+     "uk": "<span class=\"dim\">$</span> python -m pytest\n<span class=\"ok\">✓</span> test_busy_time_removes_conflicting_slots\n<span class=\"ok\">✓</span> test_past_slots_are_hidden_today\n<span class=\"ok\">✓</span> test_overlapping_booking_is_rejected\n<span class=\"ok\">✓</span> test_user_cannot_cancel_someone_elses_booking\n<span class=\"ok\">✓</span> test_reminder_window[exactly-2h-before]\n<span class=\"ok\">✓</span> test_missing_token_stops_with_clear_message\n<span class=\"dim\">  …ще 51 тест</span>\n<span class=\"ok\">57 passed</span> in 0.35s",
+     "en": "<span class=\"dim\">$</span> python -m pytest\n<span class=\"ok\">✓</span> test_busy_time_removes_conflicting_slots\n<span class=\"ok\">✓</span> test_past_slots_are_hidden_today\n<span class=\"ok\">✓</span> test_overlapping_booking_is_rejected\n<span class=\"ok\">✓</span> test_user_cannot_cancel_someone_elses_booking\n<span class=\"ok\">✓</span> test_reminder_window[exactly-2h-before]\n<span class=\"ok\">✓</span> test_missing_token_stops_with_clear_message\n<span class=\"dim\">  …51 more</span>\n<span class=\"ok\">57 passed</span> in 0.35s"
+    }
+   },
+   {
+    "type": "window",
+    "title": ".env",
+    "x": 64,
+    "y": 960,
+    "w": 560,
+    "h": 180,
+    "z": 2,
+    "text": "<span class=\"c\">BOT_TOKEN</span>=<span class=\"dim\">••••••••••:•••••••••••••</span>\n<span class=\"c\">ADMIN_ID</span>=123456789\n<span class=\"c\">TZ</span>=Europe/Kyiv"
+   },
+   {
+    "type": "phone",
+    "src": "../screenshots/bot-chat-1.png",
+    "x": 880,
+    "y": 500,
+    "w": 300,
+    "h": 640,
+    "z": 3
+   },
+   {
+    "type": "phone",
+    "src": "../screenshots/bot-chat-2.png",
+    "x": 1236,
+    "y": 470,
+    "w": 300,
+    "h": 640,
+    "z": 4
+   }
+  ],
+  "uk": {
+   "labels": [
+    "Демо-проєкт",
+    "Python · aiogram 3 · SQLite",
+    "57 автотестів"
+   ],
+   "kicker": "Telegram-бот · запис клієнтів",
+   "title": "Бот запису до барбершопу",
+   "lead": "Клієнт обирає послугу, майстра й вільний час кнопками, а бот нагадує про візит і повідомляє власника.",
+   "category": "Telegram-боти",
+   "body": [
+    "Telegram-бот для запису до вигаданого барбершопу «Гострий кут». Демо-проєкт: заклад, майстри й адреса вигадані.",
+    "Запис у кілька кроків на кнопках: послуга з ціною й тривалістю, майстер, дата, вільний час і підтвердження. На кожному кроці є «Назад» і «Скасувати». Вільний час рахується з графіка роботи, тривалості послуги й зайнятих записів, а перед збереженням бот ще раз перевіряє слот, тож двоє клієнтів не запишуться на той самий час.",
+    "Є «Мої записи» зі скасуванням, нагадування за 2 години до візиту, повідомлення власнику про нові й скасовані записи та команда /today. 57 автотестів, серед них повний сценарій запису з імітацією Telegram."
+   ],
+   "tags": [
+    "telegrambot",
+    "python",
+    "aiogram",
+    "sqlite",
+    "автоматизація"
+   ]
+  },
+  "en": {
+   "labels": [
+    "Demo project",
+    "Python · aiogram 3 · SQLite",
+    "57 automated tests"
+   ],
+   "kicker": "Telegram bot · bookings",
+   "title": "Barbershop booking bot",
+   "lead": "Clients pick a service, a barber and a free time with buttons; the bot sends reminders and notifies the owner.",
+   "category": "Telegram bots",
+   "body": [
+    "A Telegram bot for booking at a fictional barbershop. Demo project: the shop, barbers and address are made up.",
+    "Booking takes a few button steps: service with price and duration, barber, date, free time and confirmation, with Back and Cancel on every step. Free times come from opening hours, service length and existing bookings, and the slot is checked again before saving, so two clients can't book the same time.",
+    "It has \"My bookings\" with cancellation, a reminder 2 hours before the visit, owner notifications for new and cancelled bookings, and a /today command. 57 automated tests, including the full booking flow against a fake Telegram API."
+   ],
+   "tags": [
+    "telegrambot",
+    "python",
+    "aiogram",
+    "sqlite",
+    "automation"
+   ]
+  }
+ },
+ {
+  "id": 11,
+  "slug": "telegram-bot",
+  "accent": "#6EA8FF",
+  "hl": "#6EA8FF",
+  "frames": [
+   {
+    "type": "window",
+    "title": "pytest",
+    "x": 64,
+    "y": 510,
+    "w": 780,
+    "h": 450,
+    "text": {
+     "uk": "<span class=\"dim\">$</span> python -m pytest\n<span class=\"ok\">✓</span> test_busy_time_removes_conflicting_slots\n<span class=\"ok\">✓</span> test_past_slots_are_hidden_today\n<span class=\"ok\">✓</span> test_overlapping_booking_is_rejected\n<span class=\"ok\">✓</span> test_user_cannot_cancel_someone_elses_booking\n<span class=\"ok\">✓</span> test_reminder_window[exactly-2h-before]\n<span class=\"ok\">✓</span> test_missing_token_stops_with_clear_message\n<span class=\"dim\">  …ще 51 тест</span>\n<span class=\"ok\">57 passed</span> in 0.35s",
+     "en": "<span class=\"dim\">$</span> python -m pytest\n<span class=\"ok\">✓</span> test_busy_time_removes_conflicting_slots\n<span class=\"ok\">✓</span> test_past_slots_are_hidden_today\n<span class=\"ok\">✓</span> test_overlapping_booking_is_rejected\n<span class=\"ok\">✓</span> test_user_cannot_cancel_someone_elses_booking\n<span class=\"ok\">✓</span> test_reminder_window[exactly-2h-before]\n<span class=\"ok\">✓</span> test_missing_token_stops_with_clear_message\n<span class=\"dim\">  …51 more</span>\n<span class=\"ok\">57 passed</span> in 0.35s"
+    }
+   },
+   {
+    "type": "window",
+    "title": ".env",
+    "x": 64,
+    "y": 990,
+    "w": 560,
+    "h": 180,
+    "z": 2,
+    "text": "<span class=\"c\">BOT_TOKEN</span>=<span class=\"dim\">••••••••••:•••••••••••••</span>\n<span class=\"c\">ADMIN_ID</span>=123456789\n<span class=\"c\">TZ</span>=Europe/Kyiv"
+   },
+   {
+    "type": "phone",
+    "src": "../screenshots/bot-chat-1.png",
+    "x": 880,
+    "y": 500,
+    "w": 300,
+    "h": 640,
+    "z": 3
+   },
+   {
+    "type": "phone",
+    "src": "../screenshots/bot-chat-2.png",
+    "x": 1236,
+    "y": 470,
+    "w": 300,
+    "h": 640,
+    "z": 4
+   }
+  ],
+  "uk": {
+   "labels": [
+    "Демо-проєкт",
+    "Python · aiogram 3 · SQLite",
+    "57 автотестів"
+   ],
+   "kicker": "Telegram-бот · запис клієнтів",
+   "title": "Бот запису до барбершопу",
+   "lead": "Клієнт обирає послугу, майстра й вільний час кнопками, а бот нагадує про візит і повідомляє власника.",
+   "category": "Telegram-боти",
+   "body": [
+    "Telegram-бот для запису до вигаданого барбершопу «Гострий кут». Демо-проєкт: заклад, майстри й адреса вигадані.",
+    "Запис у кілька кроків на кнопках: послуга з ціною й тривалістю, майстер, дата, вільний час і підтвердження. На кожному кроці є «Назад» і «Скасувати». Вільний час рахується з графіка роботи, тривалості послуги й зайнятих записів, а перед збереженням бот ще раз перевіряє слот, тож двоє клієнтів не запишуться на той самий час.",
+    "Є «Мої записи» зі скасуванням, нагадування за 2 години до візиту, повідомлення власнику про нові й скасовані записи та команда /today. 57 автотестів, серед них повний сценарій запису з імітацією Telegram."
+   ],
+   "tags": [
+    "telegrambot",
+    "python",
+    "aiogram",
+    "sqlite",
+    "автоматизація"
+   ]
+  },
+  "en": {
+   "labels": [
+    "Demo project",
+    "Python · aiogram 3 · SQLite",
+    "57 automated tests"
+   ],
+   "kicker": "Telegram bot · bookings",
+   "title": "Barbershop booking bot",
+   "lead": "Clients pick a service, a barber and a free time with buttons; the bot sends reminders and notifies the owner.",
+   "category": "Telegram bots",
+   "body": [
+    "A Telegram bot for booking at a fictional barbershop. Demo project: the shop, barbers and address are made up.",
+    "Booking takes a few button steps: service with price and duration, barber, date, free time and confirmation, with Back and Cancel on every step. Free times come from opening hours, service length and existing bookings, and the slot is checked again before saving, so two clients can't book the same time.",
+    "It has \"My bookings\" with cancellation, a reminder 2 hours before the visit, owner notifications for new and cancelled bookings, and a /today command. 57 automated tests, including the full booking flow against a fake Telegram API."
+   ],
+   "tags": [
+    "telegrambot",
+    "python",
+    "aiogram",
+    "sqlite",
+    "automation"
+   ]
+  }
+ }
+]

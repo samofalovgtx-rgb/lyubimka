@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* Аватарка 1024×1024: силует у капюшоні, замість обличчя — курсор терміналу. */
+*{margin:0;box-sizing:border-box}
+html,body{width:1024px;height:1024px;overflow:hidden;background:#05070B}
+svg{display:block}
+</style>
+</head>
+<body>
+<svg id="a" width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="70%">
+      <stop offset="0" stop-color="#121B2B"/>
+      <stop offset=".55" stop-color="#090D15"/>
+      <stop offset="1" stop-color="#04060A"/>
+    </radialGradient>
+    <radialGradient id="halo" cx="50%" cy="44%" r="42%">
+      <stop offset="0" stop-color="var(--acc)" stop-opacity=".30"/>
+      <stop offset="1" stop-color="var(--acc)" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="under" cx="50%" cy="100%" r="55%">
+      <stop offset="0" stop-color="var(--acc)" stop-opacity=".28"/>
+      <stop offset="1" stop-color="var(--acc)" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cloth" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1A2232"/>
+      <stop offset=".6" stop-color="#0E131D"/>
+      <stop offset="1" stop-color="#090C13"/>
+    </linearGradient>
+    <linearGradient id="clothSide" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#000" stop-opacity=".55"/>
+      <stop offset=".3" stop-color="#000" stop-opacity="0"/>
+      <stop offset=".7" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".55"/>
+    </linearGradient>
+    <radialGradient id="void" cx="50%" cy="112%" r="70%">
+      <stop offset="0" stop-color="var(--acc)" stop-opacity=".16"/>
+      <stop offset=".5" stop-color="#05080D" stop-opacity="1"/>
+      <stop offset="1" stop-color="#010204"/>
+    </radialGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#8CA0BE" stroke-opacity=".07" stroke-width="1"/>
+    </pattern>
+    <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="1" fill="#fff" fill-opacity=".025"/>
+    </pattern>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="10" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+    <clipPath id="hoodClip"><path id="hoodPath" d="M512 140 C660 140 772 246 792 398 C806 516 780 612 742 684 C846 724 936 800 966 1024 L58 1024 C88 800 178 724 282 684 C244 612 218 516 232 398 C252 246 364 140 512 140 Z"/></clipPath>
+  </defs>
+
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect width="1024" height="1024" fill="url(#grid)"/>
+  <g id="bits" font-family="JetBrains Mono, monospace" font-size="22" fill="#8CA0BE" fill-opacity=".10"></g>
+  <circle cx="512" cy="460" r="430" fill="url(#halo)"/>
+
+  <!-- силует -->
+  <path d="M512 140 C660 140 772 246 792 398 C806 516 780 612 742 684 C846 724 936 800 966 1024 L58 1024 C88 800 178 724 282 684 C244 612 218 516 232 398 C252 246 364 140 512 140 Z" fill="url(#cloth)"/>
+  <g clip-path="url(#hoodClip)">
+    <rect width="1024" height="1024" fill="url(#clothSide)"/>
+    <rect y="560" width="1024" height="464" fill="url(#under)"/>
+    <!-- складки капюшона -->
+    <path d="M512 160 C430 190 352 270 330 380" fill="none" stroke="#2A3448" stroke-width="3" stroke-opacity=".7"/>
+    <path d="M512 160 C594 190 672 270 694 380" fill="none" stroke="#2A3448" stroke-width="3" stroke-opacity=".7"/>
+    <path d="M300 690 C360 740 430 770 512 812 C594 770 664 740 724 690" fill="none" stroke="#2A3448" stroke-width="4"/>
+    <path d="M512 812 L512 1024" stroke="#222B3C" stroke-width="3"/>
+    <path d="M440 790 C452 880 458 960 462 1024 M584 790 C572 880 566 960 562 1024" fill="none" stroke="#1E2636" stroke-width="3"/>
+  </g>
+  <!-- контурне світло по краю капюшона -->
+  <path d="M282 684 C244 612 218 516 232 398 C252 246 364 140 512 140 C660 140 772 246 792 398 C806 516 780 612 742 684" fill="none" stroke="var(--acc)" stroke-width="5" stroke-opacity=".55" filter="url(#soft)"/>
+  <path d="M282 684 C244 612 218 516 232 398 C252 246 364 140 512 140 C660 140 772 246 792 398 C806 516 780 612 742 684" fill="none" stroke="var(--acc)" stroke-width="1.6" stroke-opacity=".75"/>
+
+  <!-- порожнеча замість обличчя -->
+  <path d="M512 292 C604 292 662 376 668 470 C674 566 626 648 512 700 C398 648 350 566 356 470 C362 376 420 292 512 292 Z" fill="none" stroke="#243047" stroke-width="22"/>
+  <path d="M512 292 C604 292 662 376 668 470 C674 566 626 648 512 700 C398 648 350 566 356 470 C362 376 420 292 512 292 Z" fill="url(#void)"/>
+  <path d="M512 292 C604 292 662 376 668 470 C674 566 626 648 512 700 C398 648 350 566 356 470 C362 376 420 292 512 292 Z" fill="none" stroke="#000" stroke-opacity=".9" stroke-width="10" filter="url(#soft)"/>
+
+  <!-- курсор терміналу -->
+  <g filter="url(#glow)">
+    <text x="512" y="535" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="800" font-size="138" fill="var(--acc)" letter-spacing="-4">&gt;_</text>
+  </g>
+
+  <rect width="1024" height="1024" fill="url(#scan)"/>
+  <rect width="1024" height="1024" fill="none"/>
+</svg>
+<script>
+// Фонові «біти»: детермінований генератор, щоб варіанти не відрізнялися випадково
+(function(){
+  let s = 1337; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const g = document.getElementById("bits");
+  const chars = "01";
+  for (let row = 0; row < 30; row++) {
+    const y = 40 + row * 34;
+    let line = "";
+    for (let i = 0; i < 70; i++) line += r() < .55 ? chars[Math.floor(r() * 2)] : " ";
+    const t = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    t.setAttribute("x", 8 - r() * 20); t.setAttribute("y", y); t.textContent = line;
+    t.setAttribute("xml:space", "preserve"); t.style.whiteSpace = "pre";
+    t.setAttribute("fill-opacity", (0.03 + r() * 0.06).toFixed(3));
+    g.appendChild(t);
+  }
+})();
+window.setAccent = c => document.getElementById("a").style.setProperty("--acc", c);
+setAccent(new URLSearchParams(location.search).get("acc") || "#38E1C8");
+</script>
+</body>
+</html>

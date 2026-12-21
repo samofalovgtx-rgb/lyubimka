@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pinewick Coffee: sales overview (demo)</title>
+<meta name="description" content="Demo sales dashboard for a fictional three-location coffee chain. All data is generated.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light;
+  /* page */
+  --plane: #e8ebe6;
+  --surface: #ffffff;
+  --ink: #2b1f1a;
+  --ink-2: #645a54;
+  --hairline: rgba(43, 31, 26, 0.12);
+  --grid: #ece8e4;
+  --axis: #c9c2bc;
+  --focus: #2b1f1a;
+  /* header band */
+  --band: #2b1f1a;
+  --band-ink: #f3e9dd;
+  --band-ink-2: #bfae9f;
+  --band-line: rgba(243, 233, 221, 0.16);
+  --band-up: #8fd694;
+  --band-down: #ff9c8f;
+  /* data: locations (validated: all-pairs, light on #fff) */
+  --loc-1: #2f6fe0;
+  --loc-2: #c2378a;
+  --loc-3: #4f9a1f;
+  --mark-muted: #d9d3ce;
+  --mark-product: #7c4f2a;
+  /* sequential ramp, latte to espresso */
+  --seq-0: #feece0; --seq-1: #f5d3bb; --seq-2: #e3b28e; --seq-3: #c99065;
+  --seq-4: #ab7144; --seq-5: #87562f; --seq-6: #643d1e; --seq-7: #432a15;
+  --up: #006c10;
+  --down: #b3261e;
+  --row-alt: #f7f5f3;
+  --btn-hover: #f1eeeb;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --plane: #120e0c;
+    --surface: #1e1917;
+    --ink: #f1eae3;
+    --ink-2: #a89c93;
+    --hairline: rgba(255, 255, 255, 0.10);
+    --grid: #2f2825;
+    --axis: #4a403b;
+    --focus: #f1eae3;
+    --band: #0b0807;
+    --band-ink: #f3e9dd;
+    --band-ink-2: #a89c93;
+    --band-line: rgba(243, 233, 221, 0.12);
+    --loc-1: #4f8cf2;
+    --loc-2: #e05aa8;
+    --loc-3: #5eaa2e;
+    --mark-muted: #3d3532;
+    --mark-product: #c59366;
+    /* dark: low values recede into the surface, high values are pale */
+    --seq-0: #322318; --seq-1: #4b311d; --seq-2: #6c4627; --seq-3: #905f37;
+    --seq-4: #b27b50; --seq-5: #ce9b75; --seq-6: #e6bea1; --seq-7: #f7dfce;
+    --up: #53c556;
+    --down: #ff8a7a;
+    --row-alt: #241e1b;
+    --btn-hover: #2a2320;
+  }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--plane);
+  color: var(--ink);
+  font-family: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-variation-settings: "wdth" 100;
+  font-size: 15px;
+  line-height: 1.5;
+}
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.wrap { max-width: 1312px; margin: 0 auto; padding: 0 32px; }
+
+/* ---------- header band ---------- */
+.band {
+  background: var(--band);
+  color: var(--band-ink);
+  --focus: var(--band-ink);
+  padding: 22px 0 30px;
+}
+.top {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+}
+.brand { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.wordmark {
+  margin: 0;
+  font-size: 26px; line-height: 1;
+  font-weight: 800;
+  font-variation-settings: "wdth" 125;
+  letter-spacing: -0.01em;
+}
+.brand span { color: var(--band-ink-2); font-size: 15px; }
+.asof { color: var(--band-ink-2); font-size: 14px; margin: 0; }
+
+.filters {
+  display: flex; flex-wrap: wrap; gap: 14px 28px;
+  margin: 26px 0 30px; padding: 0; border: 0;
+}
+.seg { border: 0; margin: 0; padding: 0; min-width: 0; }
+.seg legend { padding: 0; margin-bottom: 8px; font-size: 13px; color: var(--band-ink-2); }
+.seg .opts {
+  display: inline-flex; flex-wrap: wrap; gap: 4px;
+  padding: 4px; border-radius: 999px; border: 1px solid var(--band-line);
+}
+.seg label { position: relative; }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.seg span {
+  display: inline-block; padding: 7px 16px; border-radius: 999px;
+  font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer;
+}
+.seg label:hover span { background: rgba(243, 233, 221, 0.08); }
+.seg input:checked + span { background: var(--band-ink); color: var(--band); }
+.seg input:focus-visible + span { outline: 2px solid var(--band-ink); outline-offset: 2px; }
+.swatch { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; }
+
+.kpis {
+  display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 0;
+  border-top: 1px solid var(--band-line);
+}
+.kpi { padding: 20px 24px 0 0; min-width: 0; }
+.kpi + .kpi { padding-left: 24px; border-left: 1px solid var(--band-line); }
+.kpi h2 { margin: 0 0 6px; font-size: 14px; font-weight: 500; color: var(--band-ink-2); }
+.kpi .val {
+  margin: 0; font-size: 34px; line-height: 1.1; font-weight: 650; letter-spacing: -0.01em;
+}
+.kpi.hero .val { font-size: 56px; font-weight: 700; letter-spacing: -0.02em; }
+.kpi .delta { margin: 8px 0 0; font-size: 14px; color: var(--band-ink-2); }
+.kpi .delta b { font-weight: 600; }
+.kpi .delta .up { color: var(--band-up); }
+.kpi .delta .down { color: var(--band-down); }
+
+/* ---------- panels ---------- */
+main { padding: 28px 0 8px; }
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px; }
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 4px;
+  padding: 20px 22px 22px;
+  min-width: 0;
+}
+.w8 { grid-column: span 8; }
+.w4 { grid-column: span 4; }
+.w12 { grid-column: span 12; }
+.ph { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.ph h3 { margin: 0; font-size: 18px; font-weight: 650; line-height: 1.3; }
+.ph p { margin: 2px 0 0; font-size: 14px; color: var(--ink-2); }
+.tbtn {
+  flex: none; background: none; border: 1px solid var(--hairline); border-radius: 999px;
+  padding: 5px 12px; font-size: 13px; color: var(--ink-2); cursor: pointer;
+}
+.tbtn:hover { background: var(--btn-hover); color: var(--ink); }
+.btn {
+  white-space: nowrap; flex: none;
+  background: var(--ink); color: var(--surface); border: 0; border-radius: 999px;
+  padding: 8px 16px; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.btn:hover { opacity: 0.9; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: -4px 0 10px; padding: 0; list-style: none; font-size: 13px; color: var(--ink-2); }
+.legend li { display: inline-flex; align-items: center; gap: 7px; }
+.key-line { width: 16px; height: 2px; border-radius: 1px; display: inline-block; }
+.chart { position: relative; width: 100%; }
+.chart svg { display: block; overflow: visible; }
+.chart svg:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: 2px; }
+svg text { font-family: inherit; fill: var(--ink-2); font-size: 12px; }
+svg .num { font-variant-numeric: tabular-nums; }
+svg .ink { fill: var(--ink); }
+svg .strong { fill: var(--ink); font-weight: 600; }
+.hit { fill: transparent; cursor: default; }
+g.row:focus { outline: none; }
+g.row:focus-visible .focusbox { stroke: var(--focus); }
+.focusbox { fill: none; stroke: transparent; stroke-width: 2; }
+.scale { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 13px; color: var(--ink-2); flex-wrap: wrap; }
+.scale .bar { width: 160px; height: 10px; border-radius: 2px; }
+.note { font-size: 13px; color: var(--ink-2); margin: 12px 0 0; }
+
+/* data tables */
+.tview { display: none; }
+.panel.show-table .tview { display: block; }
+.panel.show-table .cview { display: none; }
+.tscroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th { font-weight: 600; color: var(--ink-2); font-size: 13px; border-bottom-color: var(--axis); }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+tbody tr:nth-child(even) td { background: var(--row-alt); }
+.tfoot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+.tfoot p { margin: 0; font-size: 13px; color: var(--ink-2); }
+.status { font-size: 13px; color: var(--ink-2); margin: 10px 0 0; }
+.status:empty { display: none; }
+
+/* tooltip */
+#tip {
+  position: fixed; z-index: 10; pointer-events: none;
+  background: var(--surface); color: var(--ink);
+  border: 1px solid var(--hairline); border-radius: 6px;
+  box-shadow: 0 6px 20px rgba(43, 31, 26, 0.16);
+  padding: 9px 12px; font-size: 13px; line-height: 1.4; min-width: 150px; max-width: 260px;
+  opacity: 0; transform: translateY(2px); transition: opacity .12s, transform .12s;
+}
+#tip.on { opacity: 1; transform: none; }
+#tip .tt { color: var(--ink-2); margin-bottom: 5px; }
+#tip .tr { display: flex; align-items: center; gap: 8px; }
+#tip .tr b { font-weight: 650; font-variant-numeric: tabular-nums; min-width: 58px; }
+#tip .tr span { color: var(--ink-2); }
+#tip .sep { border-top: 1px solid var(--grid); margin: 5px 0; }
+
+footer { padding: 24px 0 40px; font-size: 13px; color: var(--ink-2); }
+footer p { margin: 0; max-width: 72ch; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (max-width: 1100px) {
+  .kpis { grid-template-columns: 1fr 1fr; }
+  .kpi:nth-child(3) { padding-left: 0; border-left: 0; }
+  .kpi:nth-child(n+3) { border-top: 1px solid var(--band-line); margin-top: 20px; }
+  .w8, .w4 { grid-column: span 12; }
+}
+@media (max-width: 640px) {
+  .wrap { padding: 0 16px; }
+  .band { padding: 18px 0 22px; }
+  .wordmark { font-size: 21px; }
+  .filters { margin: 20px 0 22px; gap: 14px; }
+  .seg span { padding: 6px 12px; font-size: 13px; }
+  .seg .opts { border-radius: 22px; }
+  .kpis { grid-template-columns: 1fr 1fr; }
+  .kpi { padding: 16px 12px 0 0; }
+  .kpi + .kpi { padding-left: 12px; }
+  .kpi.hero { grid-column: span 2; padding-right: 0; }
+  .kpi:nth-child(2) { padding-left: 0; border-left: 0; border-top: 1px solid var(--band-line); margin-top: 16px; }
+  .kpi:nth-child(3) { padding-left: 12px; border-left: 1px solid var(--band-line); border-top: 1px solid var(--band-line); margin-top: 16px; }
+  .kpi:nth-child(4) { grid-column: span 2; padding-left: 0; border-left: 0; margin-top: 16px; }
+  .kpi.hero .val { font-size: 46px; }
+  .kpi .val { font-size: 28px; }
+  main { padding-top: 16px; }
+  .grid { gap: 12px; }
+  .panel { padding: 16px 14px 18px; }
+  .ph h3 { font-size: 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+@media (forced-colors: active) {
+  .seg input:checked + span { outline: 2px solid CanvasText; }
+}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <div class="top">
+      <div class="brand">
+        <h1 class="wordmark">Pinewick Coffee</h1>
+        <span>Sales overview</span>
+      </div>
+      <p class="asof" id="asof"></p>
+    </div>
+
+    <form class="filters" id="filters" aria-label="Filters">
+      <fieldset class="seg">
+        <legend>Period</legend>
+        <div class="opts">
+          <label><input type="radio" name="period" value="30"><span>Last 30 days</span></label>
+          <label><input type="radio" name="period" value="90" checked><span>Last 90 days</span></label>
+          <label><input type="radio" name="period" value="180"><span>Last 180 days</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="seg">
+        <legend>Location</legend>
+        <div class="opts" id="locOpts">
+          <label><input type="radio" name="loc" value="all" checked><span>All locations</span></label>
+        </div>
+      </fieldset>
+    </form>
+
+    <section class="kpis" aria-label="Key figures" aria-live="polite">
+      <div class="kpi hero"><h2>Revenue</h2><p class="val" id="k-rev"></p><p class="delta" id="d-rev"></p></div>
+      <div class="kpi"><h2>Orders</h2><p class="val" id="k-ord"></p><p class="delta" id="d-ord"></p></div>
+      <div class="kpi"><h2>Average check</h2><p class="val" id="k-avg"></p><p class="delta" id="d-avg"></p></div>
+      <div class="kpi"><h2>Busiest hour</h2><p class="val" id="k-peak"></p><p class="delta" id="d-peak"></p></div>
+    </section>
+  </div>
+</header>
+
+<main>
+  <div class="wrap grid">
+    <section class="panel w8" id="p-trend" aria-labelledby="h-trend">
+      <div class="ph">
+        <div><h3 id="h-trend">Revenue over time</h3><p id="s-trend"></p></div>
+        <button class="tbtn" type="button" aria-pressed="false">Show table</button>
+      </div>
+      <div class="cview">
+        <ul class="legend" id="lg-trend"></ul>
+        <div class="chart" id="c-trend"></div>
+      </div>
+      <div class="tview tscroll" id="t-trend"></div>
+    </section>
+
+    <section class="panel w4" id="p-loc" aria-labelledby="h-loc">
+      <div class="ph">
+        <div><h3 id="h-loc">Revenue by location</h3><p id="s-loc"></p></div>
+        <button class="tbtn" type="button" aria-pressed="false">Show table</button>
+      </div>
+      <div class="cview"><div class="chart" id="c-loc"></div><p class="note" id="n-loc"></p></div>
+      <div class="tview tscroll" id="t-loc"></div>
+    </section>
+
+    <section class="panel w8" id="p-heat" aria-labelledby="h-heat">
+      <div class="ph">
+        <div><h3 id="h-heat">When orders come in</h3><p id="s-heat"></p></div>
+        <button class="tbtn" type="button" aria-pressed="false">Show table</button>
+      </div>
+      <div class="cview">
+        <div class="chart" id="c-heat"></div>
+        <div class="scale" id="sc-heat"></div>
+      </div>
+      <div class="tview tscroll" id="t-heat"></div>
+    </section>
+
+    <section class="panel w4" id="p-prod" aria-labelledby="h-prod">
+      <div class="ph">
+        <div><h3 id="h-prod">Top products</h3><p id="s-prod"></p></div>
+        <button class="tbtn" type="button" aria-pressed="false">Show table</button>
+      </div>
+      <div class="cview"><div class="chart" id="c-prod"></div></div>
+      <div class="tview tscroll" id="t-prod"></div>
+    </section>
+
+    <section class="panel w12" id="p-table" aria-labelledby="h-table">
+      <div class="ph">
+        <div><h3 id="h-table">Daily sales</h3><p id="s-table"></p></div>
+        <button class="btn" type="button" id="export">Export CSV</button>
+      </div>
+      <div class="tscroll" id="daily"></div>
+      <div class="tfoot">
+        <p id="rowsinfo"></p>
+        <button class="tbtn" type="button" id="more" aria-expanded="false">Show all rows</button>
+      </div>
+      <p class="status" id="status" role="status"></p>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Demo project. Pinewick Coffee and its locations are made up, and every number on this page is generated by a seeded random generator, so it is the same on each load.</p>
+  </div>
+</footer>
+
+<div id="tip" role="tooltip" aria-hidden="true"></div>
+
+<script>
+"use strict";
+/* =========================================================
+   Data: generated, seeded, stable between loads
+   ========================================================= */
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const rand = mulberry32(20261130);
+function gauss() {
+  let u = 0, v = 0;
+  while (u === 0) u = rand();
+  while (v === 0) v = rand();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+
+const OPEN = 7, HOURS = 14; // 7:00 to 21:00
+const END = Date.UTC(2026, 10, 30); // last day with data: 30 Nov 2026
+const NDAYS = 360; // 180 shown at most, plus the previous 180 for comparisons
+const DAY = 86400000;
+
+const LOCS = [
+  { id: "riverside", name: "Riverside", cssVar: "--loc-1", base: 300,
+    weekday: [1.0, 0.98, 1.0, 1.02, 1.08, 1.28, 1.22], // Mon..Sun
+    hours: [3, 7, 9, 8, 7, 8, 9, 7, 6, 6, 5, 4, 3, 2], food: 1.1 },
+  { id: "oldtown", name: "Old Town", cssVar: "--loc-2", base: 215,
+    weekday: [0.86, 0.84, 0.9, 0.95, 1.1, 1.45, 1.4],
+    hours: [1, 3, 5, 6, 7, 8, 9, 9, 9, 8, 7, 5, 4, 3], food: 1.25 },
+  { id: "station", name: "Station Square", cssVar: "--loc-3", base: 270,
+    weekday: [1.08, 1.1, 1.1, 1.08, 1.02, 0.5, 0.42],
+    hours: [9, 14, 11, 6, 4, 5, 5, 3, 3, 4, 6, 5, 3, 2], food: 0.9 }
+];
+// rate = items per order; season: summer multiplier, winter multiplier
+const PRODUCTS = [
+  { name: "Flat white", price: 4.6, rate: 0.21, summer: 0.9, winter: 1.05 },
+  { name: "Cappuccino", price: 4.4, rate: 0.17, summer: 0.9, winter: 1.05 },
+  { name: "Latte", price: 4.8, rate: 0.18, summer: 0.85, winter: 1.1 },
+  { name: "Americano", price: 3.6, rate: 0.13, summer: 0.9, winter: 1.0 },
+  { name: "Espresso", price: 2.9, rate: 0.06, summer: 1.0, winter: 1.0 },
+  { name: "Iced latte", price: 5.2, rate: 0.06, summer: 1.9, winter: 0.45 },
+  { name: "Cold brew", price: 5.0, rate: 0.04, summer: 1.8, winter: 0.4 },
+  { name: "Matcha latte", price: 5.4, rate: 0.045, summer: 1.1, winter: 1.0 },
+  { name: "Chai latte", price: 5.0, rate: 0.035, summer: 0.6, winter: 1.6 },
+  { name: "Croissant", price: 3.8, rate: 0.13, food: true, summer: 1, winter: 1 },
+  { name: "Cinnamon bun", price: 4.2, rate: 0.09, food: true, summer: 0.9, winter: 1.2 },
+  { name: "Banana bread", price: 3.9, rate: 0.06, food: true, summer: 1, winter: 1 },
+  { name: "Breakfast sandwich", price: 7.5, rate: 0.075, food: true, morning: true, summer: 1, winter: 1 }
+];
+
+const days = [];     // UTC ms, oldest first
+const orders = [];   // [day][loc][hour]
+const units = [];    // [day][loc][product]
+const revenue = [];  // [day][loc]
+const ordersDay = [];// [day][loc]
+
+(function generate() {
+  for (let i = 0; i < NDAYS; i++) {
+    const t = END - (NDAYS - 1 - i) * DAY;
+    const d = new Date(t);
+    const wd = (d.getUTCDay() + 6) % 7; // 0 = Monday
+    const month = d.getUTCMonth();
+    const summer = month >= 5 && month <= 7 ? 1 : (month === 4 || month === 8 ? 0.5 : 0);
+    const winter = month === 11 || month <= 1 ? 1 : (month === 10 || month === 2 ? 0.5 : 0);
+    const growth = 1 + 0.22 * (i / NDAYS);
+    const weather = rand() < 0.05 ? 0.78 : 1; // an odd rainy day
+    days.push(t);
+    const oRow = [], uRow = [], rRow = [], odRow = [];
+    LOCS.forEach((L, li) => {
+      const season = 1 + 0.02 * summer - 0.03 * winter * (li === 1 ? 1 : 0.3);
+      let total = L.base * L.weekday[wd] * growth * season * weather * (1 + 0.07 * gauss());
+      if (li === 1 && i > NDAYS - 70) total *= 1.06; // Old Town picks up in autumn
+      const hs = L.hours.reduce((a, b) => a + b, 0);
+      const hourly = L.hours.map((w, h) => {
+        let share = w / hs;
+        if (wd >= 5) share = (L.hours[Math.min(h + 1, HOURS - 1)] * 0.6 + w * 0.4) / hs; // weekends start later
+        return Math.max(0, Math.round(total * share * (1 + 0.12 * gauss())));
+      });
+      const dayOrders = hourly.reduce((a, b) => a + b, 0);
+      const morningShare = (hourly[0] + hourly[1] + hourly[2] + hourly[3]) / Math.max(1, dayOrders);
+      let rev = 0;
+      const u = PRODUCTS.map(p => {
+        let r = p.rate * (p.food ? L.food : 1);
+        r *= 1 + (p.summer - 1) * summer + (p.winter - 1) * winter;
+        if (p.morning) r *= 0.5 + morningShare * 2;
+        const n = Math.max(0, Math.round(dayOrders * r * (1 + 0.09 * gauss())));
+        rev += n * p.price;
+        return n;
+      });
+      oRow.push(hourly); uRow.push(u); rRow.push(Math.round(rev * 100) / 100); odRow.push(dayOrders);
+    });
+    orders.push(oRow); units.push(uRow); revenue.push(rRow); ordersDay.push(odRow);
+  }
+})();
+
+/* =========================================================
+   Helpers
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent, text) {
+  const n = document.createElementNS(NS, tag);
+  if (attrs) for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (text != null) n.textContent = text;
+  if (parent) parent.appendChild(n);
+  return n;
+}
+function h(tag, attrs, parent, text) {
+  const n = document.createElement(tag);
+  if (attrs) for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (text != null) n.textContent = text;
+  if (parent) parent.appendChild(n);
+  return n;
+}
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const fmtInt = v => Math.round(v).toLocaleString("en-US");
+const fmtMoney = v => "$" + Math.round(v).toLocaleString("en-US");
+const fmtMoney2 = v => "$" + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function fmtCompact(v) {
+  const a = Math.abs(v);
+  if (a >= 1e6) return "$" + (v / 1e6).toFixed(a >= 1e7 ? 1 : 2).replace(/\.?0+$/, "") + "M";
+  if (a >= 1e4) return "$" + (v / 1e3).toFixed(0) + "K";
+  if (a >= 1e3) return "$" + (v / 1e3).toFixed(1).replace(/\.0$/, "") + "K";
+  return "$" + Math.round(v);
+}
+const fmtPct = v => (v > 0 ? "+" : v < 0 ? "\u2212" : "") + Math.abs(v * 100).toFixed(1) + "%";
+const dShort = t => new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+const dLong = t => new Date(t).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+const dISO = t => new Date(t).toISOString().slice(0, 10);
+const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const WEEKDAYS_LONG = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+function hourLabel(h24) {
+  if (h24 === 12) return "noon";
+  const s = h24 % 12 === 0 ? 12 : h24 % 12;
+  return s + (h24 < 12 ? "am" : "pm");
+}
+function hourRange(h24) {
+  const f = x => x === 12 ? "noon" : (x % 12 || 12) + (x < 12 ? " am" : " pm");
+  const a = h24, b = h24 + 1;
+  if (a !== 12 && b !== 12 && (a < 12) === (b < 12)) return (a % 12 || 12) + "\u2013" + f(b);
+  return f(a) + "\u2013" + f(b);
+}
+function niceStep(raw) {
+  const p = Math.pow(10, Math.floor(Math.log10(raw)));
+  const f = raw / p;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
+}
+function hexToRgb(h) { h = h.replace("#", ""); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); }
+function rampColor(stops, t) {
+  t = Math.max(0, Math.min(1, t));
+  const x = t * (stops.length - 1), i = Math.min(Math.floor(x), stops.length - 2), f = x - i;
+  const a = hexToRgb(stops[i]), b = hexToRgb(stops[i + 1]);
+  return "rgb(" + a.map((v, k) => Math.round(v + (b[k] - v) * f)).join(",") + ")";
+}
+function relLum(rgbStr) {
+  const [r, g, b] = rgbStr.match(/\d+/g).map(Number).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+// bar path: square at the baseline (x0), 4px rounded data end
+function barPath(x0, y, w, hgt, r) {
+  r = Math.min(r, w, hgt / 2);
+  if (w <= 0) return "";
+  return `M${x0},${y}H${x0 + w - r}Q${x0 + w},${y} ${x0 + w},${y + r}V${y + hgt - r}Q${x0 + w},${y + hgt} ${x0 + w - r},${y + hgt}H${x0}Z`;
+}
+
+/* tooltip */
+const tip = $("#tip");
+function showTip(title, rows, x, y) {
+  tip.replaceChildren();
+  h("div", { class: "tt" }, tip, title);
+  rows.forEach(r => {
+    if (r === "sep") { h("div", { class: "sep" }, tip); return; }
+    const row = h("div", { class: "tr" }, tip);
+    if (r.color) { const k = h("i", { class: "key-line" }, row); k.style.background = r.color; }
+    h("b", null, row, r.value);
+    h("span", null, row, r.label);
+  });
+  tip.classList.add("on");
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  let left = x + 14, top = y - th - 12;
+  if (left + tw > window.innerWidth - 8) left = x - tw - 14;
+  if (left < 8) left = 8;
+  if (top < 8) top = y + 18;
+  tip.style.left = left + "px"; tip.style.top = top + "px";
+}
+function hideTip() { tip.classList.remove("on"); }
+function anchorOf(node) { const b = node.getBoundingClientRect(); return [b.left + b.width / 2, b.top]; }
+
+function makeTable(host, head, rows, numericCols) {
+  host.replaceChildren();
+  const t = h("table", null, host);
+  const tr = h("tr", null, h("thead", null, t));
+  head.forEach((c, i) => h("th", { scope: "col", class: numericCols.includes(i) ? "n" : "" }, tr, c));
+  const tb = h("tbody", null, t);
+  rows.forEach(r => {
+    const row = h("tr", null, tb);
+    r.forEach((c, i) => h("td", { class: numericCols.includes(i) ? "n" : "" }, row, c));
+  });
+}
+
+/* =========================================================
+   State and aggregation
+   ========================================================= */
+const state = { period: 90, loc: "all" };
+const locIdx = () => state.loc === "all" ? LOCS.map((_, i) => i) : [LOCS.findIndex(l => l.id === state.loc)];
+function rangeIdx(period, back) { // back = 0 current, 1 previous
+  const end = NDAYS - back * period;
+  return [end - period, end];
+}
+function sumRange([a, b], li) {
+  let rev = 0, ord = 0;
+  for (let i = a; i < b; i++) for (const l of li) { rev += revenue[i][l]; ord += ordersDay[i][l]; }
+  return { rev, ord, avg: ord ? rev / ord : 0 };
+}
+function heatData([a, b], li) {
+  const sum = Array.from({ length: 7 }, () => new Array(HOURS).fill(0));
+  const cnt = new Array(7).fill(0);
+  for (let i = a; i < b; i++) {
+    const wd = (new Date(days[i]).getUTCDay() + 6) % 7;
+    cnt[wd]++;
+    for (const l of li) for (let hh = 0; hh < HOURS; hh++) sum[wd][hh] += orders[i][l][hh];
+  }
+  return sum.map((row, w) => row.map(v => cnt[w] ? v / cnt[w] : 0));
+}
+
+/* =========================================================
+   Rendering
+   ========================================================= */
+const locColor = i => css(LOCS[i].cssVar);
+const periodText = () => "last " + state.period + " days";
+const scopeText = () => state.loc === "all" ? "all locations" : LOCS[locIdx()[0]].name;
+
+function renderKPIs() {
+  const li = locIdx();
+  const cur = sumRange(rangeIdx(state.period, 0), li);
+  const prev = sumRange(rangeIdx(state.period, 1), li);
+  $("#k-rev").textContent = fmtMoney(cur.rev);
+  $("#k-ord").textContent = fmtInt(cur.ord);
+  $("#k-avg").textContent = fmtMoney2(cur.avg);
+  const delta = (id, a, b) => {
+    const p = b ? (a - b) / b : 0;
+    const host = $(id); host.replaceChildren();
+    const s = h("b", { class: p >= 0 ? "up" : "down" }, host, (p >= 0 ? "\u25B2 " : "\u25BC ") + fmtPct(p));
+    s.setAttribute("aria-label", (p >= 0 ? "up " : "down ") + Math.abs(p * 100).toFixed(1) + " percent");
+    host.appendChild(document.createTextNode(" vs prior " + state.period + " days"));
+  };
+  delta("#d-rev", cur.rev, prev.rev);
+  delta("#d-ord", cur.ord, prev.ord);
+  delta("#d-avg", cur.avg, prev.avg);
+  const heat = heatData(rangeIdx(state.period, 0), li);
+  let best = [0, 0, -1];
+  heat.forEach((row, w) => row.forEach((v, hh) => { if (v > best[2]) best = [w, hh, v]; }));
+  $("#k-peak").textContent = WEEKDAYS[best[0]] + " " + hourRange(OPEN + best[1]);
+  $("#d-peak").textContent = Math.round(best[2]) + " orders in that hour on average";
+}
+
+/* ---------- line chart ---------- */
+function trendSeries() {
+  const [a, b] = rangeIdx(state.period, 0);
+  const smooth = state.period > 30;
+  const li = locIdx();
+  const xs = [], series = li.map(l => ({ l, vals: [] }));
+  for (let i = a; i < b; i++) {
+    xs.push(days[i]);
+    series.forEach(s => {
+      if (!smooth) s.vals.push(revenue[i][s.l]);
+      else { let t = 0; for (let k = i - 6; k <= i; k++) t += revenue[k][s.l]; s.vals.push(t / 7); }
+    });
+  }
+  return { xs, series, smooth };
+}
+function renderTrend() {
+  const host = $("#c-trend");
+  const { xs, series, smooth } = trendSeries();
+  $("#s-trend").textContent = (smooth ? "Daily revenue, 7-day average, " : "Daily revenue, ") + periodText() + ", " + scopeText();
+  // legend (2+ series)
+  const lg = $("#lg-trend"); lg.replaceChildren();
+  if (series.length > 1) series.forEach(s => {
+    const li = h("li", null, lg); const k = h("i", { class: "key-line" }, li); k.style.background = locColor(s.l);
+    li.appendChild(document.createTextNode(LOCS[s.l].name));
+  });
+  // table twin (built first so it is ready even while the chart is hidden)
+  makeTable($("#t-trend"), ["Date"].concat(series.map(s => LOCS[s.l].name)).concat(series.length > 1 ? ["All locations"] : []),
+    xs.map((t, i) => [dISO(t)].concat(series.map(s => fmtMoney(s.vals[i]))).concat(series.length > 1 ? [fmtMoney(series.reduce((a, s) => a + s.vals[i], 0))] : [])).reverse(),
+    series.map((_, k) => k + 1).concat(series.length > 1 ? [series.length + 1] : []));
+  const W = host.clientWidth, narrow = W < 560;
+  if (!W) return;
+  const H = narrow ? 220 : 262;
+  const m = { l: 48, r: narrow ? 14 : 124, t: 10, b: 28 };
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+  let max = 0; series.forEach(s => s.vals.forEach(v => { if (v > max) max = v; }));
+  const step = niceStep(max / 4), top = Math.ceil(max / step) * step;
+  const X = i => m.l + (xs.length === 1 ? 0 : i * pw / (xs.length - 1));
+  const Y = v => m.t + ph - v / top * ph;
+
+  host.replaceChildren();
+  const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, tabindex: 0, role: "img",
+    "aria-label": "Line chart of daily revenue by location. Use left and right arrow keys to read values. A table view is available." }, host);
+  // grid + y ticks
+  for (let v = 0; v <= top + 1e-9; v += step) {
+    el("line", { x1: m.l, x2: m.l + pw, y1: Y(v), y2: Y(v), stroke: v === 0 ? css("--axis") : css("--grid"), "stroke-width": 1, "shape-rendering": "crispEdges" }, svg);
+    el("text", { x: m.l - 8, y: Y(v) + 4, "text-anchor": "end", class: "num" }, svg, fmtCompact(v));
+  }
+  // x ticks
+  const nt = narrow ? 3 : 6;
+  for (let k = 0; k < nt; k++) {
+    const i = Math.round(k * (xs.length - 1) / (nt - 1));
+    el("text", { x: X(i), y: H - 8, "text-anchor": k === 0 ? "start" : k === nt - 1 ? "end" : "middle" }, svg, dShort(xs[i]));
+  }
+  // lines
+  series.forEach(s => {
+    const d = s.vals.map((v, i) => (i ? "L" : "M") + X(i).toFixed(1) + "," + Y(v).toFixed(1)).join("");
+    el("path", { d, fill: "none", stroke: locColor(s.l), "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+  });
+  // end dots + end labels (with leader lines when nudged)
+  const ends = series.map(s => ({ s, y: Y(s.vals[s.vals.length - 1]), v: s.vals[s.vals.length - 1] })).sort((a, b) => a.y - b.y);
+  if (!narrow) {
+    const gap = 36; const pos = ends.map(e => e.y);
+    for (let k = 1; k < pos.length; k++) if (pos[k] - pos[k - 1] < gap) pos[k] = pos[k - 1] + gap;
+    const over = pos.length ? pos[pos.length - 1] - (m.t + ph) : 0;
+    if (over > 0) for (let k = 0; k < pos.length; k++) pos[k] -= over;
+    ends.forEach((e, k) => {
+      const lx = m.l + pw + 14;
+      if (Math.abs(pos[k] - e.y) > 2) el("path", { d: `M${m.l + pw + 6},${e.y}L${lx - 4},${pos[k]}`, stroke: css("--axis"), fill: "none" }, svg);
+      el("text", { x: lx, y: pos[k] - 2, class: "ink" }, svg, LOCS[e.s.l].name);
+      el("text", { x: lx, y: pos[k] + 13, class: "num" }, svg, fmtMoney(e.v) + "/day");
+    });
+  }
+  ends.forEach(e => el("circle", { cx: X(xs.length - 1), cy: e.y, r: 4, fill: locColor(e.s.l), stroke: css("--surface"), "stroke-width": 2 }, svg));
+
+  // crosshair layer
+  const cross = el("g", { visibility: "hidden" }, svg);
+  const vline = el("line", { y1: m.t, y2: m.t + ph, stroke: css("--ink-2"), "stroke-width": 1 }, cross);
+  const dots = series.map(s => el("circle", { r: 4, fill: locColor(s.l), stroke: css("--surface"), "stroke-width": 2 }, cross));
+  const hit = el("rect", { x: m.l, y: m.t, width: pw, height: ph, class: "hit" }, svg);
+  let cur = -1;
+  function show(i, cx, cy) {
+    cur = i;
+    cross.setAttribute("visibility", "visible");
+    vline.setAttribute("x1", X(i)); vline.setAttribute("x2", X(i));
+    series.forEach((s, k) => { dots[k].setAttribute("cx", X(i)); dots[k].setAttribute("cy", Y(s.vals[i])); });
+    const rows = series.map(s => ({ value: fmtMoney(s.vals[i]), label: LOCS[s.l].name, color: locColor(s.l) }))
+      .sort((a, b) => parseFloat(b.value.replace(/[$,]/g, "")) - parseFloat(a.value.replace(/[$,]/g, "")));
+    if (series.length > 1) { rows.push("sep"); rows.push({ value: fmtMoney(series.reduce((t, s) => t + s.vals[i], 0)), label: "All locations" }); }
+    const r = svg.getBoundingClientRect();
+    showTip(dLong(xs[i]) + (smooth ? ", 7-day avg" : ""), rows, cx != null ? cx : r.left + X(i), cy != null ? cy : r.top + m.t + 20);
+  }
+  function hide() { cross.setAttribute("visibility", "hidden"); hideTip(); }
+  hit.addEventListener("pointermove", ev => {
+    const r = svg.getBoundingClientRect();
+    const i = Math.max(0, Math.min(xs.length - 1, Math.round((ev.clientX - r.left - m.l) / pw * (xs.length - 1))));
+    show(i, ev.clientX, ev.clientY);
+  });
+  hit.addEventListener("pointerleave", hide);
+  svg.addEventListener("keydown", ev => {
+    if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") {
+      ev.preventDefault();
+      const i = cur < 0 ? xs.length - 1 : Math.max(0, Math.min(xs.length - 1, cur + (ev.key === "ArrowRight" ? 1 : -1)));
+      show(i);
+    } else if (ev.key === "Escape") hide();
+  });
+  svg.addEventListener("focus", () => show(cur < 0 ? xs.length - 1 : cur));
+  svg.addEventListener("blur", hide);
+
+}
+
+/* ---------- horizontal bars (shared by locations and products) ---------- */
+function hbars(host, rows, opt) {
+  const W = host.clientWidth;
+  if (!W) return;
+  const labelW = opt.labelW(W), valW = 64;
+  const rowH = opt.rowH, barH = opt.barH;
+  const H = rows.length * rowH + 4;
+  const bx = labelW, bw = Math.max(40, W - labelW - valW);
+  const max = Math.max(...rows.map(r => r.value)) || 1;
+  host.replaceChildren();
+  const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "list", "aria-label": opt.aria }, host);
+  el("line", { x1: bx, x2: bx, y1: 0, y2: H, stroke: css("--axis"), "shape-rendering": "crispEdges" }, svg);
+  rows.forEach((r, i) => {
+    const y0 = i * rowH, by = y0 + (rowH - barH) / 2;
+    const g = el("g", { class: "row", tabindex: 0, role: "listitem", "aria-label": r.aria }, svg);
+    el("rect", { x: 0, y: y0 + 1, width: W, height: rowH - 2, class: "hit" }, g);
+    el("rect", { x: -4, y: y0 + 1, width: W + 6, height: rowH - 2, rx: 4, class: "focusbox" }, g);
+    if (r.sub) {
+      el("text", { x: 0, y: by + barH / 2 - 3, class: "ink" }, g, r.label);
+      el("text", { x: 0, y: by + barH / 2 + 12 }, g, r.sub);
+    } else {
+      el("text", { x: 0, y: by + barH / 2 + 4, class: "ink" }, g, r.label);
+    }
+    const w = r.value / max * bw;
+    const bar = el("path", { d: barPath(bx, by, w, barH, 4), fill: r.color }, g);
+    el("text", { x: bx + w + 6, y: by + barH / 2 + 4, class: "num ink" }, g, r.valueText);
+    const on = (x, y) => { bar.setAttribute("opacity", "0.82"); showTip(r.tipTitle, r.tip, x, y); };
+    const off = () => { bar.removeAttribute("opacity"); hideTip(); };
+    g.addEventListener("pointermove", ev => on(ev.clientX, ev.clientY));
+    g.addEventListener("pointerleave", off);
+    g.addEventListener("focus", () => { const [x, y] = anchorOf(bar); on(x, y); });
+    g.addEventListener("blur", off);
+  });
+}
+
+function renderLocations() {
+  const cur = rangeIdx(state.period, 0), prev = rangeIdx(state.period, 1);
+  const data = LOCS.map((L, i) => ({ i, c: sumRange(cur, [i]), p: sumRange(prev, [i]) }));
+  const total = data.reduce((t, d) => t + d.c.rev, 0);
+  const sel = state.loc === "all" ? -1 : locIdx()[0];
+  $("#s-loc").textContent = "Share of chain revenue, " + periodText();
+  $("#n-loc").textContent = sel < 0 ? "" : "The location filter highlights " + LOCS[sel].name + "; the other two stay for comparison.";
+  makeTable($("#t-loc"), ["Location", "Revenue", "Share", "Orders", "Change"],
+    data.map(d => [LOCS[d.i].name, fmtMoney(d.c.rev), Math.round(d.c.rev / total * 100) + "%", fmtInt(d.c.ord), fmtPct(d.p.rev ? (d.c.rev - d.p.rev) / d.p.rev : 0)]), [1, 2, 3, 4]);
+  const host = $("#c-loc");
+  const W = host.clientWidth;
+  if (!W) return;
+  const rowH = 88, barH = 22, valW = 60, bw = W - valW;
+  const H = data.length * rowH - 10;
+  const max = Math.max(...data.map(d => d.c.rev));
+  host.replaceChildren();
+  const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "list", "aria-label": "Revenue by location" }, host);
+  data.forEach((d, k) => {
+    const y0 = k * rowH, by = y0 + 24;
+    const share = d.c.rev / total, ch = d.p.rev ? (d.c.rev - d.p.rev) / d.p.rev : 0;
+    const g = el("g", { class: "row", tabindex: 0, role: "listitem",
+      "aria-label": LOCS[d.i].name + ": " + fmtMoney(d.c.rev) + ", " + Math.round(share * 100) + " percent of revenue, " + fmtPct(ch) + " versus prior " + state.period + " days" }, svg);
+    el("rect", { x: 0, y: y0, width: W, height: rowH - 12, class: "hit" }, g);
+    el("rect", { x: -6, y: y0 - 2, width: W + 10, height: rowH - 8, rx: 4, class: "focusbox" }, g);
+    const t = el("text", { x: 0, y: y0 + 14, class: "ink" }, g, LOCS[d.i].name);
+    t.style.fontSize = "14px"; t.style.fontWeight = 600;
+    const w = d.c.rev / max * bw;
+    const color = sel < 0 || sel === d.i ? locColor(d.i) : css("--mark-muted");
+    const bar = el("path", { d: barPath(0, by, w, barH, 4), fill: color }, g);
+    el("text", { x: w + 6, y: by + barH / 2 + 4, class: "num ink" }, g, fmtCompact(d.c.rev));
+    const sub = el("text", { x: 0, y: by + barH + 18 }, g, Math.round(share * 100) + "% of total, ");
+    const ts = el("tspan", null, sub, (ch >= 0 ? "\u25B2 " : "\u25BC ") + fmtPct(ch));
+    ts.style.fill = css(ch >= 0 ? "--up" : "--down"); ts.style.fontWeight = 600;
+    el("tspan", null, sub, " vs prior " + state.period + " days");
+    const on = (x, y) => {
+      bar.setAttribute("opacity", "0.82");
+      showTip(LOCS[d.i].name + ", " + periodText(), [{ value: fmtMoney(d.c.rev), label: "revenue" }, { value: fmtInt(d.c.ord), label: "orders" },
+        { value: fmtMoney2(d.c.avg), label: "average check" }, { value: fmtMoney(d.p.rev), label: "prior " + state.period + " days" }], x, y);
+    };
+    const off = () => { bar.removeAttribute("opacity"); hideTip(); };
+    g.addEventListener("pointermove", ev => on(ev.clientX, ev.clientY));
+    g.addEventListener("pointerleave", off);
+    g.addEventListener("focus", () => { const [x, y] = anchorOf(bar); on(x, y); });
+    g.addEventListener("blur", off);
+  });
+}
+
+function renderProducts() {
+  const [a, b] = rangeIdx(state.period, 0), li = locIdx();
+  const tot = PRODUCTS.map((p, k) => { let u = 0; for (let i = a; i < b; i++) for (const l of li) u += units[i][l][k]; return { p, u, rev: u * p.price }; });
+  const all = tot.reduce((t, x) => t + x.rev, 0);
+  const top = tot.slice().sort((x, y) => y.rev - x.rev).slice(0, 8);
+  $("#s-prod").textContent = "Revenue, top 8 of " + PRODUCTS.length + ", " + scopeText();
+  hbars($("#c-prod"), top.map(x => ({
+    label: x.p.name, value: x.rev, valueText: fmtCompact(x.rev), color: css("--mark-product"),
+    tipTitle: x.p.name + ", " + periodText(),
+    tip: [{ value: fmtMoney(x.rev), label: "revenue" }, { value: fmtInt(x.u), label: "sold" }, { value: (x.rev / all * 100).toFixed(1) + "%", label: "of revenue" }],
+    aria: x.p.name + ": " + fmtMoney(x.rev) + ", " + fmtInt(x.u) + " sold"
+  })), { rowH: 34, barH: 18, labelW: W => Math.min(140, W * 0.42), aria: "Top products by revenue" });
+  makeTable($("#t-prod"), ["Product", "Price", "Sold", "Revenue", "Share"],
+    tot.slice().sort((x, y) => y.rev - x.rev).map(x => [x.p.name, fmtMoney2(x.p.price), fmtInt(x.u), fmtMoney(x.rev), (x.rev / all * 100).toFixed(1) + "%"]), [1, 2, 3, 4]);
+}
+
+/* ---------- heatmap ---------- */
+function renderHeat() {
+  const host = $("#c-heat");
+  const data = heatData(rangeIdx(state.period, 0), locIdx());
+  const stops = [0, 1, 2, 3, 4, 5, 6, 7].map(k => css("--seq-" + k));
+  let max = 0, min = Infinity, best = [0, 0];
+  data.forEach((row, w) => row.forEach((v, hh) => { if (v > max) { max = v; best = [w, hh]; } if (v < min) min = v; }));
+  const span = Math.max(1e-9, max - min);
+  $("#s-heat").textContent = "Average orders per hour, " + periodText() + ", " + scopeText();
+  // table twin
+  makeTable($("#t-heat"), ["Weekday"].concat(Array.from({ length: HOURS }, (_, k) => hourLabel(OPEN + k))),
+    data.map((row, w) => [WEEKDAYS_LONG[w]].concat(row.map(v => v.toFixed(1)))), Array.from({ length: HOURS }, (_, k) => k + 1));
+  const W = host.clientWidth;
+  if (!W) return;
+  const labelW = 38, gap = 2;
+  const cw = (W - labelW) / HOURS;
+  const ch = Math.max(24, Math.min(32, cw * 0.56));
+  const H = 7 * ch + 26;
+  host.replaceChildren();
+  const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, tabindex: 0, role: "img",
+    "aria-label": "Heatmap of average orders by weekday and hour. Use arrow keys to move between cells. A table view is available." }, host);
+  const cells = [];
+  data.forEach((row, w) => {
+    el("text", { x: 0, y: w * ch + ch / 2 + 4 }, svg, WEEKDAYS[w]);
+    cells.push(row.map((v, hh) => {
+      const fill = rampColor(stops, (v - min) / span);
+      const r = el("rect", { x: labelW + hh * cw + gap / 2, y: w * ch + gap / 2, width: cw - gap, height: ch - gap, rx: 3, fill }, svg);
+      r.dataset.w = w; r.dataset.h = hh;
+      if (w === best[0] && hh === best[1] && cw - gap >= 30) {
+        const textFill = relLum(fill) > 0.36 ? "#0b0b0b" : "#ffffff";
+        const t = el("text", { x: labelW + hh * cw + cw / 2, y: w * ch + ch / 2 + 4, "text-anchor": "middle", class: "num", "pointer-events": "none" }, svg, Math.round(v));
+        t.style.fill = textFill; t.style.fontWeight = 600;
+      }
+      return r;
+    }));
+  });
+  const every = cw >= 46 ? 1 : cw >= 30 ? 2 : 3;
+  for (let hh = 0; hh < HOURS; hh += every) el("text", { x: labelW + hh * cw + cw / 2, y: H - 6, "text-anchor": "middle" }, svg, hourLabel(OPEN + hh));
+  // focus ring: surface halo plus ink line, visible on both light and dark cells
+  const ring = el("g", { visibility: "hidden", "pointer-events": "none" }, svg);
+  const ringA = el("rect", { fill: "none", stroke: css("--surface"), "stroke-width": 4, rx: 4 }, ring);
+  const ringB = el("rect", { fill: "none", stroke: css("--ink"), "stroke-width": 2, rx: 4 }, ring);
+  let pos = null;
+  function show(w, hh, x, y) {
+    pos = [w, hh];
+    const c = cells[w][hh];
+    [ringA, ringB].forEach(r => {
+      r.setAttribute("x", +c.getAttribute("x") - 1); r.setAttribute("y", +c.getAttribute("y") - 1);
+      r.setAttribute("width", +c.getAttribute("width") + 2); r.setAttribute("height", +c.getAttribute("height") + 2);
+    });
+    ring.setAttribute("visibility", "visible");
+    if (x == null) [x, y] = anchorOf(c);
+    showTip(WEEKDAYS_LONG[w] + ", " + hourRange(OPEN + hh), [{ value: data[w][hh].toFixed(1), label: "orders on average" }], x, y);
+  }
+  function hide() { ring.setAttribute("visibility", "hidden"); hideTip(); }
+  svg.addEventListener("pointermove", ev => {
+    const t = ev.target;
+    if (t.dataset && t.dataset.w != null) show(+t.dataset.w, +t.dataset.h, ev.clientX, ev.clientY); else hide();
+  });
+  svg.addEventListener("pointerleave", hide);
+  svg.addEventListener("focus", () => show(pos ? pos[0] : best[0], pos ? pos[1] : best[1]));
+  svg.addEventListener("blur", hide);
+  svg.addEventListener("keydown", ev => {
+    if (!pos) pos = best.slice();
+    let [w, hh] = pos;
+    if (ev.key === "ArrowRight") hh = Math.min(HOURS - 1, hh + 1);
+    else if (ev.key === "ArrowLeft") hh = Math.max(0, hh - 1);
+    else if (ev.key === "ArrowDown") w = Math.min(6, w + 1);
+    else if (ev.key === "ArrowUp") w = Math.max(0, w - 1);
+    else if (ev.key === "Escape") { hide(); return; }
+    else return;
+    ev.preventDefault(); show(w, hh);
+  });
+  // scale legend
+  const sc = $("#sc-heat"); sc.replaceChildren();
+  h("span", null, sc, Math.round(min) + " orders per hour");
+  const bar = h("span", { class: "bar", "aria-hidden": "true" }, sc);
+  bar.style.background = "linear-gradient(90deg," + stops.join(",") + ")";
+  h("span", null, sc, Math.round(max));
+}
+
+/* ---------- daily table + CSV ---------- */
+let showAll = false;
+function dailyRows() {
+  const [a, b] = rangeIdx(state.period, 0), li = locIdx();
+  const rows = [];
+  for (let i = b - 1; i >= a; i--) for (const l of li) {
+    const r = revenue[i][l], o = ordersDay[i][l];
+    rows.push({ date: dISO(days[i]), loc: LOCS[l].name, orders: o, revenue: r, avg: o ? r / o : 0 });
+  }
+  return rows;
+}
+function renderDaily() {
+  const rows = dailyRows();
+  $("#s-table").textContent = "One row per location per day, newest first, " + periodText() + ", " + scopeText();
+  const shown = showAll ? rows : rows.slice(0, 10);
+  makeTable($("#daily"), ["Date", "Location", "Orders", "Revenue", "Average check"],
+    shown.map(r => [r.date, r.loc, fmtInt(r.orders), fmtMoney2(r.revenue), fmtMoney2(r.avg)]), [2, 3, 4]);
+  $("#rowsinfo").textContent = "Showing " + shown.length + " of " + rows.length + " rows. The CSV export always has all " + rows.length + ".";
+  const more = $("#more");
+  more.textContent = showAll ? "Show first 10 rows" : "Show all " + rows.length + " rows";
+  more.setAttribute("aria-expanded", String(showAll));
+}
+function exportCSV() {
+  const rows = dailyRows();
+  const lines = ["date,location,orders,revenue_usd,average_check_usd"].concat(
+    rows.map(r => [r.date, '"' + r.loc.replace(/"/g, '""') + '"', r.orders, r.revenue.toFixed(2), r.avg.toFixed(2)].join(",")));
+  const blob = new Blob([lines.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "pinewick-daily-sales_last-" + state.period + "-days_" + (state.loc === "all" ? "all-locations" : state.loc) + ".csv";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  $("#status").textContent = "Exported " + rows.length + " rows to " + a.download;
+}
+
+/* ---------- wiring ---------- */
+function renderAll() {
+  hideTip();
+  renderKPIs(); renderTrend(); renderLocations(); renderProducts(); renderHeat(); renderDaily();
+}
+(function init() {
+  $("#asof").textContent = "Data through " + dLong(END).replace(/^\w+, /, "");
+  const opts = $("#locOpts");
+  LOCS.forEach((L, i) => {
+    const lab = h("label", null, opts);
+    const inp = h("input", { type: "radio", name: "loc", value: L.id }, lab);
+    const sp = h("span", null, lab);
+    const sw = h("i", { class: "swatch", "aria-hidden": "true" }, sp); sw.style.background = "var(" + L.cssVar + ")";
+    sp.appendChild(document.createTextNode(L.name));
+  });
+  $("#filters").addEventListener("change", ev => {
+    if (ev.target.name === "period") state.period = +ev.target.value;
+    if (ev.target.name === "loc") state.loc = ev.target.value;
+    $("#status").textContent = "";
+    renderAll();
+  });
+  $("#filters").addEventListener("submit", ev => ev.preventDefault());
+  document.querySelectorAll(".panel .tbtn[aria-pressed]").forEach(btn => btn.addEventListener("click", () => {
+    const p = btn.closest(".panel");
+    const on = p.classList.toggle("show-table");
+    btn.setAttribute("aria-pressed", String(on));
+    btn.textContent = on ? "Show chart" : "Show table";
+    if (!on) renderAll();
+  }));
+  $("#more").addEventListener("click", () => { showAll = !showAll; renderDaily(); });
+  $("#export").addEventListener("click", exportCSV);
+  let raf = 0, lastW = 0;
+  const ro = new ResizeObserver(() => {
+    const w = document.documentElement.clientWidth;
+    if (w === lastW) return; lastW = w;
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(renderAll);
+  });
+  ro.observe(document.body);
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderAll);
+  window.addEventListener("scroll", hideTip, { passive: true });
+  renderAll();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(renderAll);
+})();
+</script>
+</body>
+</html>

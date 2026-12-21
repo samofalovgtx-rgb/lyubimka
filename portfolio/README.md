@@ -4,9 +4,9 @@
 
 | Папка | Що це | Скріншоти |
 |---|---|---|
-| `velo-landing/` | Лендинг веломайстерні «Спиця» | `screenshots/1-landing-desktop.png`, `screenshots/2-landing-mobile.png` |
-| `tutor-app/` | Мінізастосунок «Уроки» для репетитора | `screenshots/3-app-desktop.png`, `screenshots/4-app-mobile.png` |
-| `excel-report/` | Python-скрипт: звіт Excel з вигрузки замовлень | `screenshots/5-excel-before-after.png` |
+| `velo-landing/` | Лендинг веломайстерні «Спиця» | `screenshots/landing-desktop.png`, `screenshots/landing-mobile.png` |
+| `tutor-app/` | Мінізастосунок «Уроки» для репетитора | `screenshots/tutor-desktop.png`, `screenshots/tutor-mobile.png` |
+| `excel-report/` | Python-скрипт: звіт Excel з вигрузки замовлень | `screenshots/excel-before-after.png` |
 
 Сайт і застосунок відкриваються простим подвійним кліком по `index.html`, сервер не потрібен.
 
