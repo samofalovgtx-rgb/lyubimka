@@ -1,0 +1,2 @@
+requests>=2.28
+cryptography>=41  # only for demo_server.py (throwaway TLS certificate)

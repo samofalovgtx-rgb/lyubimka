@@ -1,0 +1,12 @@
+# logsift 1.0.0 blocklist, generated 2026-12-21 21:08
+# REVIEW BEFORE USE. Load with: ipset restore -exist < blocklist-ipset.txt
+# Then drop the set in the firewall, e.g.: iptables -I INPUT -m set --match-set logsift-block src -j DROP
+#                                     ip6tables -I INPUT -m set --match-set logsift-block6 src -j DROP
+# For fail2ban instead: fail2ban-client set <jail> banip <IP>
+create logsift-block hash:ip family inet -exist
+create logsift-block6 hash:ip family inet6 -exist
+add logsift-block 198.51.100.23 -exist
+add logsift-block 198.51.100.24 -exist
+add logsift-block 203.0.113.66 -exist
+add logsift-block 192.0.2.147 -exist
+add logsift-block6 2001:db8:bad:7::17 -exist

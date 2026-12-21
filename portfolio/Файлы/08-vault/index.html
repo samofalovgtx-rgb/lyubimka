@@ -1,0 +1,1847 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>vault: зашифровані нотатки</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&display=swap">
+<style>
+:root {
+  --bg: #16130f;
+  --surface: #1d1a15;
+  --raised: #262219;
+  --field: #211d18;
+  --line: #352f26;
+  --line-2: #4a4235;
+  --edge: #756a57;
+  --ink: #efe6d6;
+  --ink-2: #b3a891;
+  --ink-3: #978b76;
+  --brass: #dfa94a;
+  --brass-ink: #1b1306;
+  --danger: #f08070;
+  --ok: #8fcf9a;
+  --mono: "Geist Mono", ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--bg); color: var(--ink); font: 15px/1.55 var(--mono); -webkit-text-size-adjust: 100%; }
+body { margin: 0; min-height: 100vh; }
+h1, h2, h3, p, dl, dd, ul, ol { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+svg.i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--raised); cursor: pointer; font-size: 14px; font-weight: 500; white-space: nowrap; text-decoration: none; }
+.btn:hover { border-color: var(--edge); background: #2d2820; }
+.btn:disabled { opacity: 0.55; cursor: progress; }
+.btn-primary { background: var(--brass); color: var(--brass-ink); border-color: var(--brass); font-weight: 600; }
+.btn-primary:hover { background: #ebb75a; border-color: #ebb75a; }
+.btn-ghost { background: transparent; border-color: transparent; color: var(--ink-2); }
+.btn-ghost:hover { background: var(--raised); border-color: var(--line); color: var(--ink); }
+.btn-danger { color: var(--danger); }
+.btn-danger-solid { background: var(--danger); border-color: var(--danger); color: #230b07; font-weight: 600; }
+.btn-danger-solid:hover { background: #f6978a; border-color: #f6978a; }
+.btn-icon { padding: 8px; width: 40px; }
+.link { background: none; border: 0; padding: 4px 0; color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 4px; cursor: pointer; font-size: 13px; }
+.link:hover { color: var(--ink); text-decoration-color: var(--ink-2); }
+.link-danger:hover { color: var(--danger); }
+
+/* fields */
+label, .label { display: block; font-size: 13px; color: var(--ink-2); margin-bottom: 6px; }
+.input { width: 100%; min-height: 44px; padding: 10px 12px; background: var(--field); border: 1px solid var(--edge); border-radius: 8px; }
+.input:focus { border-color: var(--brass); outline: none; box-shadow: 0 0 0 1px var(--brass); }
+.input::placeholder { color: var(--ink-3); }
+.pw-wrap { position: relative; }
+.pw-wrap .input { padding-right: 48px; letter-spacing: 0.02em; }
+.pw-toggle { position: absolute; right: 2px; top: 2px; bottom: 2px; width: 42px; border: 0; background: transparent; color: var(--ink-2); border-radius: 6px; cursor: pointer; display: grid; place-items: center; }
+.pw-toggle:hover, .pw-toggle[aria-pressed="true"] { color: var(--brass); }
+.check { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; color: var(--ink-2); cursor: pointer; margin: 0; }
+.check input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--brass); flex: none; }
+select.input { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--ink-2) 50%), linear-gradient(135deg, var(--ink-2) 50%, transparent 50%); background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 34px; }
+.error { color: var(--danger); font-size: 13px; min-height: 0; }
+.error:empty { display: none; }
+
+/* lang switch */
+.lang { display: inline-flex; border: 1px solid var(--line-2); border-radius: 8px; padding: 2px; }
+.lang button { border: 0; background: transparent; color: var(--ink-2); padding: 4px 10px; border-radius: 6px; cursor: pointer; font-size: 13px; min-height: 32px; }
+.lang button[aria-pressed="true"] { background: var(--raised); color: var(--ink); }
+
+.logo { display: flex; align-items: center; gap: 10px; }
+.logo svg { width: 28px; height: 28px; flex: none; }
+.logo-name { font-weight: 600; font-size: 16px; letter-spacing: 0.01em; }
+.logo-sub { color: var(--ink-2); font-size: 13px; }
+
+/* ---------- lock / create view ---------- */
+.lock { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+.lock-bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 22px 40px; }
+.lock-grid { width: 100%; max-width: 1180px; margin: 0 auto; padding: 24px 40px 40px; display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 72px; align-items: center; }
+.lock-form h1 { font-size: 30px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; }
+.lock-lead { color: var(--ink-2); margin-top: 10px; max-width: 38ch; }
+.stack { display: grid; gap: 18px; margin-top: 30px; }
+.form-actions { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+.form-actions .btn-primary { min-width: 168px; }
+.lock-links { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--line); }
+.notice-line { font-size: 13px; color: var(--ok); }
+.notice-line:empty { display: none; }
+.pw-tools { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+.pw-tools label { margin: 0; }
+
+.meter { margin-top: 10px; }
+.meter-bars { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.meter-bars span { height: 6px; border-radius: 3px; background: var(--line); }
+.meter[data-level="0"] .meter-bars span:nth-child(-n+1),
+.meter[data-level="1"] .meter-bars span:nth-child(-n+2) { background: var(--danger); }
+.meter[data-level="2"] .meter-bars span:nth-child(-n+3) { background: var(--brass); }
+.meter[data-level="3"] .meter-bars span:nth-child(-n+4),
+.meter[data-level="4"] .meter-bars span:nth-child(-n+5) { background: var(--ok); }
+.meter-text { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; font-size: 13px; }
+.meter-bits { color: var(--ink-2); white-space: nowrap; }
+.meter-hints { margin-top: 6px; font-size: 13px; color: var(--ink-2); display: grid; gap: 2px; }
+.meter-hints li::before { content: "– "; color: var(--ink-3); }
+
+.inspector { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; min-width: 0; }
+.insp-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+.insp-head h2 { font-size: 14px; font-weight: 600; }
+.insp-head code { font-size: 12px; color: var(--ink-2); }
+.insp-meta { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 18px; padding: 16px 20px 0; font-size: 13px; }
+.insp-meta dt { color: var(--ink-2); }
+.insp-meta dd { overflow-wrap: anywhere; }
+.insp-ct-label { padding: 16px 20px 6px; font-size: 13px; color: var(--ink-2); display: flex; justify-content: space-between; gap: 12px; }
+.insp-ct-box { margin: 0 20px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.insp-ct { margin: 0; padding: 14px 16px; font: 12px/1.6 var(--mono); color: var(--ink-3); white-space: pre-wrap; word-break: break-all; max-height: 296px; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent); mask-image: linear-gradient(to bottom, #000 78%, transparent); }
+.insp-ct.is-fresh { color: var(--ink-2); }
+.insp-note { padding: 14px 20px 18px; font-size: 13px; color: var(--ink-2); max-width: 62ch; }
+.insp-empty { padding: 28px 20px; color: var(--ink-2); font-size: 14px; }
+.insp-empty p + p { margin-top: 10px; color: var(--ink-3); font-size: 13px; }
+
+.disclaimer { padding: 18px 40px 26px; font-size: 12px; color: var(--ink-2); border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; }
+
+/* ---------- main view ---------- */
+.app { height: 100vh; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.topbar { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.topbar .logo { margin-right: 12px; }
+.search { position: relative; flex: 1 1 320px; max-width: 460px; }
+.search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-2); pointer-events: none; }
+.search .input { padding-left: 40px; padding-right: 40px; min-height: 40px; }
+.search kbd { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font: 12px var(--mono); color: var(--ink-3); border: 1px solid var(--line-2); border-radius: 5px; padding: 0 6px; }
+.top-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.timer { font-size: 12px; color: var(--ink-2); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; white-space: nowrap; background: transparent; cursor: pointer; min-height: 32px; }
+.timer:hover { color: var(--ink); border-color: var(--line-2); }
+.timer b { font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
+.timer.is-soon b { color: var(--brass); }
+
+.workspace { display: grid; grid-template-columns: 340px minmax(0, 1fr); min-height: 0; }
+.list-pane { border-right: 1px solid var(--line); display: grid; grid-template-rows: auto auto minmax(0, 1fr); min-height: 0; background: var(--bg); }
+.list-head { display: flex; justify-content: space-between; align-items: center; padding: 16px 18px 8px; font-size: 13px; color: var(--ink-2); }
+.list-head strong { color: var(--ink); font-weight: 600; }
+.tagbar { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 18px 12px; }
+.tag { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; line-height: 1; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line-2); color: var(--ink-2); background: transparent; cursor: pointer; min-height: 28px; }
+.tag:hover { color: var(--ink); border-color: var(--edge); }
+.tag[aria-pressed="true"] { color: var(--brass-ink); background: var(--brass); border-color: var(--brass); }
+.notes { overflow-y: auto; padding: 0 10px 16px; min-height: 0; }
+.note-item { display: block; width: 100%; text-align: left; border: 1px solid transparent; border-radius: 10px; background: transparent; padding: 12px 12px 11px; cursor: pointer; margin-bottom: 2px; }
+.note-item:hover { background: var(--surface); }
+.note-item[aria-current="true"] { background: var(--raised); border-color: var(--line-2); }
+.ni-top { display: flex; gap: 8px; align-items: baseline; }
+.ni-title { font-weight: 500; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ni-title.is-empty { color: var(--ink-2); font-style: italic; }
+.ni-date { font-size: 12px; color: var(--ink-2); flex: none; }
+.ni-pin { color: var(--brass); width: 14px; height: 14px; flex: none; align-self: center; }
+.ni-snippet { display: block; font-size: 13px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 3px; }
+.ni-tags { display: block; font-size: 12px; color: var(--ink-3); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list-empty { padding: 20px 18px; color: var(--ink-2); font-size: 14px; }
+.mobile-only { display: none; }
+
+.editor-pane { min-height: 0; display: grid; overflow: hidden; }
+.editor { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; min-height: 0; padding: 22px 40px 0; max-width: 980px; width: 100%; }
+.ed-head { display: flex; gap: 12px; align-items: center; }
+.ed-back { display: none; }
+.ed-title { flex: 1; min-width: 0; font-size: 26px; line-height: 1.25; font-weight: 600; letter-spacing: -0.015em; background: transparent; border: 0; border-bottom: 1px solid transparent; padding: 6px 0; border-radius: 0; }
+.ed-title:hover { border-bottom-color: var(--line); }
+.ed-title:focus { outline: none; border-bottom-color: var(--brass); }
+.ed-title::placeholder { color: var(--ink-3); }
+.ed-tools { display: flex; gap: 4px; }
+.ed-tools .btn[aria-pressed="true"] { color: var(--brass); }
+.ed-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 10px 0 14px; border-bottom: 1px solid var(--line); }
+.chip { display: inline-flex; align-items: center; gap: 2px; font-size: 12px; padding: 0 2px 0 8px; border-radius: 6px; background: var(--raised); border: 1px solid var(--line-2); min-height: 28px; }
+.chip button { border: 0; background: transparent; color: var(--ink-2); cursor: pointer; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 4px; }
+.chip button:hover { color: var(--danger); }
+.chip svg.i { width: 12px; height: 12px; }
+.tag-input { border: 0; background: transparent; font-size: 13px; padding: 4px 2px; min-width: 150px; color: var(--ink); }
+.tag-input:focus { outline: none; box-shadow: 0 1px 0 var(--brass); }
+.tag-input::placeholder { color: var(--ink-3); }
+.ed-body { width: 100%; height: 100%; resize: none; border: 0; background: transparent; padding: 18px 0; font-size: 15px; line-height: 1.7; max-width: 76ch; }
+.ed-body:focus { outline: none; }
+.ed-body::placeholder { color: var(--ink-3); }
+.ed-foot { display: flex; justify-content: space-between; gap: 8px 20px; flex-wrap: wrap; padding: 12px 0 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-2); }
+.saved::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); margin-right: 8px; vertical-align: 1px; }
+.saved.is-busy::before { background: var(--brass); }
+.saved.is-error { color: var(--danger); }
+.saved.is-error::before { background: var(--danger); }
+.ed-empty { align-self: center; justify-self: center; text-align: center; padding: 40px 24px; max-width: 460px; }
+.ed-empty h2 { font-size: 18px; font-weight: 600; }
+.ed-empty p { color: var(--ink-2); margin-top: 8px; font-size: 14px; }
+.ed-empty .form-actions { justify-content: center; margin-top: 22px; }
+
+/* ---------- dialogs ---------- */
+dialog { border: 1px solid var(--line-2); border-radius: 14px; background: var(--surface); color: var(--ink); padding: 0; width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 24px); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); }
+dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
+.dlg-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 16px 12px 22px; border-bottom: 1px solid var(--line); }
+.dlg-head h2 { font-size: 16px; font-weight: 600; }
+.dlg-body { padding: 18px 22px 22px; display: grid; gap: 18px; }
+.dlg-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding: 0 22px 20px; }
+.seg { position: relative; display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line-2); border-radius: 9px; padding: 3px; gap: 3px; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label { margin: 0; text-align: center; padding: 7px 10px; border-radius: 6px; cursor: pointer; color: var(--ink-2); font-size: 14px; }
+.seg input:checked + label { background: var(--raised); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-2); }
+.seg input:focus-visible + label { outline: 2px solid var(--brass); outline-offset: 1px; }
+.gen-out { font-size: 20px; line-height: 1.45; font-weight: 500; padding: 16px 18px; background: var(--bg); border: 1px solid var(--line-2); border-radius: 10px; word-break: break-all; min-height: 64px; color: var(--ink); }
+.gen-out .d { color: var(--brass); }
+.gen-out .s { color: #e3b8f0; }
+.gen-row { display: flex; align-items: center; gap: 14px; }
+.gen-row input[type="range"] { flex: 1; accent-color: var(--brass); min-height: 28px; }
+.gen-row output { min-width: 3ch; text-align: right; font-weight: 600; }
+.gen-checks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; }
+.gen-meter { display: grid; gap: 6px; }
+.dlg-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.settings-group { display: grid; gap: 10px; }
+.settings-group + .settings-group { padding-top: 18px; border-top: 1px solid var(--line); }
+.settings-group h3 { font-size: 14px; font-weight: 600; }
+.settings-group p { font-size: 13px; color: var(--ink-2); }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; font-size: 13px; }
+.facts dt { color: var(--ink-2); }
+
+/* toast */
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 20; display: flex; align-items: center; gap: 16px; padding: 10px 10px 10px 18px; border-radius: 10px; background: #2e2920; border: 1px solid var(--line-2); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5); font-size: 14px; max-width: calc(100vw - 24px); }
+.toast .btn { min-height: 34px; padding: 4px 12px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .toast:not([hidden]) { animation: rise 0.18s ease-out; }
+  dialog[open] { animation: fade 0.14s ease-out; }
+  .btn, .note-item, .tag { transition: background-color 0.12s, border-color 0.12s, color 0.12s; }
+  @keyframes rise { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+}
+
+@media (max-width: 1080px) {
+  .lock-grid { grid-template-columns: minmax(0, 1fr); gap: 40px; max-width: 640px; align-items: start; }
+  .topbar .btn .lbl { display: none; }
+  .topbar .btn { padding: 8px; width: 40px; }
+  .topbar .btn-primary { width: auto; padding: 8px 12px; }
+  .topbar .btn-primary .lbl { display: inline; }
+}
+@media (max-width: 760px) {
+  .lock-bar { padding: 16px 16px; }
+  .lock-grid { padding: 8px 16px 28px; gap: 32px; }
+  .lock-form h1 { font-size: 25px; }
+  .logo-sub { display: none; }
+  .insp-meta { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .insp-meta dd { margin-bottom: 8px; }
+  .insp-ct { max-height: 150px; }
+  .disclaimer { padding: 16px; }
+  .app { height: 100dvh; }
+  .topbar { flex-wrap: wrap; padding: 10px 12px; gap: 8px; }
+  .topbar .logo { margin-right: 0; }
+  .search { order: 3; flex: 1 1 100%; max-width: none; }
+  .search kbd { display: none; }
+  .timer { display: none; }
+  .top-actions { gap: 4px; }
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+  .workspace[data-pane="list"] .editor-pane, .workspace[data-pane="editor"] .list-pane { display: none; }
+  .list-pane { border-right: 0; }
+  .editor { padding: 12px 16px 0; }
+  .ed-back { display: inline-flex; }
+  .mobile-only { display: block; }
+  .ed-title { font-size: 21px; }
+  .ed-tools .lbl { display: none; }
+  .gen-checks { grid-template-columns: 1fr; }
+  .gen-out { font-size: 17px; }
+}
+@media (max-width: 400px) {
+  .topbar .btn-primary .lbl { display: none; }
+  .topbar .btn-primary { width: 40px; padding: 8px; }
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/><circle cx="15" cy="9" r="1.1" fill="currentColor"/><circle cx="9" cy="15" r="1.1" fill="currentColor"/><circle cx="15" cy="15" r="1.1" fill="currentColor"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3H7l3-3-1-6zM12 13v7"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5M19 4v4h-4"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-logo" viewBox="0 0 28 28"><rect x="1.5" y="1.5" width="25" height="25" rx="7" fill="none" stroke="#dfa94a" stroke-width="1.6"/><circle cx="14" cy="11.6" r="3.1" fill="#dfa94a" stroke="none"/><path d="M12.7 13.8h2.6l.9 6.2h-4.4z" fill="#dfa94a" stroke="none"/></symbol>
+</svg>
+
+<!-- ============ locked / create ============ -->
+<div class="lock" id="lock-view">
+  <header class="lock-bar">
+    <div class="logo">
+      <svg aria-hidden="true"><use href="#i-logo"/></svg>
+      <span class="logo-name">vault</span>
+      <span class="logo-sub" data-i18n="tagline"></span>
+    </div>
+    <div class="lang" role="group" data-i18n-aria="language">
+      <button type="button" data-lang="uk">UA</button>
+      <button type="button" data-lang="en">EN</button>
+    </div>
+  </header>
+
+  <main class="lock-grid">
+    <section class="lock-form">
+      <!-- unlock -->
+      <form id="unlock-form" novalidate hidden>
+        <h1 data-i18n="unlockTitle"></h1>
+        <p class="lock-lead" data-i18n="unlockLead"></p>
+        <div class="stack">
+          <p class="notice-line" id="unlock-notice" role="status"></p>
+          <div>
+            <label for="unlock-pw" data-i18n="masterPassword"></label>
+            <div class="pw-wrap">
+              <input class="input" id="unlock-pw" type="password" autocomplete="current-password" spellcheck="false" autocapitalize="off" required>
+              <button type="button" class="pw-toggle" data-toggle="unlock-pw" aria-pressed="false" data-i18n-aria="showPassword"><svg class="i"><use href="#i-eye"/></svg></button>
+            </div>
+          </div>
+          <p class="error" id="unlock-error" role="alert"></p>
+          <div class="form-actions">
+            <button class="btn btn-primary" type="submit" id="unlock-btn"><svg class="i"><use href="#i-lock"/></svg><span data-i18n="unlockBtn"></span></button>
+          </div>
+        </div>
+        <div class="lock-links">
+          <button type="button" class="link" data-action="import" data-i18n="importBackup"></button>
+          <button type="button" class="link link-danger" data-action="wipe" data-i18n="wipeVault"></button>
+        </div>
+      </form>
+
+      <!-- create -->
+      <form id="create-form" novalidate hidden>
+        <h1 data-i18n="createTitle"></h1>
+        <p class="lock-lead" data-i18n="createLead"></p>
+        <div class="stack">
+          <div>
+            <div class="pw-tools">
+              <label for="create-pw" data-i18n="masterPassword"></label>
+              <button type="button" class="link" id="create-gen" data-i18n="suggestPassword"></button>
+            </div>
+            <div class="pw-wrap">
+              <input class="input" id="create-pw" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off" required aria-describedby="create-meter">
+              <button type="button" class="pw-toggle" data-toggle="create-pw" aria-pressed="false" data-i18n-aria="showPassword"><svg class="i"><use href="#i-eye"/></svg></button>
+            </div>
+            <div class="meter" id="create-meter" data-level="-1" aria-live="polite">
+              <div class="meter-bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+              <div class="meter-text"><span id="create-level"></span><span class="meter-bits" id="create-bits"></span></div>
+              <ul class="meter-hints" id="create-hints"></ul>
+            </div>
+          </div>
+          <div>
+            <label for="create-pw2" data-i18n="repeatPassword"></label>
+            <input class="input" id="create-pw2" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off" required>
+          </div>
+          <div>
+            <label for="create-autolock" data-i18n="autolockLabel"></label>
+            <select class="input" id="create-autolock"></select>
+          </div>
+          <label class="check"><input type="checkbox" id="create-ack"><span data-i18n="ackNoRecovery"></span></label>
+          <p class="error" id="create-error" role="alert"></p>
+          <div class="form-actions">
+            <button class="btn btn-primary" type="submit" id="create-btn"><svg class="i"><use href="#i-lock"/></svg><span data-i18n="createBtn"></span></button>
+          </div>
+        </div>
+        <div class="lock-links">
+          <button type="button" class="link" data-action="import" data-i18n="importBackup"></button>
+        </div>
+      </form>
+    </section>
+
+    <aside class="inspector" aria-labelledby="insp-title">
+      <div class="insp-head">
+        <h2 id="insp-title" data-i18n="inspTitle"></h2>
+        <code>localStorage["vault.v1"]</code>
+      </div>
+      <div id="insp-filled">
+        <dl class="insp-meta" id="insp-meta"></dl>
+        <p class="insp-ct-label"><span data-i18n="inspCiphertext"></span><span id="insp-size"></span></p>
+        <div class="insp-ct-box"><pre class="insp-ct" id="insp-ct" tabindex="0" data-i18n-aria="inspCiphertext"></pre></div>
+        <p class="insp-note" data-i18n="inspNote"></p>
+      </div>
+      <div class="insp-empty" id="insp-empty">
+        <p data-i18n="inspEmpty"></p>
+        <p data-i18n="inspEmpty2"></p>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="disclaimer">
+    <p data-i18n="disclaimer"></p>
+    <p data-i18n="cryptoLine"></p>
+  </footer>
+</div>
+
+<!-- ============ unlocked ============ -->
+<div class="app" id="main-view" hidden>
+  <header class="topbar">
+    <div class="logo">
+      <svg aria-hidden="true"><use href="#i-logo"/></svg>
+      <span class="logo-name">vault</span>
+    </div>
+    <div class="search" role="search">
+      <svg class="i"><use href="#i-search"/></svg>
+      <label for="search" class="sr" data-i18n="searchLabel"></label>
+      <input class="input" id="search" type="search" autocomplete="off" spellcheck="false" data-i18n-ph="searchPh">
+      <kbd aria-hidden="true">/</kbd>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="timer" id="timer" data-i18n-title="autolockOpen"></button>
+      <button type="button" class="btn btn-primary" id="new-note"><svg class="i"><use href="#i-plus"/></svg><span class="lbl" data-i18n="newNote"></span></button>
+      <button type="button" class="btn" id="open-gen"><svg class="i"><use href="#i-dice"/></svg><span class="lbl" data-i18n="generator"></span></button>
+      <button type="button" class="btn" id="open-settings" data-i18n-aria="settings"><svg class="i"><use href="#i-sliders"/></svg><span class="lbl" data-i18n="settingsShort"></span></button>
+      <button type="button" class="btn" id="lock-btn"><svg class="i"><use href="#i-lock"/></svg><span class="lbl" data-i18n="lock"></span></button>
+    </div>
+  </header>
+
+  <div class="workspace" id="workspace" data-pane="list">
+    <nav class="list-pane" data-i18n-aria="notesNav">
+      <div class="list-head"><span><strong data-i18n="notes"></strong> <span id="note-count"></span></span></div>
+      <div class="tagbar" id="tagbar"></div>
+      <div class="notes" id="note-list"></div>
+    </nav>
+
+    <section class="editor-pane" aria-live="off">
+      <div class="editor" id="editor" hidden>
+        <div class="ed-head">
+          <button type="button" class="btn btn-ghost btn-icon ed-back" id="ed-back" data-i18n-aria="backToList"><svg class="i"><use href="#i-back"/></svg></button>
+          <label for="ed-title" class="sr" data-i18n="titleLabel"></label>
+          <input class="ed-title" id="ed-title" type="text" autocomplete="off" data-i18n-ph="titlePh">
+          <div class="ed-tools">
+            <button type="button" class="btn btn-ghost" id="ed-pin" aria-pressed="false"><svg class="i"><use href="#i-pin"/></svg><span class="lbl" data-i18n="pin"></span></button>
+            <button type="button" class="btn btn-ghost btn-danger" id="ed-delete"><svg class="i"><use href="#i-trash"/></svg><span class="lbl" data-i18n="delete"></span></button>
+          </div>
+        </div>
+        <div class="ed-tags" id="ed-tags">
+          <label for="tag-input" class="sr" data-i18n="addTag"></label>
+          <input class="tag-input" id="tag-input" type="text" autocomplete="off" spellcheck="false" data-i18n-ph="tagPh">
+        </div>
+        <label for="ed-body" class="sr" data-i18n="bodyLabel"></label>
+        <textarea class="ed-body" id="ed-body" spellcheck="false" data-i18n-ph="bodyPh"></textarea>
+        <div class="ed-foot">
+          <span class="saved" id="saved" role="status"></span>
+          <span id="ed-dates"></span>
+        </div>
+      </div>
+      <div class="ed-empty" id="ed-empty">
+        <h2 id="empty-title"></h2>
+        <p id="empty-text"></p>
+        <div class="form-actions">
+          <button type="button" class="btn btn-primary" data-action="new"><svg class="i"><use href="#i-plus"/></svg><span data-i18n="newNote"></span></button>
+          <button type="button" class="btn" id="add-samples" data-i18n="addSamples"></button>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- ============ dialogs ============ -->
+<dialog id="gen-dialog" aria-labelledby="gen-title">
+  <form method="dialog" class="dlg-head">
+    <h2 id="gen-title" data-i18n="generatorTitle"></h2>
+    <button class="btn btn-ghost btn-icon" value="close" data-i18n-aria="close"><svg class="i"><use href="#i-x"/></svg></button>
+  </form>
+  <div class="dlg-body">
+    <div class="seg" role="radiogroup" data-i18n-aria="genMode">
+      <input type="radio" name="gen-mode" id="gen-mode-chars" value="chars" checked><label for="gen-mode-chars" data-i18n="modeChars"></label>
+      <input type="radio" name="gen-mode" id="gen-mode-phrase" value="phrase"><label for="gen-mode-phrase" data-i18n="modePhrase"></label>
+    </div>
+    <output class="gen-out" id="gen-out" aria-live="polite"></output>
+    <div class="gen-meter">
+      <div class="meter" id="gen-meter" data-level="-1">
+        <div class="meter-bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="meter-text"><span id="gen-level"></span><span class="meter-bits" id="gen-bits"></span></div>
+      </div>
+    </div>
+    <div id="gen-chars">
+      <div class="gen-row">
+        <label for="gen-length" style="margin:0" data-i18n="length"></label>
+        <input type="range" id="gen-length" min="8" max="64" value="20">
+        <output id="gen-length-out" for="gen-length">20</output>
+      </div>
+      <div class="gen-checks" style="margin-top:14px">
+        <label class="check"><input type="checkbox" id="gen-lower" checked><span>a–z</span></label>
+        <label class="check"><input type="checkbox" id="gen-upper" checked><span>A–Z</span></label>
+        <label class="check"><input type="checkbox" id="gen-digits" checked><span>0–9</span></label>
+        <label class="check"><input type="checkbox" id="gen-symbols" checked><span>!#$%&amp;*+-=?@^_~</span></label>
+        <label class="check"><input type="checkbox" id="gen-avoid" checked><span data-i18n="avoidSimilar"></span></label>
+      </div>
+    </div>
+    <div id="gen-phrase" hidden>
+      <div class="gen-row">
+        <label for="gen-words" style="margin:0" data-i18n="words"></label>
+        <input type="range" id="gen-words" min="3" max="12" value="6">
+        <output id="gen-words-out" for="gen-words">6</output>
+      </div>
+      <div class="gen-checks" style="margin-top:14px">
+        <div>
+          <label for="gen-sep" data-i18n="separator"></label>
+          <select class="input" id="gen-sep">
+            <option value="-">-</option>
+            <option value=".">.</option>
+            <option value="_">_</option>
+            <option value=" " data-i18n="space"></option>
+          </select>
+        </div>
+        <div style="display:grid;gap:10px;align-content:end">
+          <label class="check"><input type="checkbox" id="gen-cap"><span data-i18n="capitalize"></span></label>
+          <label class="check"><input type="checkbox" id="gen-num" checked><span data-i18n="addNumber"></span></label>
+        </div>
+      </div>
+      <p class="meter-hints" style="margin-top:12px" data-i18n="wordlistNote"></p>
+    </div>
+    <p class="error" id="gen-error" role="alert"></p>
+    <div class="dlg-actions">
+      <button type="button" class="btn" id="gen-again"><svg class="i"><use href="#i-refresh"/></svg><span data-i18n="regenerate"></span></button>
+      <button type="button" class="btn" id="gen-copy"><svg class="i"><use href="#i-copy"/></svg><span data-i18n="copy"></span></button>
+      <button type="button" class="btn btn-primary" id="gen-use" hidden></button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="settings-dialog" aria-labelledby="settings-title">
+  <form method="dialog" class="dlg-head">
+    <h2 id="settings-title" data-i18n="settings"></h2>
+    <button class="btn btn-ghost btn-icon" value="close" data-i18n-aria="close"><svg class="i"><use href="#i-x"/></svg></button>
+  </form>
+  <div class="dlg-body">
+    <div class="settings-group">
+      <label for="set-autolock" class="label" style="margin:0" data-i18n="autolockLabel"></label>
+      <select class="input" id="set-autolock"></select>
+      <p data-i18n="autolockHelp"></p>
+    </div>
+    <div class="settings-group">
+      <h3 data-i18n="language"></h3>
+      <div><div class="lang" role="group" data-i18n-aria="language">
+        <button type="button" data-lang="uk">UA</button>
+        <button type="button" data-lang="en">EN</button>
+      </div></div>
+    </div>
+    <div class="settings-group">
+      <h3 data-i18n="backup"></h3>
+      <p data-i18n="backupHelp"></p>
+      <div class="dlg-actions">
+        <button type="button" class="btn" id="export-btn" data-i18n="exportBackup"></button>
+        <button type="button" class="btn" data-action="import" data-i18n="importBackup"></button>
+      </div>
+    </div>
+    <div class="settings-group">
+      <h3 data-i18n="aboutTitle"></h3>
+      <p data-i18n="disclaimer"></p>
+      <dl class="facts" id="facts"></dl>
+    </div>
+    <div class="settings-group">
+      <h3 data-i18n="dangerZone"></h3>
+      <p data-i18n="wipeHelp"></p>
+      <div><button type="button" class="btn btn-danger" data-action="wipe"><svg class="i"><use href="#i-trash"/></svg><span data-i18n="wipeVault"></span></button></div>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+  <form method="dialog" id="confirm-form">
+    <div class="dlg-head"><h2 id="confirm-title"></h2></div>
+    <div class="dlg-body">
+      <p id="confirm-text"></p>
+      <div id="confirm-type-wrap" hidden>
+        <label for="confirm-type" id="confirm-type-label"></label>
+        <input class="input" id="confirm-type" type="text" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+    <div class="dlg-foot">
+      <button class="btn" value="cancel" data-i18n="cancel"></button>
+      <button class="btn btn-danger-solid" value="ok" id="confirm-ok"></button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toast-text"></span><button type="button" class="btn" id="toast-action" hidden></button></div>
+<input type="file" id="import-file" accept="application/json,.json" hidden>
+
+<script>
+"use strict";
+(function () {
+  // ----------------------------------------------------------------------------
+  // constants
+  // ----------------------------------------------------------------------------
+  const STORE_KEY = "vault.v1";
+  const PREFS_KEY = "vault.prefs";
+  const FORMAT = "vault-demo";
+  const ITERATIONS = 600000;
+  const AUTOLOCK_OPTIONS = [1, 2, 5, 10, 15, 30];
+  const enc = new TextEncoder();
+  const dec = new TextDecoder();
+  const $ = (id) => document.getElementById(id);
+
+  // ----------------------------------------------------------------------------
+  // texts
+  // ----------------------------------------------------------------------------
+  const I18N = {
+    uk: {
+      docTitle: "vault: зашифровані нотатки",
+      tagline: "зашифровані нотатки в браузері",
+      language: "Мова",
+      unlockTitle: "Сховище заблоковано",
+      unlockLead: "Введіть майстер-пароль, щоб розшифрувати нотатки на цьому пристрої.",
+      masterPassword: "Майстер-пароль",
+      showPassword: "Показати пароль",
+      unlockBtn: "Відкрити",
+      unlocking: "Розшифровую…",
+      wrongPassword: "Пароль не підходить. Нічого не розшифровано, спробуйте ще раз.",
+      emptyPassword: "Введіть пароль.",
+      importBackup: "Імпортувати копію",
+      wipeVault: "Стерти сховище",
+      createTitle: "Нове сховище",
+      createLead: "Нотатки шифруються ключем із вашого пароля і зберігаються лише в цьому браузері.",
+      suggestPassword: "Згенерувати",
+      repeatPassword: "Повторіть пароль",
+      autolockLabel: "Автоблокування після бездіяльності",
+      ackNoRecovery: "Я розумію: якщо забуду майстер-пароль, нотатки не відновить ніхто.",
+      createBtn: "Створити сховище",
+      creating: "Створюю…",
+      mismatch: "Паролі не збігаються.",
+      tooWeak: "Пароль надто простий: потрібно хоча б {min} біт. Додайте довжини або згенеруйте фразу.",
+      needAck: "Підтвердьте, що розумієте: забутий пароль відновити неможливо.",
+      inspTitle: "Що зберігає браузер",
+      inspCiphertext: "Шифротекст (base64)",
+      inspNote: "Назви, теги й тексти нотаток є тільки всередині шифротексту. Без пароля це випадкові байти; кожне збереження бере новий IV.",
+      inspEmpty: "Тут поки порожньо.",
+      inspEmpty2: "Після створення сховища тут буде видно все, що лежить у localStorage: параметри ключа і шифротекст. Відкритого тексту там немає.",
+      inspKdf: "ключ",
+      inspCipher: "шифр",
+      inspSalt: "сіль",
+      inspIv: "IV",
+      inspUpdated: "змінено",
+      bytes: "{n} байт",
+      more: "… ще {n} символів",
+      disclaimer: "Демо-проєкт, не перевірений аудитом безпеки. Забутий майстер-пароль відновити неможливо.",
+      cryptoLine: "PBKDF2-SHA-256, 600 000 ітерацій, AES-GCM 256 через WebCrypto",
+      searchLabel: "Пошук у нотатках",
+      searchPh: "Пошук або #тег",
+      autolockOpen: "Налаштувати автоблокування",
+      autolockIn: "блокування через",
+      newNote: "Нова нотатка",
+      generator: "Генератор",
+      settings: "Налаштування",
+      settingsShort: "Налаштування",
+      lock: "Заблокувати",
+      notesNav: "Список нотаток",
+      notes: "Нотатки",
+      backToList: "До списку",
+      titleLabel: "Назва нотатки",
+      titlePh: "Без назви",
+      pin: "Закріпити",
+      unpin: "Відкріпити",
+      delete: "Видалити",
+      addTag: "Додати тег",
+      tagPh: "+ тег, Enter",
+      removeTag: "Прибрати тег {tag}",
+      bodyLabel: "Текст нотатки",
+      bodyPh: "Текст нотатки…",
+      untitled: "Без назви",
+      noText: "порожня нотатка",
+      savedAt: "Зашифровано і збережено о {time}",
+      saving: "Шифрую і зберігаю…",
+      saveFailed: "Не вдалося зберегти: {msg}",
+      created: "створено {date}",
+      emptyVaultTitle: "Сховище порожнє",
+      emptyVaultText: "Створіть першу нотатку або додайте приклади, щоб подивитися, як усе працює.",
+      noSelTitle: "Оберіть нотатку",
+      noSelText: "Або створіть нову. Пошук працює по назвах, текстах і тегах.",
+      addSamples: "Додати приклади",
+      nothingFound: "Нічого не знайдено за запитом «{q}».",
+      deleted: "Нотатку «{title}» видалено",
+      undo: "Скасувати",
+      restored: "Нотатку повернуто",
+      lockedAuto: "Сховище заблоковано після {min} бездіяльності.",
+      lockedManual: "Сховище заблоковано.",
+      generatorTitle: "Генератор паролів",
+      genMode: "Тип пароля",
+      modeChars: "Символи",
+      modePhrase: "Фраза зі слів",
+      length: "Довжина",
+      avoidSimilar: "Без схожих (I l 1 O 0 o)",
+      words: "Слів",
+      separator: "Роздільник",
+      space: "пробіл",
+      capitalize: "З великої літери",
+      addNumber: "Додати цифру",
+      wordlistNote: "Слова беруться з вбудованого списку на 256 англійських слів, тобто 8 біт на слово.",
+      noSets: "Оберіть хоча б один набір символів.",
+      regenerate: "Ще варіант",
+      copy: "Копіювати",
+      copied: "Скопійовано",
+      copyFailed: "Не вдалося скопіювати. Виділіть пароль вручну.",
+      useAsMaster: "Використати як майстер-пароль",
+      insertIntoNote: "Вставити в нотатку",
+      inserted: "Пароль вставлено в нотатку",
+      bitsApprox: "≈ {n} біт",
+      level0: "дуже слабкий",
+      level1: "слабкий",
+      level2: "непоганий",
+      level3: "сильний",
+      level4: "дуже сильний",
+      hint_short: "Коротший за 12 символів.",
+      hint_common: "Містить поширений пароль або слово (password, qwerty, пароль…).",
+      hint_repeat: "Є повтори одного символу (aaa, 111).",
+      hint_sequence: "Є послідовності (abc, 123, qwerty, йцукен).",
+      hint_year: "Схоже на рік: такі числа вгадують першими.",
+      hint_digits: "Лише цифри.",
+      hint_oneclass: "Лише один тип символів. Найпростіше зробити пароль довшим.",
+      hint_ok: "Запишіть пароль у надійному місці: відновити його не вийде.",
+      autolockHelp: "Після цього часу без дій сховище закривається, ключ видаляється з пам'яті.",
+      minutes: "{n} хв",
+      seconds: "{n} с",
+      backup: "Резервна копія",
+      backupHelp: "Файл JSON містить лише шифротекст і параметри ключа. Відкрити його можна тим самим майстер-паролем.",
+      exportBackup: "Експортувати зашифровану копію",
+      exported: "Копію збережено: {name}",
+      aboutTitle: "Про демо",
+      dangerZone: "Видалення",
+      wipeHelp: "Стирає сховище з цього браузера. Без резервної копії нотатки не повернути.",
+      wipeTitle: "Стерти сховище?",
+      wipeText: "Усі нотатки в цьому браузері буде видалено назавжди. Резервні копії, які ви експортували, залишаться.",
+      wipeTypeLabel: "Щоб підтвердити, введіть слово {word}",
+      wipeWord: "СТЕРТИ",
+      wipeOk: "Стерти назавжди",
+      wiped: "Сховище стерто.",
+      importTitle: "Замінити сховище копією?",
+      importText: "Поточне сховище в цьому браузері буде замінено файлом «{name}». Відкрити його можна паролем, з яким робили копію.",
+      importOk: "Замінити",
+      imported: "Копію імпортовано. Введіть пароль, з яким її зберігали.",
+      importBad: "Це не резервна копія vault: файл пошкоджений або іншого формату.",
+      cancel: "Скасувати",
+      close: "Закрити",
+      factKdf: "Ключ",
+      factCipher: "Шифрування",
+      factStorage: "Зберігання",
+      factStorageVal: "localStorage цього браузера, лише шифротекст",
+      factAutolock: "Пам'ять",
+      factAutolockVal: "ключ і нотатки видаляються при блокуванні",
+    },
+    en: {
+      docTitle: "vault: encrypted notes",
+      tagline: "encrypted notes in your browser",
+      language: "Language",
+      unlockTitle: "Vault is locked",
+      unlockLead: "Enter the master password to decrypt your notes on this device.",
+      masterPassword: "Master password",
+      showPassword: "Show password",
+      unlockBtn: "Unlock",
+      unlocking: "Decrypting…",
+      wrongPassword: "Wrong password. Nothing was decrypted, try again.",
+      emptyPassword: "Enter the password.",
+      importBackup: "Import backup",
+      wipeVault: "Wipe vault",
+      createTitle: "New vault",
+      createLead: "Notes are encrypted with a key derived from your password and stay in this browser only.",
+      suggestPassword: "Generate",
+      repeatPassword: "Repeat password",
+      autolockLabel: "Auto-lock after inactivity",
+      ackNoRecovery: "I understand: if I forget the master password, nobody can recover the notes.",
+      createBtn: "Create vault",
+      creating: "Creating…",
+      mismatch: "Passwords don't match.",
+      tooWeak: "Password is too simple: at least {min} bits needed. Make it longer or generate a passphrase.",
+      needAck: "Confirm that you understand a forgotten password can't be recovered.",
+      inspTitle: "What the browser stores",
+      inspCiphertext: "Ciphertext (base64)",
+      inspNote: "Note titles, tags and text exist only inside the ciphertext. Without the password it's random bytes; every save uses a new IV.",
+      inspEmpty: "Nothing here yet.",
+      inspEmpty2: "Once you create a vault, this shows everything in localStorage: key parameters and ciphertext. No plain text.",
+      inspKdf: "key",
+      inspCipher: "cipher",
+      inspSalt: "salt",
+      inspIv: "IV",
+      inspUpdated: "updated",
+      bytes: "{n} bytes",
+      more: "… {n} more characters",
+      disclaimer: "Demo project, not security-audited. A forgotten master password cannot be recovered.",
+      cryptoLine: "PBKDF2-SHA-256, 600,000 iterations, AES-GCM 256 via WebCrypto",
+      searchLabel: "Search notes",
+      searchPh: "Search or #tag",
+      autolockOpen: "Auto-lock settings",
+      autolockIn: "locks in",
+      newNote: "New note",
+      generator: "Generator",
+      settings: "Settings",
+      settingsShort: "Settings",
+      lock: "Lock",
+      notesNav: "Notes list",
+      notes: "Notes",
+      backToList: "Back to list",
+      titleLabel: "Note title",
+      titlePh: "Untitled",
+      pin: "Pin",
+      unpin: "Unpin",
+      delete: "Delete",
+      addTag: "Add tag",
+      tagPh: "+ tag, Enter",
+      removeTag: "Remove tag {tag}",
+      bodyLabel: "Note text",
+      bodyPh: "Write something…",
+      untitled: "Untitled",
+      noText: "empty note",
+      savedAt: "Encrypted and saved at {time}",
+      saving: "Encrypting and saving…",
+      saveFailed: "Could not save: {msg}",
+      created: "created {date}",
+      emptyVaultTitle: "The vault is empty",
+      emptyVaultText: "Create your first note or add a few examples to see how it works.",
+      noSelTitle: "Pick a note",
+      noSelText: "Or create a new one. Search looks at titles, text and tags.",
+      addSamples: "Add examples",
+      nothingFound: "Nothing found for “{q}”.",
+      deleted: "Note “{title}” deleted",
+      undo: "Undo",
+      restored: "Note restored",
+      lockedAuto: "Vault locked after {min} of inactivity.",
+      lockedManual: "Vault locked.",
+      generatorTitle: "Password generator",
+      genMode: "Password type",
+      modeChars: "Characters",
+      modePhrase: "Passphrase",
+      length: "Length",
+      avoidSimilar: "Avoid look-alikes (I l 1 O 0 o)",
+      words: "Words",
+      separator: "Separator",
+      space: "space",
+      capitalize: "Capitalize words",
+      addNumber: "Add a digit",
+      wordlistNote: "Words come from a built-in list of 256 English words, so 8 bits per word.",
+      noSets: "Pick at least one character set.",
+      regenerate: "Another one",
+      copy: "Copy",
+      copied: "Copied",
+      copyFailed: "Could not copy. Select the password manually.",
+      useAsMaster: "Use as master password",
+      insertIntoNote: "Insert into note",
+      inserted: "Password inserted into the note",
+      bitsApprox: "≈ {n} bits",
+      level0: "very weak",
+      level1: "weak",
+      level2: "fair",
+      level3: "strong",
+      level4: "very strong",
+      hint_short: "Shorter than 12 characters.",
+      hint_common: "Contains a common password or word (password, qwerty…).",
+      hint_repeat: "Repeated characters (aaa, 111).",
+      hint_sequence: "Sequences (abc, 123, qwerty).",
+      hint_year: "Looks like a year; those are guessed first.",
+      hint_digits: "Digits only.",
+      hint_oneclass: "Only one kind of character. Making it longer helps most.",
+      hint_ok: "Write it down somewhere safe: it can't be recovered.",
+      autolockHelp: "After this much idle time the vault closes and the key is dropped from memory.",
+      minutes: "{n} min",
+      seconds: "{n} s",
+      backup: "Backup",
+      backupHelp: "The JSON file holds only the ciphertext and key parameters. It opens with the same master password.",
+      exportBackup: "Export encrypted backup",
+      exported: "Backup saved: {name}",
+      aboutTitle: "About this demo",
+      dangerZone: "Delete",
+      wipeHelp: "Erases the vault from this browser. Without a backup the notes are gone.",
+      wipeTitle: "Wipe the vault?",
+      wipeText: "All notes in this browser will be deleted for good. Backups you exported are not affected.",
+      wipeTypeLabel: "To confirm, type {word}",
+      wipeWord: "WIPE",
+      wipeOk: "Wipe for good",
+      wiped: "Vault wiped.",
+      importTitle: "Replace the vault with a backup?",
+      importText: "The vault in this browser will be replaced with “{name}”. It opens with the password the backup was made with.",
+      importOk: "Replace",
+      imported: "Backup imported. Enter the password it was saved with.",
+      importBad: "This is not a vault backup: the file is damaged or in another format.",
+      cancel: "Cancel",
+      close: "Close",
+      factKdf: "Key",
+      factCipher: "Encryption",
+      factStorage: "Storage",
+      factStorageVal: "this browser's localStorage, ciphertext only",
+      factAutolock: "Memory",
+      factAutolockVal: "key and notes are dropped on lock",
+    },
+  };
+
+  const SAMPLES = {
+    uk: [
+      { title: "Доступ до тестового сервера клієнта", tags: ["клієнти", "сервери"], pinned: true,
+        body: "Хост: staging.example.com\nКористувач: deploy\nКлюч: ~/.ssh/client_staging (пароль до ключа нижче)\nПароль до ключа: Rv7#mQ2!tz9Lw\n\nПрод не чіпати без письмового погодження." },
+      { title: "Резервні коди 2FA для пошти", tags: ["2fa", "пошта"], pinned: true,
+        body: "7364-0912\n5581-2203\n9020-4417\n1176-8845\nвикористано: 3308-5590" },
+      { title: "Wi-Fi у коворкінгу «Друкарня»", tags: ["місця"], pinned: false,
+        body: "Мережа: Drukarnia_Guest\nПароль: tykha-kava-2026\nДіє до кінця місяця, потім спитати на рецепції." },
+      { title: "Ліцензія на шрифти", tags: ["ліцензії", "робота"], pinned: false,
+        body: "Ключ: DEMO-7F3A-22KD-91QX\nКуплено 12.03.2026 на одне робоче місце." },
+      { title: "Картка для оплати сервісів", tags: ["фінанси"], pinned: false,
+        body: "Останні цифри: 4821\nЛіміт на онлайн-оплати: 5 000 грн на місяць.\nХостинг, домени, шрифти." },
+      { title: "Ідеї для портфоліо", tags: ["робота"], pinned: false,
+        body: "- монітор сайтів з алертами в Telegram\n- шифровані нотатки в браузері\n- парсер цін у Excel" },
+    ],
+    en: [
+      { title: "Client staging server access", tags: ["clients", "servers"], pinned: true,
+        body: "Host: staging.example.com\nUser: deploy\nKey: ~/.ssh/client_staging (key passphrase below)\nKey passphrase: Rv7#mQ2!tz9Lw\n\nDon't touch production without written approval." },
+      { title: "Email 2FA backup codes", tags: ["2fa", "email"], pinned: true,
+        body: "7364-0912\n5581-2203\n9020-4417\n1176-8845\nused: 3308-5590" },
+      { title: "Coworking Wi-Fi", tags: ["places"], pinned: false,
+        body: "Network: Drukarnia_Guest\nPassword: tykha-kava-2026\nValid until the end of the month, then ask at the front desk." },
+      { title: "Font licence", tags: ["licences", "work"], pinned: false,
+        body: "Key: DEMO-7F3A-22KD-91QX\nBought 12.03.2026 for one workstation." },
+      { title: "Card for online services", tags: ["money"], pinned: false,
+        body: "Last digits: 4821\nOnline limit: 5,000 UAH a month.\nHosting, domains, fonts." },
+      { title: "Portfolio ideas", tags: ["work"], pinned: false,
+        body: "- website monitor with Telegram alerts\n- encrypted notes in the browser\n- price scraper to Excel" },
+    ],
+  };
+
+  // 256 words -> exactly 8 bits per word
+  const WORDS = ["able", "acid", "aged", "also", "amber", "angle", "apple", "april", "arch", "area", "atom", "aunt", "autumn", "axis", "baby", "back", "bake", "ball", "band", "bank", "barn", "base", "basin", "bath", "beach", "beam", "bean", "bear", "bell", "belt", "bench", "berry", "bike", "bird", "blade", "blank", "blue", "boat", "body", "bolt", "bone", "book", "boot", "brave", "bread", "brick", "bridge", "brook", "brush", "cabin", "cable", "cake", "calm", "camel", "camp", "candy", "canoe", "cape", "card", "cargo", "cedar", "chalk", "chess", "chief", "chip", "city", "clay", "cliff", "clock", "cloud", "coast", "coat", "cocoa", "comet", "coral", "corn", "couch", "cream", "crisp", "crow", "crown", "cube", "curve", "dance", "dawn", "deck", "deer", "delta", "denim", "desk", "dial", "diary", "dice", "disk", "dock", "dome", "door", "dove", "draft", "dream", "drum", "dune", "eagle", "earth", "easel", "echo", "edge", "elbow", "elder", "ember", "engine", "epic", "equal", "fable", "fair", "fern", "ferry", "field", "film", "flag", "flame", "flute", "foam", "focus", "fog", "forest", "fox", "frame", "frost", "fruit", "gate", "gecko", "gem", "giant", "ginger", "glass", "globe", "glove", "goat", "gold", "grape", "grass", "gravel", "green", "grid", "guide", "gull", "hammer", "harbor", "hat", "hazel", "heart", "helmet", "hero", "hill", "honey", "hook", "horse", "hotel", "house", "husky", "ice", "igloo", "inch", "index", "ink", "iris", "iron", "island", "ivory", "jacket", "jade", "jazz", "jelly", "jet", "jewel", "judo", "juice", "jump", "kayak", "kettle", "key", "kite", "kiwi", "knot", "koala", "ladder", "lake", "lamp", "lane", "laser", "lava", "lawn", "leaf", "lemon", "lens", "level", "light", "lilac", "lime", "linen", "lion", "lizard", "llama", "lobby", "lodge", "logic", "lotus", "lucky", "lunar", "lynx", "magnet", "maple", "marble", "market", "meadow", "melon", "metal", "mint", "mirror", "moon", "moss", "motor", "mouse", "mango", "music", "nest", "night", "noble", "north", "novel", "oak", "oasis", "ocean", "olive", "onion", "opal", "orbit", "otter", "oven", "owl", "paddle", "palm", "panda", "paper", "park", "pearl", "pebble", "pepper", "piano", "pilot", "pine", "pixel", "planet", "plum", "polar"];
+
+  const COMMON = ["password", "passw0rd", "qwerty", "123456", "111111", "iloveyou", "admin", "welcome", "monkey", "dragon", "letmein", "football", "sunshine", "princess", "master", "shadow", "superman", "secret", "login", "abc123", "1q2w3e4r", "zaq12wsx", "trustno1", "starwars", "hello", "freedom", "whatever", "qazwsx", "пароль", "йцукен", "привіт", "україна", "ukraine", "kyiv", "київ", "slava", "слава", "kotyk", "котик", "sonechko", "сонечко", "lyubov", "любов", "parol", "vault", "сховище"];
+  const SEQUENCES = ["abcdefghijklmnopqrstuvwxyz", "01234567890", "qwertyuiopasdfghjklzxcvbnm", "йцукенгшщзхїфівапролджєячсмитьбю", "абвгґдеєжзиіїйклмнопрстуфхцчшщьюя"];
+  const LEET = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s", "!": "i" };
+  const CHARSETS = {
+    lower: "abcdefghijklmnopqrstuvwxyz",
+    upper: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+    digits: "0123456789",
+    symbols: "!#$%&*+-=?@^_~",
+  };
+  const LOOKALIKE = new Set("Il1O0o".split(""));
+  const MIN_MASTER_BITS = 50;
+
+  // ----------------------------------------------------------------------------
+  // preferences (language, auto-lock) - not secret
+  // ----------------------------------------------------------------------------
+  function loadPrefs() {
+    let p = {};
+    try { p = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}") || {}; } catch (e) { p = {}; }
+    const navLang = (navigator.language || "uk").toLowerCase().startsWith("uk") ? "uk" : "en";
+    return {
+      lang: p.lang === "uk" || p.lang === "en" ? p.lang : navLang,
+      autoLockMin: typeof p.autoLockMin === "number" && p.autoLockMin > 0 ? p.autoLockMin : 5,
+    };
+  }
+  let prefs = loadPrefs();
+  function savePrefs() { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); }
+
+  function t(key, vars) {
+    let s = (I18N[prefs.lang] && I18N[prefs.lang][key]) || I18N.uk[key] || key;
+    if (vars) for (const k in vars) s = s.split("{" + k + "}").join(String(vars[k]));
+    return s;
+  }
+  function locale() { return prefs.lang === "uk" ? "uk-UA" : "en-GB"; }
+  function fmtTime(d) { return new Intl.DateTimeFormat(locale(), { hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(d); }
+  function fmtDate(d, withYear) {
+    return new Intl.DateTimeFormat(locale(), withYear ? { day: "numeric", month: "short", year: "numeric" } : { day: "numeric", month: "short" }).format(d);
+  }
+  function fmtNumber(n) { return new Intl.NumberFormat(locale()).format(n); }
+  function fmtMinutes(min) { return min < 1 ? t("seconds", { n: Math.round(min * 60) }) : t("minutes", { n: min }); }
+
+  function applyI18n() {
+    document.documentElement.lang = prefs.lang;
+    document.title = t("docTitle");
+    document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll("[data-i18n-ph]").forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
+    document.querySelectorAll("[data-i18n-aria]").forEach((el) => { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
+    document.querySelectorAll("[data-i18n-title]").forEach((el) => { el.title = t(el.dataset.i18nTitle); });
+    document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === prefs.lang)));
+    fillAutolockSelects();
+    renderInspector();
+    updateCreateMeter();
+    if (S.key) { renderAll(); updateTimer(); }
+    if ($("gen-dialog").open) renderGenerated();
+    renderFacts();
+  }
+
+  // ----------------------------------------------------------------------------
+  // crypto
+  // ----------------------------------------------------------------------------
+  function b64(buf) {
+    const bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+    let s = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
+  function unb64(str) { return Uint8Array.from(atob(str), (c) => c.charCodeAt(0)); }
+  function aad(rec) { return enc.encode(FORMAT + "/v" + rec.v + "/" + rec.kdf.iterations + "/" + rec.kdf.salt); }
+
+  async function deriveKey(password, salt, iterations) {
+    const base = await crypto.subtle.importKey("raw", enc.encode(password.normalize("NFC")), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey(
+      { name: "PBKDF2", hash: "SHA-256", salt: salt, iterations: iterations },
+      base,
+      { name: "AES-GCM", length: 256 },
+      false,
+      ["encrypt", "decrypt"]
+    );
+  }
+  async function encryptPayload(key, rec, payload) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const out = Object.assign({}, rec, { cipher: { name: "AES-GCM", length: 256, iv: b64(iv) }, updated: new Date().toISOString() });
+    const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv, additionalData: aad(out) }, key, enc.encode(JSON.stringify(payload)));
+    out.ct = b64(ct);
+    return out;
+  }
+  async function decryptPayload(key, rec) {
+    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(rec.cipher.iv), additionalData: aad(rec) }, key, unb64(rec.ct));
+    return JSON.parse(dec.decode(plain));
+  }
+  function isRecord(r) {
+    try {
+      return !!r && r.format === FORMAT && r.v === 1 &&
+        r.kdf && r.kdf.name === "PBKDF2" && r.kdf.hash === "SHA-256" && Number.isInteger(r.kdf.iterations) && r.kdf.iterations >= 100000 &&
+        unb64(r.kdf.salt).length >= 16 && r.cipher && r.cipher.name === "AES-GCM" && unb64(r.cipher.iv).length === 12 &&
+        typeof r.ct === "string" && unb64(r.ct).length > 16;
+    } catch (e) { return false; }
+  }
+  function readRecord() {
+    try {
+      const r = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+      return isRecord(r) ? r : null;
+    } catch (e) { return null; }
+  }
+
+  // ----------------------------------------------------------------------------
+  // randomness, generator, strength
+  // ----------------------------------------------------------------------------
+  function randInt(n) {
+    const limit = Math.floor(0x100000000 / n) * n;
+    const buf = new Uint32Array(1);
+    let x;
+    do { crypto.getRandomValues(buf); x = buf[0]; } while (x >= limit);
+    return x % n;
+  }
+  function genChars(o) {
+    const sets = ["lower", "upper", "digits", "symbols"].filter((k) => o[k])
+      .map((k) => CHARSETS[k].split("").filter((c) => !(o.avoid && LOOKALIKE.has(c))).join(""));
+    if (!sets.length) return null;
+    const pool = sets.join("");
+    let value = "";
+    for (let attempt = 0; attempt < 500; attempt++) {
+      value = "";
+      for (let i = 0; i < o.length; i++) value += pool[randInt(pool.length)];
+      if (o.length < sets.length || sets.every((s) => value.split("").some((c) => s.includes(c)))) break;
+    }
+    return { value: value, bits: o.length * Math.log2(pool.length) };
+  }
+  function genPhrase(o) {
+    const words = [];
+    for (let i = 0; i < o.words; i++) {
+      let w = WORDS[randInt(WORDS.length)];
+      if (o.capitalize) w = w[0].toUpperCase() + w.slice(1);
+      words.push(w);
+    }
+    let bits = o.words * Math.log2(WORDS.length);
+    if (o.number) {
+      const pos = randInt(words.length);
+      words[pos] += String(randInt(10));
+      bits += Math.log2(10) + Math.log2(o.words);
+    }
+    return { value: words.join(o.sep), bits: bits };
+  }
+  function poolSize(s) {
+    let p = 0;
+    if (/[a-z]/.test(s)) p += 26;
+    if (/[A-Z]/.test(s)) p += 26;
+    if (/[0-9]/.test(s)) p += 10;
+    if (/[а-яґєії'ʼ]/.test(s)) p += 33;
+    if (/[А-ЯҐЄІЇ]/.test(s)) p += 33;
+    if (/[^a-zA-Z0-9а-яґєіїА-ЯҐЄІЇ'ʼ]/.test(s)) p += 33;
+    return Math.max(p, 2);
+  }
+  // A rough estimate in the spirit of zxcvbn: guessable parts are cheap.
+  function analyze(s) {
+    const n = s.length;
+    if (!n) return { bits: 0, issues: [] };
+    const issues = new Set();
+    const per = Math.log2(poolSize(s));
+    const cost = new Array(n).fill(per);
+    const low = s.toLowerCase();
+    const norm = low.split("").map((c) => LEET[c] || c).join("");
+    COMMON.forEach((w) => {
+      for (const hay of [low, norm]) {
+        let i = hay.indexOf(w);
+        while (i >= 0) {
+          issues.add("common");
+          cost[i] = Math.min(cost[i], Math.log2(COMMON.length));
+          for (let k = i + 1; k < i + w.length; k++) cost[k] = 0;
+          i = hay.indexOf(w, i + 1);
+        }
+      }
+    });
+    let run = 1;
+    for (let i = 1; i < n; i++) {
+      if (s[i] === s[i - 1]) { run++; cost[i] = Math.min(cost[i], 1); if (run >= 3) issues.add("repeat"); } else run = 1;
+    }
+    for (let i = 2; i < n; i++) {
+      const tri = low.slice(i - 2, i + 1);
+      const rev = tri.split("").reverse().join("");
+      if (SEQUENCES.some((q) => q.includes(tri) || q.includes(rev))) {
+        issues.add("sequence");
+        cost[i] = Math.min(cost[i], 1);
+        cost[i - 1] = Math.min(cost[i - 1], 1);
+      }
+    }
+    const years = /(19[4-9]\d|20[0-3]\d)/g;
+    let m;
+    while ((m = years.exec(s))) {
+      issues.add("year");
+      cost[m.index] = Math.min(cost[m.index], Math.log2(100));
+      for (let k = m.index + 1; k < m.index + 4; k++) cost[k] = 0;
+    }
+    if (/^\d+$/.test(s)) issues.add("digits");
+    if (n < 12) issues.add("short");
+    const classes = [/[a-zа-яґєії]/, /[A-ZА-ЯҐЄІЇ]/, /\d/, /[^\p{L}\d]/u].filter((r) => r.test(s)).length;
+    if (classes === 1 && n < 16 && !issues.has("digits")) issues.add("oneclass");
+    return { bits: Math.round(cost.reduce((a, b) => a + b, 0)), issues: Array.from(issues) };
+  }
+  function levelFor(bits) { return bits < 40 ? 0 : bits < 60 ? 1 : bits < 80 ? 2 : bits < 100 ? 3 : 4; }
+  function setMeter(meter, levelEl, bitsEl, bits, show) {
+    const lvl = show ? levelFor(bits) : -1;
+    meter.dataset.level = String(lvl);
+    levelEl.textContent = show ? t("level" + lvl) : "";
+    bitsEl.textContent = show ? t("bitsApprox", { n: Math.round(bits) }) : "";
+  }
+
+  // ----------------------------------------------------------------------------
+  // state
+  // ----------------------------------------------------------------------------
+  const S = {
+    key: null, record: null, notes: [], selectedId: null, query: "",
+    saveTimer: null, saveChain: Promise.resolve(), lastActivity: Date.now(),
+    undo: null, toastTimer: null, genContext: null, lastGenerated: null,
+  };
+
+  function newId() { return b64(crypto.getRandomValues(new Uint8Array(9))).replace(/[+/=]/g, "x"); }
+  function nowIso() { return new Date().toISOString(); }
+  function selected() { return S.notes.find((n) => n.id === S.selectedId) || null; }
+
+  // ----------------------------------------------------------------------------
+  // saving
+  // ----------------------------------------------------------------------------
+  function setSaved(state, msg) {
+    const el = $("saved");
+    el.classList.toggle("is-busy", state === "busy");
+    el.classList.toggle("is-error", state === "error");
+    el.textContent = state === "busy" ? t("saving") : state === "error" ? t("saveFailed", { msg: msg }) :
+      (S.record ? t("savedAt", { time: fmtTime(new Date(S.record.updated)) }) : "");
+  }
+  function persist() {
+    if (S.saveTimer) { clearTimeout(S.saveTimer); S.saveTimer = null; }
+    const key = S.key;
+    const notes = S.notes;
+    const base = S.record;
+    S.saveChain = S.saveChain.then(async () => {
+      if (!key) return;
+      const rec = await encryptPayload(key, base, { notes: notes });
+      localStorage.setItem(STORE_KEY, JSON.stringify(rec));
+      if (S.key === key) { S.record = rec; setSaved("ok"); }
+    }).catch((err) => { setSaved("error", err && err.message ? err.message : String(err)); });
+    return S.saveChain;
+  }
+  function scheduleSave() {
+    setSaved("busy");
+    if (S.saveTimer) clearTimeout(S.saveTimer);
+    S.saveTimer = setTimeout(persist, 450);
+  }
+  async function flushSave() {
+    if (S.saveTimer) await persist();
+    else await S.saveChain;
+  }
+
+  // ----------------------------------------------------------------------------
+  // views
+  // ----------------------------------------------------------------------------
+  function showLockView(notice) {
+    const hasVault = !!readRecord();
+    $("main-view").hidden = true;
+    $("lock-view").hidden = false;
+    $("unlock-form").hidden = !hasVault;
+    $("create-form").hidden = hasVault;
+    $("unlock-notice").textContent = notice || "";
+    $("unlock-error").textContent = "";
+    $("create-error").textContent = "";
+    renderInspector();
+    setTimeout(() => { const f = $(hasVault ? "unlock-pw" : "create-pw"); if (f) f.focus(); }, 0);
+  }
+  function showMainView() {
+    $("lock-view").hidden = true;
+    $("main-view").hidden = false;
+    $("workspace").dataset.pane = "list";
+    S.lastActivity = Date.now();
+    renderAll();
+    updateTimer();
+    setSaved("ok");
+  }
+
+  function renderInspector() {
+    const rec = readRecord();
+    $("insp-filled").hidden = !rec;
+    $("insp-empty").hidden = !!rec;
+    if (!rec) return;
+    const meta = $("insp-meta");
+    meta.replaceChildren();
+    const rows = [
+      [t("inspKdf"), "PBKDF2-SHA-256, " + fmtNumber(rec.kdf.iterations)],
+      [t("inspCipher"), "AES-GCM 256"],
+      [t("inspSalt"), rec.kdf.salt],
+      [t("inspIv"), rec.cipher.iv],
+      [t("inspUpdated"), fmtDate(new Date(rec.updated), true) + ", " + fmtTime(new Date(rec.updated))],
+    ];
+    rows.forEach(([k, v]) => {
+      const dt = document.createElement("dt"); dt.textContent = k;
+      const dd = document.createElement("dd"); dd.textContent = v;
+      meta.append(dt, dd);
+    });
+    const max = 1500;
+    const ct = rec.ct;
+    $("insp-ct").textContent = ct.length > max ? ct.slice(0, max) + "\n" + t("more", { n: fmtNumber(ct.length - max) }) : ct;
+    $("insp-size").textContent = t("bytes", { n: fmtNumber(unb64(ct).length) });
+  }
+
+  function renderFacts() {
+    const dl = $("facts");
+    dl.replaceChildren();
+    [[t("factKdf"), "PBKDF2-SHA-256, " + fmtNumber(ITERATIONS)], [t("factCipher"), "AES-GCM 256, IV 96 bit"],
+     [t("factStorage"), t("factStorageVal")], [t("factAutolock"), t("factAutolockVal")]].forEach(([k, v]) => {
+      const dt = document.createElement("dt"); dt.textContent = k;
+      const dd = document.createElement("dd"); dd.textContent = v;
+      dl.append(dt, dd);
+    });
+  }
+
+  function fillAutolockSelects() {
+    ["create-autolock", "set-autolock"].forEach((id) => {
+      const sel = $(id);
+      const values = AUTOLOCK_OPTIONS.slice();
+      if (!values.includes(prefs.autoLockMin)) values.unshift(prefs.autoLockMin);
+      sel.replaceChildren();
+      values.forEach((v) => {
+        const o = document.createElement("option");
+        o.value = String(v);
+        o.textContent = fmtMinutes(v);
+        o.selected = v === prefs.autoLockMin;
+        sel.append(o);
+      });
+    });
+  }
+
+  // ----------------------------------------------------------------------------
+  // list + editor
+  // ----------------------------------------------------------------------------
+  function matches(note, q) {
+    if (!q) return true;
+    const hay = (note.title + "\n" + note.body + "\n" + note.tags.join(" ")).toLowerCase();
+    return q.toLowerCase().split(/\s+/).filter(Boolean).every((tok) => {
+      if (tok[0] === "#" && tok.length > 1) return note.tags.some((tg) => tg.toLowerCase().startsWith(tok.slice(1)));
+      return hay.includes(tok);
+    });
+  }
+  function sortedNotes() {
+    return S.notes.slice().sort((a, b) => (b.pinned - a.pinned) || (b.updated < a.updated ? -1 : b.updated > a.updated ? 1 : 0));
+  }
+  function renderAll() { renderTags(); renderList(); renderEditor(); }
+
+  function renderTags() {
+    const bar = $("tagbar");
+    bar.replaceChildren();
+    const counts = new Map();
+    S.notes.forEach((n) => n.tags.forEach((tg) => counts.set(tg, (counts.get(tg) || 0) + 1)));
+    const active = (S.query.match(/#(\S+)/) || [])[1];
+    Array.from(counts.keys()).sort((a, b) => a.localeCompare(b, locale())).forEach((tg) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "tag";
+      b.textContent = "#" + tg;
+      b.setAttribute("aria-pressed", String(active === tg));
+      b.addEventListener("click", () => {
+        S.query = active === tg ? "" : "#" + tg;
+        $("search").value = S.query;
+        renderTags(); renderList();
+      });
+      bar.append(b);
+    });
+    bar.hidden = counts.size === 0;
+  }
+
+  function renderList() {
+    const list = $("note-list");
+    list.replaceChildren();
+    const items = sortedNotes().filter((n) => matches(n, S.query));
+    $("note-count").textContent = S.query ? items.length + " / " + S.notes.length : String(S.notes.length);
+    if (!S.notes.length) {
+      const box = document.createElement("div");
+      box.className = "list-empty mobile-only";
+      const p = document.createElement("p");
+      p.textContent = t("emptyVaultText");
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn";
+      b.style.marginTop = "14px";
+      b.textContent = t("addSamples");
+      b.addEventListener("click", addSamples);
+      box.append(p, b);
+      list.append(box);
+    }
+    if (S.notes.length && !items.length) {
+      const p = document.createElement("p");
+      p.className = "list-empty";
+      p.textContent = t("nothingFound", { q: S.query });
+      list.append(p);
+    }
+    const thisYear = new Date().getFullYear();
+    items.forEach((n) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "note-item";
+      b.dataset.id = n.id;
+      if (n.id === S.selectedId) b.setAttribute("aria-current", "true");
+      const top = document.createElement("span");
+      top.className = "ni-top";
+      if (n.pinned) {
+        const pin = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        pin.setAttribute("class", "i ni-pin");
+        pin.setAttribute("aria-hidden", "true");
+        const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+        use.setAttribute("href", "#i-pin");
+        pin.append(use);
+        top.append(pin);
+      }
+      const title = document.createElement("span");
+      title.className = "ni-title" + (n.title.trim() ? "" : " is-empty");
+      title.textContent = n.title.trim() || t("untitled");
+      const date = document.createElement("span");
+      date.className = "ni-date";
+      const d = new Date(n.updated);
+      date.textContent = fmtDate(d, d.getFullYear() !== thisYear);
+      top.append(title, date);
+      const snip = document.createElement("span");
+      snip.className = "ni-snippet";
+      snip.textContent = n.body.trim().split("\n")[0] || t("noText");
+      b.append(top, snip);
+      if (n.tags.length) {
+        const tg = document.createElement("span");
+        tg.className = "ni-tags";
+        tg.textContent = n.tags.map((x) => "#" + x).join(" ");
+        b.append(tg);
+      }
+      b.addEventListener("click", () => selectNote(n.id));
+      list.append(b);
+    });
+  }
+
+  function renderEditor() {
+    const n = selected();
+    $("editor").hidden = !n;
+    $("ed-empty").hidden = !!n;
+    if (!n) {
+      const empty = S.notes.length === 0;
+      $("empty-title").textContent = t(empty ? "emptyVaultTitle" : "noSelTitle");
+      $("empty-text").textContent = t(empty ? "emptyVaultText" : "noSelText");
+      $("add-samples").hidden = !empty;
+      return;
+    }
+    if (document.activeElement !== $("ed-title")) $("ed-title").value = n.title;
+    if (document.activeElement !== $("ed-body")) $("ed-body").value = n.body;
+    $("ed-pin").setAttribute("aria-pressed", String(n.pinned));
+    $("ed-pin").querySelector(".lbl").textContent = t(n.pinned ? "unpin" : "pin");
+    $("ed-pin").setAttribute("aria-label", t(n.pinned ? "unpin" : "pin"));
+    $("ed-delete").setAttribute("aria-label", t("delete"));
+    renderChips(n);
+    $("ed-dates").textContent = t("created", { date: fmtDate(new Date(n.created), true) });
+  }
+
+  function renderChips(n) {
+    const wrap = $("ed-tags");
+    wrap.querySelectorAll(".chip").forEach((c) => c.remove());
+    const input = $("tag-input");
+    n.tags.forEach((tg) => {
+      const chip = document.createElement("span");
+      chip.className = "chip";
+      chip.append(document.createTextNode("#" + tg));
+      const x = document.createElement("button");
+      x.type = "button";
+      x.setAttribute("aria-label", t("removeTag", { tag: tg }));
+      x.innerHTML = '<svg class="i" aria-hidden="true"><use href="#i-x"/></svg>';
+      x.addEventListener("click", () => { n.tags = n.tags.filter((v) => v !== tg); touch(n); renderChips(n); renderTags(); renderList(); input.focus(); });
+      chip.append(x);
+      wrap.insertBefore(chip, input);
+    });
+  }
+
+  function selectNote(id) {
+    S.selectedId = id;
+    $("workspace").dataset.pane = "editor";
+    renderList();
+    renderEditor();
+  }
+  function touch(n) { n.updated = nowIso(); scheduleSave(); }
+  function newNote(focus) {
+    const n = { id: newId(), title: "", body: "", tags: [], pinned: false, created: nowIso(), updated: nowIso() };
+    S.notes.push(n);
+    S.query = "";
+    $("search").value = "";
+    persist();
+    selectNote(n.id);
+    renderTags();
+    if (focus !== false) $("ed-title").focus();
+    return n;
+  }
+  function addSamples() {
+    const base = Date.now();
+    SAMPLES[prefs.lang].forEach((s, i) => {
+      const when = new Date(base - (i * 26 + 3) * 3600 * 1000).toISOString();
+      S.notes.push({ id: newId(), title: s.title, body: s.body, tags: s.tags.slice(), pinned: s.pinned, created: when, updated: when });
+    });
+    persist();
+    renderAll();
+  }
+  function deleteSelected() {
+    const n = selected();
+    if (!n) return;
+    const index = S.notes.indexOf(n);
+    S.notes.splice(index, 1);
+    const undo = { note: n, index: index };
+    S.undo = undo;
+    S.selectedId = null;
+    $("workspace").dataset.pane = "list";
+    persist();
+    renderAll();
+    toast(t("deleted", { title: n.title.trim() || t("untitled") }), t("undo"), () => {
+      if (!S.key || S.notes.includes(undo.note)) return;
+      S.notes.splice(Math.min(undo.index, S.notes.length), 0, undo.note);
+      S.selectedId = undo.note.id;
+      persist();
+      renderAll();
+      toast(t("restored"));
+    }, 8000);
+  }
+
+  // ----------------------------------------------------------------------------
+  // toast
+  // ----------------------------------------------------------------------------
+  function toast(text, actionLabel, action, ms) {
+    const el = $("toast");
+    const btn = $("toast-action");
+    $("toast-text").textContent = text;
+    btn.hidden = !actionLabel;
+    btn.textContent = actionLabel || "";
+    btn.onclick = action ? () => { hideToast(); action(); } : null;
+    el.hidden = false;
+    clearTimeout(S.toastTimer);
+    S.toastTimer = setTimeout(hideToast, ms || 3200);
+  }
+  function hideToast() { $("toast").hidden = true; clearTimeout(S.toastTimer); S.undo = null; }
+
+  // ----------------------------------------------------------------------------
+  // lock / unlock / create
+  // ----------------------------------------------------------------------------
+  async function lock(reason) {
+    if (!S.key) return;
+    await flushSave();
+    S.key = null;
+    S.notes = [];
+    S.selectedId = null;
+    S.undo = null;
+    S.query = "";
+    ["search", "ed-title", "ed-body", "tag-input", "unlock-pw", "gen-out"].forEach((id) => { const el = $(id); if ("value" in el) el.value = ""; });
+    $("gen-out").textContent = "";
+    S.lastGenerated = null;
+    $("note-list").replaceChildren();
+    $("tagbar").replaceChildren();
+    document.querySelectorAll("dialog[open]").forEach((d) => d.close());
+    hideToast();
+    const notice = reason === "auto" ? t("lockedAuto", { min: fmtMinutes(prefs.autoLockMin) }) : "";
+    showLockView(notice);
+  }
+
+  async function unlock(ev) {
+    ev.preventDefault();
+    const pw = $("unlock-pw").value;
+    const err = $("unlock-error");
+    err.textContent = "";
+    $("unlock-notice").textContent = "";
+    if (!pw) { err.textContent = t("emptyPassword"); return; }
+    const rec = readRecord();
+    if (!rec) { showLockView(); return; }
+    const btn = $("unlock-btn");
+    btn.disabled = true;
+    btn.lastElementChild.textContent = t("unlocking");
+    try {
+      const key = await deriveKey(pw, unb64(rec.kdf.salt), rec.kdf.iterations);
+      const payload = await decryptPayload(key, rec);
+      S.key = key;
+      S.record = rec;
+      S.notes = Array.isArray(payload.notes) ? payload.notes : [];
+      S.selectedId = null;
+      $("unlock-pw").value = "";
+      showMainView();
+    } catch (e) {
+      err.textContent = t("wrongPassword");
+      $("unlock-pw").select();
+    } finally {
+      btn.disabled = false;
+      btn.lastElementChild.textContent = t("unlockBtn");
+    }
+  }
+
+  function updateCreateMeter() {
+    const pw = $("create-pw").value;
+    const a = analyze(pw);
+    setMeter($("create-meter"), $("create-level"), $("create-bits"), a.bits, pw.length > 0);
+    const hints = $("create-hints");
+    hints.replaceChildren();
+    if (!pw) return;
+    const keys = a.issues.length ? a.issues : (a.bits >= 60 ? ["ok"] : []);
+    keys.forEach((k) => { const li = document.createElement("li"); li.textContent = t("hint_" + k); hints.append(li); });
+  }
+
+  async function create(ev) {
+    ev.preventDefault();
+    const pw = $("create-pw").value;
+    const err = $("create-error");
+    err.textContent = "";
+    if (!pw) { err.textContent = t("emptyPassword"); return; }
+    if (analyze(pw).bits < MIN_MASTER_BITS) { err.textContent = t("tooWeak", { min: MIN_MASTER_BITS }); return; }
+    if (pw !== $("create-pw2").value) { err.textContent = t("mismatch"); return; }
+    if (!$("create-ack").checked) { err.textContent = t("needAck"); return; }
+    prefs.autoLockMin = Number($("create-autolock").value) || prefs.autoLockMin;
+    savePrefs();
+    const btn = $("create-btn");
+    btn.disabled = true;
+    btn.lastElementChild.textContent = t("creating");
+    try {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const created = nowIso();
+      const rec = { format: FORMAT, v: 1, kdf: { name: "PBKDF2", hash: "SHA-256", iterations: ITERATIONS, salt: b64(salt) },
+        cipher: { name: "AES-GCM", length: 256, iv: "" }, ct: "", created: created, updated: created };
+      S.key = await deriveKey(pw, salt, ITERATIONS);
+      S.record = rec;
+      S.notes = [];
+      await persist();
+      ["create-pw", "create-pw2"].forEach((id) => { $(id).value = ""; });
+      $("create-ack").checked = false;
+      updateCreateMeter();
+      showMainView();
+    } catch (e) {
+      S.key = null;
+      err.textContent = t("saveFailed", { msg: e.message || String(e) });
+    } finally {
+      btn.disabled = false;
+      btn.lastElementChild.textContent = t("createBtn");
+    }
+  }
+
+  // ----------------------------------------------------------------------------
+  // auto-lock
+  // ----------------------------------------------------------------------------
+  function autolockMs() { return prefs.autoLockMin * 60 * 1000; }
+  function updateTimer() {
+    const left = Math.max(0, autolockMs() - (Date.now() - S.lastActivity));
+    const s = Math.ceil(left / 1000);
+    const txt = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+    const el = $("timer");
+    el.replaceChildren(document.createTextNode(t("autolockIn") + " "), Object.assign(document.createElement("b"), { textContent: txt }));
+    el.classList.toggle("is-soon", left < 30000);
+  }
+  function tick() {
+    if (!S.key) return;
+    if (Date.now() - S.lastActivity >= autolockMs()) { lock("auto"); return; }
+    updateTimer();
+  }
+  let lastMove = 0;
+  function activity(e) {
+    if (e.type === "pointermove") { if (Date.now() - lastMove < 1000) return; lastMove = Date.now(); }
+    if (S.key) S.lastActivity = Date.now();
+  }
+  ["pointerdown", "pointermove", "keydown", "input", "wheel", "touchstart"].forEach((ev) =>
+    window.addEventListener(ev, activity, { capture: true, passive: true }));
+  setInterval(tick, 1000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") tick();
+    else if (S.key && S.saveTimer) persist();
+  });
+
+  // ----------------------------------------------------------------------------
+  // generator dialog
+  // ----------------------------------------------------------------------------
+  function genOptions() {
+    const mode = document.querySelector('input[name="gen-mode"]:checked').value;
+    return {
+      mode: mode,
+      length: Number($("gen-length").value), lower: $("gen-lower").checked, upper: $("gen-upper").checked,
+      digits: $("gen-digits").checked, symbols: $("gen-symbols").checked, avoid: $("gen-avoid").checked,
+      words: Number($("gen-words").value), sep: $("gen-sep").value, capitalize: $("gen-cap").checked, number: $("gen-num").checked,
+    };
+  }
+  function regenerate() {
+    const o = genOptions();
+    $("gen-length-out").textContent = String(o.length);
+    $("gen-words-out").textContent = String(o.words);
+    $("gen-chars").hidden = o.mode !== "chars";
+    $("gen-phrase").hidden = o.mode !== "phrase";
+    const r = o.mode === "chars" ? genChars(o) : genPhrase(o);
+    $("gen-error").textContent = r ? "" : t("noSets");
+    S.lastGenerated = r;
+    renderGenerated();
+  }
+  function renderGenerated() {
+    const out = $("gen-out");
+    out.replaceChildren();
+    const r = S.lastGenerated;
+    setMeter($("gen-meter"), $("gen-level"), $("gen-bits"), r ? r.bits : 0, !!r);
+    $("gen-copy").disabled = !r;
+    $("gen-use").disabled = !r;
+    if (!r) return;
+    // digits and symbols get a colour so look-alikes are easier to read
+    let buf = "", cls = "";
+    const flush = () => { if (!buf) return; if (cls) { const s = document.createElement("span"); s.className = cls; s.textContent = buf; out.append(s); } else out.append(document.createTextNode(buf)); buf = ""; };
+    for (const ch of r.value) {
+      const c = /\d/.test(ch) ? "d" : /[A-Za-z]/.test(ch) ? "" : (ch === " " ? "" : "s");
+      if (c !== cls) { flush(); cls = c; }
+      buf += ch;
+    }
+    flush();
+  }
+  function openGenerator(context) {
+    S.genContext = context;
+    const use = $("gen-use");
+    use.hidden = !context;
+    use.textContent = context === "master" ? t("useAsMaster") : context === "note" ? t("insertIntoNote") : "";
+    regenerate();
+    $("gen-dialog").showModal();
+  }
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (e) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed"; ta.style.opacity = "0";
+      $("gen-dialog").append(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (e2) { ok = false; }
+      ta.remove();
+      return ok;
+    }
+  }
+
+  // ----------------------------------------------------------------------------
+  // confirm dialog
+  // ----------------------------------------------------------------------------
+  function confirmDialog(opts) {
+    return new Promise((resolve) => {
+      const dlg = $("confirm-dialog");
+      $("confirm-title").textContent = opts.title;
+      $("confirm-text").textContent = opts.text;
+      $("confirm-ok").textContent = opts.ok;
+      const wrap = $("confirm-type-wrap");
+      const input = $("confirm-type");
+      wrap.hidden = !opts.word;
+      input.value = "";
+      if (opts.word) $("confirm-type-label").textContent = t("wipeTypeLabel", { word: opts.word });
+      const okBtn = $("confirm-ok");
+      const check = () => { okBtn.disabled = !!opts.word && input.value.trim().toUpperCase() !== opts.word.toUpperCase(); };
+      input.oninput = check;
+      check();
+      dlg.returnValue = "";
+      dlg.onclose = () => resolve(dlg.returnValue === "ok");
+      dlg.showModal();
+      (opts.word ? input : dlg.querySelector('button[value="cancel"]')).focus();
+    });
+  }
+
+  // ----------------------------------------------------------------------------
+  // backup, import, wipe
+  // ----------------------------------------------------------------------------
+  async function exportBackup() {
+    await flushSave();
+    const rec = readRecord();
+    if (!rec) return;
+    const data = Object.assign({}, rec, { exported: nowIso() });
+    const name = "vault-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    toast(t("exported", { name: name }));
+  }
+  async function importFile(file) {
+    let rec = null;
+    try { rec = JSON.parse(await file.text()); } catch (e) { rec = null; }
+    if (!isRecord(rec)) { importError(); return; }
+    const clean = { format: rec.format, v: rec.v, kdf: rec.kdf, cipher: rec.cipher, ct: rec.ct, created: rec.created || nowIso(), updated: rec.updated || nowIso() };
+    if (readRecord()) {
+      const ok = await confirmDialog({ title: t("importTitle"), text: t("importText", { name: file.name }), ok: t("importOk") });
+      if (!ok) return;
+    }
+    if (S.key) await lock();
+    localStorage.setItem(STORE_KEY, JSON.stringify(clean));
+    showLockView(t("imported"));
+  }
+  function importError() {
+    if (S.key) toast(t("importBad"));
+    else { showLockView(); $(readRecord() ? "unlock-error" : "create-error").textContent = t("importBad"); }
+  }
+  async function wipe() {
+    const ok = await confirmDialog({ title: t("wipeTitle"), text: t("wipeText"), ok: t("wipeOk"), word: t("wipeWord") });
+    if (!ok) return;
+    if (S.saveTimer) { clearTimeout(S.saveTimer); S.saveTimer = null; }
+    await S.saveChain;
+    S.key = null;
+    S.notes = [];
+    S.record = null;
+    S.selectedId = null;
+    document.querySelectorAll("dialog[open]").forEach((d) => d.close());
+    localStorage.removeItem(STORE_KEY);
+    ["ed-title", "ed-body", "search"].forEach((id) => { $(id).value = ""; });
+    $("note-list").replaceChildren();
+    showLockView();
+    toast(t("wiped"));
+  }
+
+  // ----------------------------------------------------------------------------
+  // events
+  // ----------------------------------------------------------------------------
+  document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => {
+    prefs.lang = b.dataset.lang; savePrefs(); applyI18n();
+  }));
+  document.querySelectorAll(".pw-toggle").forEach((b) => b.addEventListener("click", () => {
+    const input = $(b.dataset.toggle);
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    b.setAttribute("aria-pressed", String(show));
+  }));
+  $("unlock-form").addEventListener("submit", unlock);
+  $("create-form").addEventListener("submit", create);
+  $("create-pw").addEventListener("input", updateCreateMeter);
+  $("create-gen").addEventListener("click", () => openGenerator("master"));
+  document.querySelectorAll('[data-action="import"]').forEach((b) => b.addEventListener("click", () => $("import-file").click()));
+  document.querySelectorAll('[data-action="wipe"]').forEach((b) => b.addEventListener("click", wipe));
+  document.querySelectorAll('[data-action="new"]').forEach((b) => b.addEventListener("click", () => newNote()));
+  $("import-file").addEventListener("change", (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (f) importFile(f);
+  });
+
+  $("new-note").addEventListener("click", () => newNote());
+  $("add-samples").addEventListener("click", addSamples);
+  $("lock-btn").addEventListener("click", () => lock("manual"));
+  $("open-gen").addEventListener("click", () => openGenerator(selected() ? "note" : null));
+  $("open-settings").addEventListener("click", () => { fillAutolockSelects(); renderFacts(); $("settings-dialog").showModal(); });
+  $("timer").addEventListener("click", () => { fillAutolockSelects(); renderFacts(); $("settings-dialog").showModal(); $("set-autolock").focus(); });
+  $("set-autolock").addEventListener("change", (e) => {
+    prefs.autoLockMin = Number(e.target.value); savePrefs(); S.lastActivity = Date.now(); updateTimer();
+  });
+  $("export-btn").addEventListener("click", exportBackup);
+
+  $("search").addEventListener("input", (e) => { S.query = e.target.value.trim(); renderTags(); renderList(); });
+  $("search").addEventListener("keydown", (e) => { if (e.key === "Escape") { e.target.value = ""; S.query = ""; renderTags(); renderList(); } });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && S.key && !document.querySelector("dialog[open]") && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) {
+      e.preventDefault();
+      $("workspace").dataset.pane = "list";
+      $("search").focus();
+    }
+  });
+
+  $("ed-title").addEventListener("input", (e) => { const n = selected(); if (!n) return; n.title = e.target.value; touch(n); renderList(); });
+  $("ed-body").addEventListener("input", (e) => { const n = selected(); if (!n) return; n.body = e.target.value; touch(n); renderList(); });
+  $("ed-title").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("ed-body").focus(); } });
+  ["ed-title", "ed-body"].forEach((id) => $(id).addEventListener("blur", () => { if (S.saveTimer) persist(); }));
+  $("tag-input").addEventListener("keydown", (e) => {
+    const n = selected();
+    if (!n) return;
+    const input = e.target;
+    if ((e.key === "Enter" || e.key === ",") && input.value.trim()) {
+      e.preventDefault();
+      const tag = input.value.trim().replace(/^#+/, "").replace(/\s+/g, "-").toLowerCase().slice(0, 32);
+      if (tag && !n.tags.includes(tag)) { n.tags.push(tag); touch(n); }
+      input.value = "";
+      renderChips(n); renderTags(); renderList();
+    } else if (e.key === "Backspace" && !input.value && n.tags.length) {
+      n.tags.pop(); touch(n); renderChips(n); renderTags(); renderList();
+    }
+  });
+  $("ed-pin").addEventListener("click", () => { const n = selected(); if (!n) return; n.pinned = !n.pinned; touch(n); persist(); renderList(); renderEditor(); });
+  $("ed-delete").addEventListener("click", deleteSelected);
+  $("ed-back").addEventListener("click", () => { $("workspace").dataset.pane = "list"; });
+
+  document.querySelectorAll('input[name="gen-mode"], #gen-dialog input[type="checkbox"], #gen-sep').forEach((el) => el.addEventListener("change", regenerate));
+  ["gen-length", "gen-words"].forEach((id) => $(id).addEventListener("input", regenerate));
+  $("gen-again").addEventListener("click", regenerate);
+  $("gen-copy").addEventListener("click", async () => {
+    if (!S.lastGenerated) return;
+    toast(t((await copyText(S.lastGenerated.value)) ? "copied" : "copyFailed"));
+  });
+  $("gen-use").addEventListener("click", () => {
+    const r = S.lastGenerated;
+    if (!r) return;
+    if (S.genContext === "master") {
+      $("create-pw").value = r.value;
+      $("create-pw").type = "text";
+      document.querySelector('[data-toggle="create-pw"]').setAttribute("aria-pressed", "true");
+      $("create-pw2").value = "";
+      updateCreateMeter();
+      $("gen-dialog").close();
+      $("create-pw2").focus();
+    } else if (S.genContext === "note") {
+      const n = selected();
+      if (!n) return;
+      const body = $("ed-body");
+      const at = body.selectionStart != null && document.activeElement === body ? body.selectionStart : n.body.length;
+      const sep = at > 0 && n.body[at - 1] !== "\n" && at === n.body.length ? "\n" : "";
+      n.body = n.body.slice(0, at) + sep + r.value + n.body.slice(at);
+      body.value = n.body;
+      touch(n);
+      renderList();
+      $("gen-dialog").close();
+      toast(t("inserted"));
+    }
+  });
+  $("gen-dialog").addEventListener("close", () => { S.lastGenerated = null; $("gen-out").textContent = ""; });
+
+  // ----------------------------------------------------------------------------
+  // start
+  // ----------------------------------------------------------------------------
+  if (!window.crypto || !crypto.subtle) {
+    document.body.textContent = "WebCrypto is not available in this browser.";
+    return;
+  }
+  applyI18n();
+  showLockView();
+})();
+</script>
+</body>
+</html>

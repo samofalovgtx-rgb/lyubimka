@@ -1,0 +1,7 @@
+.env
+*.db
+*.db-journal
+*.tmp
+demo/.certs/
+__pycache__/
+.pytest_cache/

@@ -1,0 +1,44 @@
+{
+  "lang": "uk",
+  "timezone": "Europe/Kyiv",
+  "page": {
+    "brand": "Обжар",
+    "title": "Стан сервісів"
+  },
+  "defaults": {
+    "interval": 60,
+    "timeout": 10,
+    "expected_status": 200,
+    "fail_threshold": 3,
+    "cert_warn_days": 14
+  },
+  "services": [
+    {
+      "name": "Сайт магазину",
+      "url": "https://shop.example.com/",
+      "keyword": "Кава свіжого обсмаження"
+    },
+    {
+      "name": "API каталогу",
+      "url": "https://api.example.com/v1/health",
+      "keyword": "\"status\": \"ok\"",
+      "timeout": 5
+    },
+    {
+      "name": "Сторінка оплати",
+      "url": "https://pay.example.com/checkout",
+      "keyword": "Оплатити"
+    },
+    {
+      "name": "Адмін-панель",
+      "url": "https://admin.example.com/login",
+      "expected_status": [200, 401],
+      "interval": 300
+    },
+    {
+      "name": "Зображення товарів",
+      "url": "https://img.example.com/ping.png",
+      "interval": 300
+    }
+  ]
+}
