@@ -1,8 +1,8 @@
 # звук проти подій кадру: чи є атака звуку в момент кожного удару, клавіші та репліки бота
-import json, numpy as np
+import json, sys, numpy as np
 from scipy.io import wavfile
 from scipy.signal import butter, sosfilt
-ev = json.load(open('events.json')); sr, x = wavfile.read('music.wav'); x = x.mean(1) / 32768
+ev = json.load(open(sys.argv[1])); sr, x = wavfile.read(sys.argv[2]); x = x.mean(1) / 32768
 def on(sig, t, pre=.03, win=.03):
     i = int(t * sr); a = np.sqrt((sig[max(0, i - int(pre * sr)):i] ** 2).mean() + 1e-12) if i else 1e-6; b = np.sqrt((sig[i:i + int(win * sr)] ** 2).mean() + 1e-12); return 20 * np.log10(b / a)
 hi = sosfilt(butter(4, 1500 / (sr / 2), 'high', output='sos'), x)

@@ -85,7 +85,7 @@ def bits(d=.34, hi=1.):  # екран збирається з символів
 
 # ---- партитура: такт = 2 с ----
 B = .5; S = .125
-CH = [(2, [50, 57, 60, 65], 26), (4, [50, 57, 60, 64], 26), (6, [46, 53, 58, 62], 22), (8, [43, 55, 58, 62], 31), (10, [50, 57, 60, 65], 26), (12, [46, 53, 58, 65], 22), (14, [51, 55, 58, 63], 27), (16, [43, 55, 58, 62], 31), (18, [45, 52, 55, 61], 33), (20, [46, 53, 58, 62], 34), (21, [48, 55, 60, 64], 36), (22, [48, 55, 60, 67], 36)]
+CH = [(2, [50, 57, 60, 65], 26), (4, [50, 57, 60, 64], 26), (6, [46, 53, 58, 62], 22), (8, [43, 55, 58, 62], 31), (10, [50, 57, 60, 65], 26), (12, [46, 53, 58, 65], 22), (14, [51, 55, 58, 63], 27), (16, [50, 57, 60, 65], 26), (18, [46, 53, 58, 62], 22), (20, [43, 55, 58, 62], 31), (22, [45, 52, 55, 61], 33), (24, [46, 53, 58, 62], 34), (25, [48, 55, 60, 64], 36), (26, [50, 57, 60, 65], 38), (27, [48, 55, 60, 67], 36)]
 def chord(t): return [c for c in CH if c[0] <= t + 1e-6][-1]
 kicks = []
 def K(t, g=1.): kicks.append((t, g)); put('kick', t, kick(), .92 * g)
@@ -94,60 +94,61 @@ for t, g in ((0, .75), (.25, .35), (1.0, .75), (1.25, .35)): put('kick', t, flt(
 put('pad', 0, fade(pads([midi(26), midi(38), midi(45)], 2.05, 420), .01, .05), .85, rv=.25)
 put('fx', .55, riser(1.45, 260, 9500), .34, rv=.12); put('fx', 1.62, whoosh(.42, True), .55, rv=.1)
 # основний біт
-for i in range(int((20 - 2) / B)):
+for i in range(int((24 - 2) / B)):
     t = 2 + i * B
-    if t in (13.5, 15.5) or 19.5 <= t: continue
+    if t in (13.5, 15.5) or 23.5 <= t: continue
     K(t)
     if 15 <= t < 15.5: continue
     if i % 2 == 1: put('drum', t, clap(), .50, rv=.22)
-for i in range(int((20 - 2) / S)):
+for i in range(int((24 - 2) / S)):
     t = 2 + i * S; k = i % 4
     if 13.5 <= t < 14 or 15.5 <= t < 16: continue
     put('drum', t + (.006 if i % 2 else 0), hat(), (.10, .13, .20, .13)[k] * (1 if t >= 4 else .7), pan=(-.35, .3, 0, .45)[k])
     if k == 2 and t >= 4: put('drum', t, hat(.22, 16), .13, pan=.15, rv=.05)
-for t in (5.75, 7.75, 11.75): [put('drum', t + j * .0625, clap() * (.4 + .2 * j), .22, rv=.15) for j in range(4)]
+for t in (5.75, 7.75, 11.75, 17.25, 21.25): [put('drum', t + j * .0625, clap() * (.4 + .2 * j), .22, rv=.15) for j in range(4)]
 for j in range(8): put('drum', 13.5 + j * .0625, clap(), .10 + .035 * j, rv=.15)   # дріб перед логами
 for j in range(8): put('drum', 15.5 + j * .0625, hat(.04), .12 + .03 * j)
+for j in range(8): put('drum', 23.5 + j * .0625, clap(), .10 + .035 * j, rv=.15)   # дріб перед стіною
 # бас шістнадцятими
 PT = [1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0]; OC = [0, 0, 0, 12, 0, 0, 0, 12, 0, 0, 0, 0, 0, 12, 0, 7]
-for i in range(int((20 - 2) / S)):
+for i in range(int((24 - 2) / S)):
     t = 2 + i * S
-    if not PT[i % 16] or 13.5 <= t < 14 or 15.5 <= t < 16 or t >= 19.5: continue
+    if not PT[i % 16] or 13.5 <= t < 14 or 15.5 <= t < 16 or t >= 23.5: continue
     r = chord(t)[2] + 12; f = midi(r + OC[i % 16]); br = 1.0 + 1.3 * min(1, max(0, (t - 2) / 12)) + (.8 if 14 <= t < 16 else 0)
     x = harm(f, .22, 30, 5, .75, bright=br) + .5 * harm(f, .22, 30, 5, .75, det=.006, bright=br); put('bass', t, fade(np.tanh(x * 1.5), .002, .03), .40)
     if OC[i % 16] == 0: q = tt(.2); put('bass', t, fade(np.sin(2 * np.pi * f * q) * np.exp(-q * 6), .003, .04), .42)
 # арпеджіо
 AR = [0, 2, 1, 3, 2, 0, 3, 1, 2, 3, 0, 2, 1, 3, 2, 3]
-for i in range(int((22.25 - 4) / S)):
+for i in range(int((27.25 - 4) / S)):
     t = 4 + i * S
-    if 13.5 <= t < 14 or 15.5 <= t < 16 or 19.5 <= t < 20: continue
+    if 13.5 <= t < 14 or 15.5 <= t < 16 or 23.5 <= t < 24: continue
     c = chord(t)[1]; m = c[AR[i % 16]] + 12 + (12 if i % 8 in (3, 7) else 0)
-    lv = .085 if t < 6 else .125 if t < 20 else .15; put('mus', t, fade(harm(midi(m), .3, 14, 9, 1.5, odd=True, bright=1.2 + .8 * (t > 12)), .001, .03), lv * (1.15 if i % 4 == 0 else .85), pan=.55 * np.sin(i * 1.7), rv=.16, dl=.34)
+    lv = .085 if t < 6 else .125 if t < 24 else .15; put('mus', t, fade(harm(midi(m), .3, 14, 9, 1.5, odd=True, bright=1.2 + .8 * (t > 12)), .001, .03), lv * (1.15 if i % 4 == 0 else .85), pan=.55 * np.sin(i * 1.7), rv=.16, dl=.34)
 # акорди-удари (3-3-2 у швидкій шістці) і пад
 def stab(t, g=.3, d=.5):
     c = chord(t)[1]; L = sum(harm(midi(n + 12), d, 18, 5, .8, det=-.004) for n in c); R = sum(harm(midi(n + 12), d, 18, 5, .8, det=.004) for n in c); put('mus', t, np.stack([fade(L, .001, .05), fade(R, .001, .05)], 1) / 3, g, rv=.35, dl=.15)
-for t in (2, 4, 6, 8, 12, 14, 15, 16, 16.75, 17.5, 18, 18.75, 19.5): stab(t, .42 if t >= 16 or t == 2 else .30)
-ends = [c[0] for c in CH[1:]] + [23]
+for t in (2, 4, 6, 8, 12, 14, 15, 16, 17.5, 19, 20, 21.5, 23): stab(t, .42 if t >= 16 or t == 2 else .30)
+ends = [c[0] for c in CH[1:]] + [28]
 for (a, c, r), b in zip(CH, ends):
     if a < 6: continue
-    d = b - a + .12; g = .26 if a < 20 else .62; put('pad', a, fade(pads([midi(n) for n in c], d, 900 if a < 20 else 2400), .06 if a < 20 else .01, .14), g, rv=.2)
-    if a >= 20: q = tt(b - a); put('bass', a, fade(np.tanh(1.4 * np.sin(2 * np.pi * midi(r) * q)) * np.exp(-q * .5), .004, .05), .50)
+    d = b - a + .12; g = .26 if a < 24 else .62; put('pad', a, fade(pads([midi(n) for n in c], d, 900 if a < 24 else 2400), .06 if a < 24 else .01, .14), g, rv=.2)
+    if a >= 24: q = tt(b - a); put('bass', a, fade(np.tanh(1.4 * np.sin(2 * np.pi * midi(r) * q)) * np.exp(-q * .5), .004, .05), .50)
 # тривога в логах
 for i in range(4): q = tt(.2); put('mus', 15 + i * .25, fade(np.sign(np.sin(2 * np.pi * (622 if i % 2 == 0 else 466) * q)) * np.exp(-q * 9), .002, .04), .05, pan=-.3 + .6 * (i % 2), rv=.3, dl=.3)
 # розкриття стіни: половинний темп
-for t, g in ((20, 1), (21, .9), (21.75, .6), (22, .9)): K(t, g)
-for t in (20.5, 21.5): put('drum', t, clap(), .52, rv=.5)
-for i in range(16): put('drum', 20 + i * .125, hat(), .07 + .05 * (i % 4 == 2), pan=.4 * (-1) ** i)
+for t, g in ((24, 1), (25, .9), (25.75, .6), (26, .9), (27, .9)): K(t, g)
+for t in (24.5, 25.5, 26.5): put('drum', t, clap(), .52, rv=.5)
+for i in range(26): put('drum', 24 + i * .125, hat(), .07 + .05 * (i % 4 == 2), pan=.4 * (-1) ** i)
 # вихід крізь обличчя і фінал
-put('fx', 22.0, riser(1.0, 500, 11000), .30, rv=.1); put('fx', 22.45, whoosh(.62, True), .85, rv=.2)
-fin = [midi(n) for n in (38, 45, 50, 53, 57, 64)]; q = tt(3.0); p = pads(fin, 3.0, 1500) * np.exp(-q * .85)[:, None]; put('pad', 23, fade(p, .004, .4), .85, rv=.5)
-q = tt(2.4); put('bass', 23, fade(np.sin(2 * np.pi * midi(26) * q) * np.exp(-q * 1.5), .004, .3), .62)
-for i, m in enumerate((74, 81, 77, 86, 81, 89)): put('mus', 23.5 + i * .25, fade(harm(midi(m), .6, 8, 5, 2, odd=True), .001, .1), .10 * .88 ** i, pan=.6 * (-1) ** i, rv=.6, dl=.5)
-for t, g in ((24, .55), (24.25, .25), (25, .55), (25.25, .25)): put('kick', t, flt(kick(), 'low', 260), g)
+put('fx', 27.0, riser(1.0, 500, 11000), .30, rv=.1); put('fx', 27.45, whoosh(.62, True), .85, rv=.2)
+fin = [midi(n) for n in (38, 45, 50, 53, 57, 64)]; q = tt(4.0); p = pads(fin, 4.0, 1500) * np.exp(-q * .62)[:, None]; put('pad', 28, fade(p, .004, .4), .85, rv=.5)
+q = tt(2.4); put('bass', 28, fade(np.sin(2 * np.pi * midi(26) * q) * np.exp(-q * 1.5), .004, .3), .62)
+for i, m in enumerate((74, 81, 77, 86, 81, 89, 84, 93)): put('mus', 28.5 + i * .25, fade(harm(midi(m), .6, 8, 5, 2, odd=True), .001, .1), .10 * .88 ** i, pan=.6 * (-1) ** i, rv=.6, dl=.5)
+for t, g in ((29, .55), (29.25, .25), (30, .6), (30.25, .28), (31, .65), (31.25, .3)): put('kick', t, flt(kick(), 'low', 260), g)
 # синхронні ефекти
 for h in ev['hits']:
-    big = h in (2, 20, 23); put('fx', h, impact(), .72 if big else .30, rv=.30 if big else .10); put('fx', h - .16, whoosh(.36), .26, rv=.06)
-    if h != 23: put('fx', h, bits(.4 if h < 16 or h == 20 else .22), .085, pan=rng.uniform(-.4, .4), rv=.15)
+    big = h in (2, 24, 28); put('fx', h, impact(), .72 if big else .30, rv=.30 if big else .10); put('fx', h - .16, whoosh(.36), .26, rv=.06)
+    if h != 28: put('fx', h, bits(.4 if h < 16 or h == 24 else .22), .085, pan=rng.uniform(-.4, .4), rv=.15)
 for k in ev['keys']: put('key', k['t'], key(k['space']), .30 * rng.uniform(.82, 1.1), pan=rng.uniform(-.25, .25), rv=.05)
 for e in ev['enters']: put('key', e - .012, enter(), .55, rv=.08)
 for i, b in enumerate(ev['bot']): q = tt(.13); put('key', b, fade(np.sin(2 * np.pi * np.cumsum(520 * 2 ** (min(i, 7) / 12) * (1 + .7 * (1 - np.exp(-q * 60)))) / SR) * np.exp(-q * 32), .001, .02), .30, pan=.2, rv=.12)
@@ -155,6 +156,9 @@ for i, m in enumerate((81, 86)): put('key', 11.25 + i * .09, fade(harm(midi(m), 
 q = tt(.12); put('key', ev['drop'], fade(np.sin(2 * np.pi * (150 + 90 * np.exp(-q * 70)) * q) * np.exp(-q * 36), .0005, .02), .55, rv=.1)
 for i, m in enumerate((74, 81, 86, 93)): put('mus', ev['drop'] + i * .0625, fade(harm(midi(m), .35, 6, 7, 1.6), .001, .08), .14, pan=.3, rv=.35, dl=.25)  # угоду виграно
 for i, c in enumerate(ev['cards']): q = tt(.05); put('key', c, fade(np.sin(2 * np.pi * midi(74 + [0, 3, 7, 10, 12, 15, 19, 22, 24, 27, 31][i]) * q) * np.exp(-q * 75), .0005, .01), .12, pan=(i % 3 - 1) * .6, rv=.35)
+
+put('fx', 16.72, whoosh(.34), .5, rv=.1)                                                  # ривок від F до A
+for i, m in enumerate((81, 88)): put('key', 16.98 + i * .07, fade(harm(midi(m), .35, 5, 8, 2), .001, .1), .16, rv=.35)
 
 # ---- зведення ----
 sc = np.ones(N + PAD)
@@ -173,7 +177,7 @@ low = flt(mix, 'low', 130, 2); mono = low.mean(1, keepdims=True); mix = mix - lo
 mix = mix - .38 * flt(mix, 'low', 110, 1) + .60 * flt(mix, 'high', 3200, 1) + .50 * flt(mix, 'band', [700, 2600], 1)
 # гучність за сценами: вступ тихий, дроп повний, дихання перед логами, фінал спадає
 at = np.arange(N + PAD) / SR
-auto = np.interp(at, [0, 1.0, 1.93, 1.985, 2.0, 13.48, 13.52, 13.98, 14, 19.48, 19.52, 19.98, 20, 22.2, 22.97, 23.0, 26], [.40, .46, .62, .20, 1, 1, .8, .8, 1, 1, .85, .7, 1.0, .92, .80, .95, .8])
+auto = np.interp(at, [0, 1.0, 1.93, 1.985, 2.0, 13.48, 13.52, 13.98, 14, 23.48, 23.52, 23.98, 24, 27.2, 27.97, 28.0, 32], [.40, .46, .62, .20, 1, 1, .8, .8, 1, 1, .85, .7, 1.0, .92, .80, .95, .8])
 mix = mix * auto[:, None]
 mix = mix / np.percentile(np.abs(mix), 99.9) * .80; mix = np.tanh(mix * .9) / np.tanh(.9)
 # лімітер із випередженням
@@ -184,7 +188,7 @@ GAIN = float(sys.argv[3]) if len(sys.argv) > 3 else 1.
 n = int(.12 * SR); mix[-n:] *= np.linspace(1, 0, n)[:, None]
 mix = mix * GAIN
 wavfile.write(sys.argv[2], SR, (mix * 32767).astype(np.int16))
-for a, b in ((0, 2), (2, 6), (6, 12), (12, 16), (16, 20), (20, 23), (23, 26)):
+for a, b in ((0, 2), (2, 6), (6, 12), (12, 16), (16, 24), (24, 28), (28, 32)):
     s = mix[int(a * SR):int(b * SR)]; print(f'{a:>2}-{b:<2} rms {20 * np.log10(np.sqrt((s ** 2).mean()) + 1e-9):6.1f} dB  peak {np.abs(s).max():.2f}')
 
 from scipy.signal import welch

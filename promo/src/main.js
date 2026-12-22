@@ -1,5 +1,5 @@
 import * as T from './node_modules/three/build/three.module.js';
-import { FPS, DUR, W, H, COL, PROMPTS, CAPTIONS, ACC, HITS, BOT, typedCount } from './tl.js';
+import { LANG, STR, CUTS, FPS, DUR, W, H, COL, PROMPTS, CAPTIONS, ACC, HITS, BOT, typedCount } from './tl.js';
 import { makeHood } from './hood.js';
 
 const Q = new URLSearchParams(location.search), SC = +(Q.get('sc') || 1), RW = Math.round(W * SC), RH = Math.round(H * SC), MAXSUB = +(Q.get('sub') || 10);
@@ -117,7 +117,7 @@ float s=.055+.075*b.x;vec4 m=viewMatrix*vec4(c,1.);m.xy+=position.xy*vec2(.62,1.
 
 // ---------- об'єкти ----------
 const hood = makeHood(COL.green); scene.add(hood);
-const A = 'cap1', B = 'cap2';
+const EN = LANG === 'en', A = EN ? 'en1' : 'cap1', B = EN ? 'en1' : 'cap2', SR = EN ? 'src_en' : 'src', IV = EN ? 'inv_en' : 'inv'; // таблиця змін, термінал і дашборд англійські в обох версіях
 const O = {
   crm: win(3, 3 * 1300 / 1260), dash: win(3, 3 * 1300 / 1120), crmP: win(1.05, 1.05 * 844 / 390, { r: .12, cells: 30, depth: .09 }),
   land: win(3, 3.75), landP: win(1.12, 1.12 * 844 / 390, { r: .12, cells: 30, depth: .09 }), bot: win(2.1, 2.1 * 844 / 390, { r: .2, cells: 44, depth: .13 }),
@@ -126,7 +126,7 @@ const O = {
   inv: Array.from({ length: 8 }, () => win(1.5, 1.5 * 1.4142, { r: .015, cells: 30, depth: .012, edge: .25 })),
   cards: Array.from({ length: 12 }, () => win(1.5, 1.125, { r: .035, cells: 34, depth: .05, edge: .7 })),
 };
-const slotTex = (() => { const c = Object.assign(document.createElement('canvas'), { width: 1000, height: 750 }), x = c.getContext('2d'); x.fillStyle = '#070C12'; x.fillRect(0, 0, 1000, 750); x.strokeStyle = COL.green; x.lineWidth = 7; x.setLineDash([34, 24]); x.strokeRect(50, 50, 900, 650); x.fillStyle = COL.green; x.font = '800 230px "JetBrains Mono"'; x.textAlign = 'center'; x.fillText('>_', 490, 420); x.fillStyle = COL.ink; x.font = '700 74px "JetBrains Mono"'; x.fillText('ваша задача', 500, 590); const t = new T.CanvasTexture(c); t.anisotropy = 6; return t; })();
+const slotTex = (() => { const c = Object.assign(document.createElement('canvas'), { width: 1000, height: 750 }), x = c.getContext('2d'); x.fillStyle = '#070C12'; x.fillRect(0, 0, 1000, 750); x.strokeStyle = COL.green; x.lineWidth = 7; x.setLineDash([34, 24]); x.strokeRect(50, 50, 900, 650); x.fillStyle = COL.green; x.font = '800 230px "JetBrains Mono"'; x.textAlign = 'center'; x.fillText('>_', 490, 420); x.fillStyle = COL.ink; x.font = '700 74px "JetBrains Mono"'; x.fillText(STR.slot, 500, 590); const t = new T.CanvasTexture(c); t.anisotropy = 6; return t; })();
 const CARDS = ['01-crm', '02-security-landing', '03-telegram-bot', '04-price-scraper', '05-uptime-monitor', '06-log-analyzer', '07-headers-scanner', '08-vault', '09-dashboard', '10-excel-report', '11-invoices'];
 const px = (o, W0, H0) => (x, y) => [(x / W0 - .5) * o.w, (.5 - y / H0) * o.h];
 
@@ -135,7 +135,7 @@ const WZ = -15.6, HC = [0, -.42]; // стіна карток і точка по�
 function world(t) {
   wins.forEach(o => { o.g.visible = false; o.mir.visible = false; });
   let c, k = .20, cy = .56, bits = 0, zadd = 0, op = 1;
-  hood.visible = t < 1.99 || t > 22.2;
+  hood.visible = t < 1.99 || t > 27.2;
   if (t < 2) { // капюшон → пірнання в обличчя
     const z = t < 1 ? 9.6 - .55 * ei(t / 1 * .9) - .12 * t : track(t, [[1, [0, 0, 9.08], [0, 0, 0], 0, 'i'], [2, [0, 0, -1.75], [0, 0, 0], 0]]).p[2];
     const q = seg(t, 1, 1.75), y = mix(HC[1], -.12, ss(q)); c = { p: [.10 * Math.sin(t * 1.3) * (1 - q), y, z], g: [0, y + .02 * (1 - q), z - 5], r: 0 };
@@ -172,28 +172,30 @@ function world(t) {
       show(O.logs, S(B, 'logs', (.22 + .78 * seg(u, .0, .74)) * 40), { dec: dec(t, 13.9, 15.3, .25), pulse: .55 * Math.exp(-Math.abs(u - .76) * 9) * (u > .74 ? 1 : 0) }); }
     else { const v = u - 1; c = track(t, [[15, [.8, 1.7, 4.9], [-.50, .95, 0], -.09, 'o'], [15.48, [.0, .75, 5.3], [-.56, .62, 0], -.02, 'io'], [16, [-.75, .05, 5.2], [-.56, -.05, 0], .02]]);
       show(O.inc, `${A}/logs-inc.png`, { dec: dec(t, 14.9, 16, .25), pulse: .75 * Math.exp(-(v % .5) * 6), halo: .5 }); }
-  } else if (t < 20) { // шість швидких
-    const cut = [16, 16.75, 17.5, 18, 18.75, 19.5], i = cut.findLastIndex(x => t >= x), a = cut[i], b = i < 5 ? cut[i + 1] : 20, u = t - a, n = u / (b - a), D = dec(t, a - .06, b, .26, .07);
-    if (i === 0) { const P = px(O.heads, 820, 1025), [fx, fy] = P(180, 392), [gx] = P(566, 392); c = track(t, [[16, [fx - .6, fy - .5, 2.9], [fx, fy, 0], .07, 'o'], [16.36, [fx - .1, fy - .1, 3.3], [fx, fy - .02, 0], .02, 'io'], [16.56, [gx + .15, fy - .08, 3.3], [gx, fy - .02, 0], -.02, 'l'], [16.75, [gx + .25, fy - .06, 3.1], [gx, fy - .02, 0], -.03]]); show(O.heads, `${A}/heads.png`, { dec: D }); }
-    if (i === 1) { c = track(t, [[a, [1.6, -.9, 7.4], [.1, -.1, 0], -.08, 'o'], [b, [.35, -.15, 9.3], [0, -.26, 0], .01]]); show(O.vault, S(B, 'vault', Math.min(13, Math.floor(eoc(n) * 13.5))), { dec: D, r: [0, -.1, 0], crop: [.05, .06, .9, .9] }); }
-    if (i === 2) { c = track(t, [[a, [-1.4, -1.6, 6.4], [-.2, -.4, 0], .09, 'o'], [b, [-.3, -.2, 9.7], [0, -.28, 0], .01]]); show(O.sales, S(A, 'sales', n * 26 > 24 ? 24 : n * 26), { dec: D, r: [0, .1, 0] }); }
-    if (i === 3) { c = track(t, [[a, [1.3, -.7, 4.4], [.30, -.30, 0], -.08, 'io'], [b, [-.2, -.2, 9.5], [0, -.28, 0], .015]]); show(O.upt, S(A, 'upt', Math.min(24, n * 28)), { dec: D }); }
-    if (i === 4) { c = track(t, [[a, [1.6, .5, 5.2], [.75, .2, 0], .07, 'io'], [b, [.35, -.25, 10.4], [0, -.28, 0], -.01]]); show(O.xls, 'src/excel-summary.jpg', { dec: D, s: 1.02, r: [0, .14, 0], glint: mix(-1.2, 1.2, n), floor: -1.3 }); }
-    if (i === 5) { c = track(t, [[a, [.4, -1.1, 8.0], [0, -.3, 0], -.05, 'o'], [b, [-.2, -.2, 10.8], [0, -.25, 0], .01]]); O.inv.forEach((o, j) => { const q = eo((u - j * .025) / .42), f = (j - 3.5); show(o, `inv/${101 + j}.jpg`, { p: [f * .27 * q, -.12 * q * Math.abs(f) * .55 + mix(-1.3, .1, q), j * .06], r: [0, -.18, -f * .085 * q], dec: dec(t, a - .1, b, .2, .07), dim: .60, halo: 0 }); }); }
+  } else if (t < 24) { // шість швидких
+    const cut = CUTS, i = cut.findLastIndex(x => t >= x), a = cut[i], b = i < 5 ? cut[i + 1] : 24, u = t - a, n = u / (b - a), D = dec(t, a - .06, b, .26, .07);
+    if (i === 0) { const P = px(O.heads, 820, 1025), [fx, fy] = P(180, 392), [gx] = P(566, 392); c = track(t, [[16, [fx - .6, fy - .5, 2.8], [fx, fy, 0], .07, 'oc'], [16.74, [fx - .1, fy - .1, 3.3], [fx, fy - .02, 0], .02, 'io'], [16.98, [gx + .15, fy - .08, 3.3], [gx, fy - .02, 0], -.02, 'l'], [17.5, [gx + .25, fy - .06, 3.1], [gx, fy - .02, 0], -.03]]); show(O.heads, `${A}/heads.png`, { dec: D }); }
+    if (i === 1) { c = track(t, [[a, [1.6, -.9, 7.4], [.1, -.1, 0], -.08, 'oc'], [a + .5, [.35, -.15, 9.3], [0, -.26, 0], .01, 'io'], [b, [-.75, .15, 6.1], [-.42, .36, 0], .03]]); show(O.vault, S(B, 'vault', Math.min(13, Math.floor(n * 16))), { dec: D, r: [0, -.1, 0], crop: [.05, .06, .9, .9] }); }
+    if (i === 2) { c = track(t, [[a, [-1.4, -1.6, 6.4], [-.2, -.4, 0], .09, 'o'], [a + .5, [-.3, -.2, 9.7], [0, -.28, 0], .01, 'io'], [b, [-.55, .05, 8.2], [-.15, -.12, 0], .02]]); show(O.sales, S('cap1', 'sales', Math.min(24, n * 34)), { dec: D, r: [0, .1, 0] }); }
+    if (i === 3) { c = track(t, [[a, [1.3, -.7, 4.4], [.30, -.30, 0], -.08, 'io'], [b, [-.2, -.2, 9.5], [0, -.28, 0], .015]]); show(O.upt, S(A, 'upt', Math.min(24, n * 38)), { dec: D }); }
+    if (i === 4) { c = track(t, [[a, [1.6, .5, 5.2], [.75, .2, 0], .07, 'io'], [b, [.35, -.25, 10.4], [0, -.28, 0], -.01]]); show(O.xls, `${SR}/excel-summary.jpg`, { dec: D, s: 1.02, r: [0, .14, 0], glint: mix(-1.2, 1.2, n), floor: -1.3 }); }
+    if (i === 5) { c = track(t, [[a, [.4, -1.1, 8.0], [0, -.3, 0], -.05, 'o'], [a + .5, [-.2, -.2, 10.8], [0, -.25, 0], .01, 'io'], [b, [.75, 0, 8.7], [.22, -.2, 0], -.02]]); O.inv.forEach((o, j) => { const q = eo((u - j * .025) / .42), f = (j - 3.5); show(o, `${IV}/${101 + j}.jpg`, { p: [f * .27 * q, -.12 * q * Math.abs(f) * .55 + mix(-1.3, .1, q), j * .06], r: [0, -.18, -f * .085 * q], dec: dec(t, a - .1, b, .2, .07), dim: .60, halo: 0 }); }); }
   } else { // стіна → назад крізь обличчя → капюшон
+    // ht: час сцени в координатах першого монтажу; погляд на стіну розтягнуто, далі зсув на 5 с
+    const ht = t < 25.25 ? t - 4 : t < 27.3 ? 21.25 + (t - 25.25) * 1.05 / 2.05 : t - 5;
     const q0 = [-1.62, .1 + 1.5 * 1.25, WZ];
-    if (t < 22.3) { c = track(t, [[20, [q0[0] - .2, q0[1] - .15, WZ + 2.3], [q0[0], q0[1], WZ], .06, 'io'], [21.25, [0, -.36, WZ + 14.7], [0, -.36, WZ], 0, 'l'], [22.3, [0, -.36, WZ + 15.2], [0, -.36, WZ], 0]]); }
-    else if (t < 23.05) { const e = eio(seg(t, 22.3, 23.05)), z = mix(WZ + 15.2, 8.7, e), y = mix(-.36, HC[1], ss(seg(t, 22.45, 23.05))); c = { p: [0, y, z], g: [0, y, z - 5], r: 0 }; }
-    else { const e = eoc(seg(t, 23.05, 25.95)), z = mix(8.7, 9.6, e); c = { p: [.10 * Math.sin((t - 26) * 1.3), HC[1], z], g: [0, HC[1] + .02, z - 5], r: 0 }; }
-    const off = seg(t, 22.75, 23.0);
-    if (t < 23.05) for (let i = 0; i < 12; i++) { const x = (i % 3 - 1) * 1.62, y = .1 + (1.5 - Math.floor(i / 3)) * 1.25, a = i === 11 ? 21.25 : 20 + i * .075 - (i ? 0 : .15); const blink = i === 11 ? .75 + .35 * (Math.sin((t - 21.25) * 12.566) > 0 ? 1 : 0) : 1;
-      show(O.cards[i], i === 11 ? slotTex : `src/card-${CARDS[i]}.jpg`, { p: [x, y, WZ + .10 * x * x + (1 - eo((t - a) / .5)) * 1.4], r: [0, -x * .10, 0], dec: Math.min(eoc((t - a) / .4), 1 - ss(off * 1.8 - rnd(i) * .8)), dim: blink, glint: mix(-1.4, 1.4, seg(t, 21.2 + i * .03, 21.9 + i * .03)), halo: .10 }); }
-    const h = seg(t, 22.8, 23.1); k = t < 22.4 ? .12 : mix(.12, .26, h); bits = ss(seg(t, 22.6, 23.0)); op = mix(1, .8, bits);
-    hood.userData.vo.material.uniforms.a.value = ss(seg(t, 22.85, 23.02)); hood.userData.u.glow.value = .85 + .15 * Math.sin((t - 26) * 9) + .5 * Math.exp(-Math.max(0, t - 23) * 4); hood.userData.u.lit.value = 1;
+    if (ht < 22.3) { c = track(ht, [[20, [q0[0] - .2, q0[1] - .15, WZ + 2.3], [q0[0], q0[1], WZ], .06, 'io'], [21.25, [0, -.36, WZ + 14.7], [0, -.36, WZ], 0, 'l'], [22.3, [0, -.36, WZ + 15.2], [0, -.36, WZ], 0]]); }
+    else if (ht < 23.05) { const e = eio(seg(ht, 22.3, 23.05)), z = mix(WZ + 15.2, 8.7, e), y = mix(-.36, HC[1], ss(seg(ht, 22.45, 23.05))); c = { p: [0, y, z], g: [0, y, z - 5], r: 0 }; }
+    else { const e = eoc(seg(t, 28.05, 31.95)), z = mix(8.7, 9.6, e); c = { p: [.10 * Math.sin((t - 32) * 1.3), HC[1], z], g: [0, HC[1] + .02, z - 5], r: 0 }; }
+    const off = seg(ht, 22.75, 23.0);
+    if (ht < 23.05) for (let i = 0; i < 12; i++) { const x = (i % 3 - 1) * 1.62, y = .1 + (1.5 - Math.floor(i / 3)) * 1.25, a = i === 11 ? 21.25 : 20 + i * .075 - (i ? 0 : .15); const blink = i === 11 ? .75 + .35 * (Math.sin((t - 25.25) * 12.566) > 0 ? 1 : 0) : 1;
+      show(O.cards[i], i === 11 ? slotTex : `${SR}/card-${CARDS[i]}.jpg`, { p: [x, y, WZ + .10 * x * x + (1 - eo((ht - a) / .5)) * 1.4], r: [0, -x * .10, 0], dec: Math.min(eoc((ht - a) / .4), 1 - ss(off * 1.8 - rnd(i) * .8)), dim: blink, glint: mix(-1.4, 1.4, seg(t, 25.3 + i * .03, 26.2 + i * .03)), halo: .10 }); }
+    const h = seg(ht, 22.8, 23.1); k = ht < 22.4 ? .12 : mix(.12, .26, h); bits = ss(seg(ht, 22.6, 23.0)); op = mix(1, .8, bits);
+    hood.userData.vo.material.uniforms.a.value = ss(seg(ht, 22.85, 23.02)); hood.userData.u.glow.value = .85 + .15 * Math.sin((t - 32) * 9) + .5 * Math.exp(-Math.max(0, ht - 23) * 4); hood.userData.u.lit.value = 1;
   }
   // камера: удар по склейці, легке дихання
   const s1 = hitEnv(t, 9), s2 = Math.sin(t * 61) * s1 * .022, s3 = Math.cos(t * 53) * s1 * .022;
-  cam.fov = 34 * (1 - (t > 1.99 && t < 22 ? .05 * hitEnv(t, 6) : 0)); cam.updateProjectionMatrix();
+  cam.fov = 34 * (1 - (t > 1.99 && t < 27 ? .05 * hitEnv(t, 6) : 0)); cam.updateProjectionMatrix();
   cam.position.set(c.p[0] + s2 + Math.sin(t * 1.7) * .012, c.p[1] + s3 + Math.cos(t * 1.3) * .012, c.p[2]); cam.up.set(Math.sin(c.r), Math.cos(c.r), 0); cam.lookAt(c.g[0] + s2, c.g[1] + s3, c.g[2]); cam.updateMatrixWorld();
   G.acc.value.copy(acc(t)); G.time.value = t; bgU.k.value = k + .12 * hitEnv(t, 7); bgU.c.value.set(.5, cy); bgU.bits.value = bits; hood.userData.u.time.value = t;
   ptU.zo.value = t * .55 + HITS.reduce((s, h) => s + (t > h ? 5 * eo((t - h) / .7) : 0), 0); ptU.cz.value = cam.position.z; ptU.cx.value.set(cam.position.x, cam.position.y); ptU.op.value = op; pts.visible = !(t > 1.55 && t < 2) ;
@@ -212,18 +214,18 @@ function line(txt, x, y, font, color, k, t, seed, center) { // кожен сим
 const v3 = new T.Vector3();
 function hud(t) {
   h2.setTransform(SC, 0, 0, SC, 0, 0); h2.clearRect(0, 0, W, H); h2.textBaseline = 'alphabetic';
-  const inHood = t < 2 || t > 22.3;
+  const inHood = t < 2 || t > 27.3;
   // підкладки під текст
-  const sh = t < 2 ? ss(seg(t, 1.7, 2)) : t > 22.3 ? 1 - ss(seg(t, 22.3, 22.7)) : 1;
+  const sh = t < 2 ? ss(seg(t, 1.7, 2)) : t > 27.3 ? 1 - ss(seg(t, 27.3, 27.7)) : 1;
   if (sh > 0) { let g = h2.createLinearGradient(0, 0, 0, 470); g.addColorStop(0, `rgba(4,6,10,${.96 * sh})`); g.addColorStop(.68, `rgba(4,6,10,${.945 * sh})`); g.addColorStop(1, 'rgba(4,6,10,0)'); h2.fillStyle = g; h2.fillRect(0, 0, W, 470); g = h2.createLinearGradient(0, 1300, 0, H); g.addColorStop(0, 'rgba(4,6,10,0)'); g.addColorStop(.17, `rgba(4,6,10,${.93 * sh})`); g.addColorStop(1, `rgba(4,6,10,${.97 * sh})`); h2.fillStyle = g; h2.fillRect(0, 1300, W, H - 1300); }
-  const hb = t < 1.1 ? 1 - seg(t, .95, 1.1) : t > 23.1 ? ss(seg(t, 23.1, 23.6)) : 0; if (hb > 0) { const g = h2.createLinearGradient(0, 1180, 0, H); g.addColorStop(0, 'rgba(4,7,11,0)'); g.addColorStop(.28, `rgba(4,7,11,${.62 * hb})`); g.addColorStop(1, `rgba(4,7,11,${.92 * hb})`); h2.fillStyle = g; h2.fillRect(0, 1180, W, H - 1180); }
+  const hb = t < 1.1 ? 1 - seg(t, .95, 1.1) : t > 28.1 ? ss(seg(t, 28.1, 28.6)) : 0; if (hb > 0) { const g = h2.createLinearGradient(0, 1180, 0, H); g.addColorStop(0, 'rgba(4,7,11,0)'); g.addColorStop(.28, `rgba(4,7,11,${.62 * hb})`); g.addColorStop(1, `rgba(4,7,11,${.92 * hb})`); h2.fillStyle = g; h2.fillRect(0, 1180, W, H - 1180); }
   // рядок замовника
   let cur = null, n = 0; for (const p of PROMPTS) if (t >= p.a - .12) { cur = p; }
-  let txt = ''; if (cur) { n = typedCount(cur, t); txt = [...cur.text].slice(0, n).join(''); if (t > 22.25) txt = [...cur.text].slice(0, Math.round(cur.text.length * (1 - seg(t, 22.25, 22.4)))).join(''); }
+  let txt = ''; if (cur) { n = typedCount(cur, t); txt = [...cur.text].slice(0, n).join(''); if (t > 27.25) txt = [...cur.text].slice(0, Math.round(cur.text.length * (1 - seg(t, 27.25, 27.4)))).join(''); }
   const home = { x: 70, y: 268, s: 54 };
   v3.set(0, -.255, -.4).project(cam); const fx = (v3.x * .5 + .5) * W, fy = (.5 - v3.y * .5) * H, dist = Math.max(.4, cam.position.z + .4), fs = .54 * H / (2 * dist * Math.tan(17 * Math.PI / 180));
-  let k = t < 2 ? eio(seg(t, 1.45, 1.98)) : t > 22.3 ? 1 - eio(seg(t, 22.35, 23.0)) : 1; const ty = t < 2 ? ss(seg(t, .98, 1.16)) : 0;
-  const size = mix(mix(fs, 58, ty), home.s, k); h2.font = F(800, size); const cw = h2.measureText('0').width; const full = 2 + (cur ? txt.length : 0), logo = t < .98 || t > 22.4;
+  let k = t < 2 ? eio(seg(t, 1.45, 1.98)) : t > 27.3 ? 1 - eio(seg(t, 27.35, 28.0)) : 1; const ty = t < 2 ? ss(seg(t, .98, 1.16)) : 0;
+  const size = mix(mix(fs, 58, ty), home.s, k); h2.font = F(800, size); const cw = h2.measureText('0').width; const full = 2 + (cur ? txt.length : 0), logo = t < .98 || t > 27.4;
   const wNow = logo ? 1.94 * cw : (full + 1) * cw; const cx = fx - (logo ? wNow * .5 : (2 + PROMPTS[0].text.length + 1) * cw * .5 * ty + 1.94 * cw * .5 * (1 - ty)), cy2 = mix(fy, 960, ty * .0);
   const x = mix(cx, home.x, k), y = mix(cy2 + size * .02, home.y, k); const on = (t % .5) < .30 || (cur && t < cur.enter && t > cur.a) || (t < .35);
   const fl = cur && t >= cur.enter ? Math.exp(-(t - cur.enter) * 7) : 0; h2.textAlign = 'left';
@@ -234,8 +236,8 @@ function hud(t) {
   // підписи результату
   for (const c of CAPTIONS) if (t >= c.a && t < c.b) { const kk = c.q ? seg(t, c.a, c.a + .14) : seg(t, c.a, c.a + .32), out = 1 - seg(t, c.b - .1, c.b), q = kk * (c.q ? 1 : out); if (c.big) { line(c.l1, 70, 1490, F(800, 84), COL.ink, Math.min(kk, out), t, 3); line(c.l2, 70, 1558, F(500, 42), COL.slate, Math.min(seg(t, c.a + .45, c.a + .85), out), t, 5); } else { line(c.l1, 70, 1482, F(800, 53), COL.ink, q, t, Math.floor(c.a * 10)); line(c.l2, 70, 1540, F(500, 38), COL.slate, q, t, 9); } }
   // заголовок і фінал
-  if (t < 1.1) { const o = 1 - seg(t, .92, 1.08); line('Опишіть задачу.', 540, 1452, F(800, 96), COL.ink, o, t, 1, true); line('Решту зроблю я.', 540, 1566, F(800, 96), COL.green, Math.min(seg(t, .42, .68), o), t, 2, true); }
-  if (t > 23.2) { const o = 1 - seg(t, 25.72, 25.92); line('А яка задача', 540, 1432, F(800, 104), COL.ink, Math.min(seg(t, 23.25, 23.6), o), t, 1, true); line('у вас?', 540, 1552, F(800, 104), COL.green, Math.min(seg(t, 23.5, 23.8), o), t, 2, true); line(CONTACT || 'сайти, боти, скрипти, таблиці', 540, 1642, F(500, 42), COL.slate, Math.min(seg(t, 24, 24.45), o), t, 4, true); }
+  if (t < 1.1) { const o = 1 - seg(t, .92, 1.08); const hs = Math.min(96, 1580 / Math.max(...STR.head.map(x => x.length))); line(STR.head[0], 540, 1452, F(800, hs), COL.ink, o, t, 1, true); line(STR.head[1], 540, 1566, F(800, hs), COL.green, Math.min(seg(t, .42, .68), o), t, 2, true); }
+  if (t > 28.2) { const o = 1 - seg(t, 31.72, 31.92); line(STR.end[0], 540, 1432, F(800, 104), COL.ink, Math.min(seg(t, 28.25, 28.6), o), t, 1, true); line(STR.end[1], 540, 1552, F(800, 104), COL.green, Math.min(seg(t, 28.5, 28.8), o), t, 2, true); line(CONTACT || STR.sub, 540, 1642, F(500, 42), COL.slate, Math.min(seg(t, 29, 29.45), o), t, 4, true); }
   hudT.needsUpdate = true;
 }
 
@@ -264,7 +266,7 @@ function speed(t) { // скільки пікселів пролетить кар
   const pr = () => { const f = new T.Vector3(); cam.getWorldDirection(f); return f; }; const c0 = world(t); cam.updateMatrixWorld(); const pt = [[0, 0], [.6, .9], [-.6, -.9], [.6, -.9]]; const d = Math.max(1.2, Math.hypot(c0.p[0] - c0.g[0], c0.p[1] - c0.g[1], c0.p[2] - c0.g[2])); const w = pt.map(([x, y]) => new T.Vector3(x, y, .5).unproject(cam).sub(cam.position).normalize().multiplyScalar(d).add(cam.position));
   world(Math.min(DUR - .0005, t + .5 / FPS)); return Math.max(...w.map((q, i) => { const s = q.clone().project(cam); return Math.hypot((s.x - pt[i][0]) * W / 2, (s.y - pt[i][1]) * H / 2); }));
 }
-const sameCut = (a, b) => ![0, 2, 4, 5, 6, 8, 12, 14, 15, 16, 16.75, 17.5, 18, 18.75, 19.5, 20].some(h => a < h - 1e-6 && b >= h - 1e-6);
+const sameCut = (a, b) => ![0, 2, 4, 5, 6, 8, 12, 14, 15, ...CUTS, 24].some(h => a < h - 1e-6 && b >= h - 1e-6);
 
 window.frame = async (f, fmt = 'jpeg') => {
   tick++; const t = f / FPS; const px = speed(t); let N = cl(Math.ceil(px / 4), 1, MAXSUB); if (HITS.some(h => t >= h && t < h + .25)) N = Math.max(N, Math.min(4, MAXSUB));
@@ -274,7 +276,7 @@ window.frame = async (f, fmt = 'jpeg') => {
   for (const x of ts) { world(x); R.setRenderTarget(RT.s); R.setClearColor(0x04060a, 1); R.clear(); R.render(scene, cam); PA.uniforms.m.value = RT.s.texture; PA.uniforms.k.value = 1 / ts.length; run(PA, RT.a, false); }
   world(t); hud(t); PC.uniforms.m.value = RT.a.texture; run(PC, RT.c);
   PB.uniforms.m.value = RT.c.texture; run(PB, RT.b1); blur(RT.b1, RT.b2, 1); PG.uniforms.m.value = RT.b1.texture; PG.uniforms.d.value.set(1 / RT.b1.width, 0); run(PG, RT.d1); blur(RT.d1, RT.d2, 3);
-  const he = hitEnv(t, 14); Object.assign(PF.uniforms.m, { value: RT.c.texture }); PF.uniforms.b.value = RT.b1.texture; PF.uniforms.w.value = RT.d1.texture; PF.uniforms.t.value = t; PF.uniforms.ab.value = .05 + 1.0 * he + .8 * (t > 1.5 && t < 2 ? ei(seg(t, 1.5, 2)) : 0); PF.uniforms.gl.value = HITS.some(h => t >= h && t < h + .075) ? .8 : (t > 25.9 || (t > .92 && t < .97) ? .35 : 0); PF.uniforms.fl.value = hitEnv(t, 18);
+  const he = hitEnv(t, 14); Object.assign(PF.uniforms.m, { value: RT.c.texture }); PF.uniforms.b.value = RT.b1.texture; PF.uniforms.w.value = RT.d1.texture; PF.uniforms.t.value = t; PF.uniforms.ab.value = .05 + 1.0 * he + .8 * (t > 1.5 && t < 2 ? ei(seg(t, 1.5, 2)) : 0); PF.uniforms.gl.value = HITS.some(h => t >= h && t < h + .075) ? .8 : (t > 31.9 || (t > .92 && t < .97) ? .35 : 0); PF.uniforms.fl.value = hitEnv(t, 18);
   run(PF, null); evict();
   const bl = await new Promise(r => canvas.toBlob(r, 'image/' + fmt, .975)); const u8 = new Uint8Array(await bl.arrayBuffer()); let s = ''; for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode(...u8.subarray(i, i + 32768)); return { b: btoa(s), n: ts.length, px: Math.round(px) };
 };
