@@ -7,9 +7,9 @@
 
 Формат 1080×1920, 60 кадров в секунду, музыка и эффекты без голоса. Подходит для TikTok, Reels и Shorts. Последний кадр переходит в первый, поэтому на повторе ролик идёт по кругу. Обложки: `cover-uk.jpg` и `cover-en.jpg`.
 
-В ролике одиннадцать демо-проектов из папки `portfolio/`. Компании в них вымышленные, и это подписано в кадре.
+В ролике десять демо-проектов из папки `portfolio/`, все, кроме Telegram-бота. Компании в них вымышленные, и это подписано в кадре.
 
-В портфолио часть экранов есть только на украинском: чат бота, отчёт Excel, счета и данные внутри CRM. Для английского ролика `en_projects.py` переводит их в отдельной копии. Сами проекты в `portfolio/` не меняются.
+В портфолио часть экранов есть только на украинском: отчёт Excel, счета и данные внутри CRM. Для английского ролика `en_projects.py` переводит их в отдельной копии. Сами проекты в `portfolio/` не меняются.
 
 ## Как поменять ролик
 
@@ -27,7 +27,7 @@ python3 prep.py $PORTFOLIO
 node cap.js cap1
 node cap.js cap2 crmm vault logs
 python3 en_projects.py $PORTFOLIO
-PROMO_LANG=en node cap.js en1 crm dash crmm land landm bot vault logs heads upt
+PROMO_LANG=en node cap.js en1 crm dash crmm land landm vault logs heads upt
 ```
 
 Сборка ролика, `L` это `uk` или `en`:

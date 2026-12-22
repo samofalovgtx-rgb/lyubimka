@@ -1,13 +1,13 @@
 """Англійські екрани для ролика: python3 en_projects.py <папка portfolio>
 
-Копіює сім демо-проєктів у enproj/, перекладає там написи й демо-дані та збирає звіти англійською.
+Копіює шість демо-проєктів у enproj/, перекладає там написи й демо-дані та збирає звіти англійською.
 Логіка проєктів не змінюється, оригінали в портфоліо теж. Результат: enproj/, src_en/, inv_en/.
-Потрібні пакети: aiogram, python-dotenv, tzdata, aiohttp, cryptography, requests, openpyxl, python-docx; ще LibreOffice і poppler-utils."""
+Потрібні пакети: python-dotenv, tzdata, aiohttp, cryptography, requests, openpyxl, python-docx; ще LibreOffice і poppler-utils."""
 import glob, os, pathlib, re, shutil, subprocess, sys
 from PIL import Image, ImageChops
 P = pathlib.Path(sys.argv[1]); R = pathlib.Path('enproj')
 if R.exists(): sys.exit('Папка enproj вже є: приберіть її або запустіть з іншої папки')
-for d in ('01-crm', '03-telegram-bot', '05-uptime-monitor', '06-log-analyzer', '07-headers-scanner', '10-excel-report', '11-doc-generator'):
+for d in ('01-crm', '05-uptime-monitor', '06-log-analyzer', '07-headers-scanner', '10-excel-report', '11-doc-generator'):
     shutil.copytree(P / 'Файлы' / d, R / d)
 def sub(path, pairs):
     p = R / path; s = p.read_text(encoding='utf-8')
@@ -15,30 +15,6 @@ def sub(path, pairs):
         if a not in s: sys.exit(f'{path}: немає рядка {a!r}')
         s = s.replace(a, b)
     p.write_text(s, encoding='utf-8')
-
-# ---- бот барбершопу ----
-sub('03-telegram-bot/barbershop/catalog.py', [
-    ('"Гострий кут"\n', '"Sharp Corner"\n'), ('вул. Прикладна, 12', '12 Sample St'), ('Це демо-бот для портфоліо: барбершоп вигаданий, записи не справжні.', 'This is a portfolio demo bot: the barbershop is fictional, the bookings are not real.'),
-    ('Чоловіча стрижка', "Men's haircut"), ('Стрижка + борода', 'Haircut + beard'), ('Оформлення бороди', 'Beard trim'), ('Дитяча стрижка', "Kids' haircut"),
-    ('"Андрій"', '"Andrii"'), ('класичні стрижки й фейди', 'classic cuts and fades'), ('"Олег"', '"Oleh"'), ('борода й короткі стрижки', 'beards and short cuts'), ('"Марта"', '"Marta"'), ('дитячі стрижки', "kids' haircuts")])
-sub('03-telegram-bot/barbershop/texts.py', [
-    ('["понеділок", "вівторок", "середа", "четвер", "пʼятниця", "субота", "неділя"]', '["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]'),
-    ('["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"]', '["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]'),
-    ('"січня", "лютого", "березня", "квітня", "травня", "червня",', '"January", "February", "March", "April", "May", "June",'), ('"липня", "серпня", "вересня", "жовтня", "листопада", "грудня",', '"July", "August", "September", "October", "November", "December",'),
-    ('BTN_BOOK = "Записатися"', 'BTN_BOOK = "Book a visit"'), ('"Мої записи"', '"My bookings"'), ('"Ціни й адреса"', '"Prices & address"'), ('"Головне меню"', '"Main menu"'), ('"← Назад"', '"← Back"'), ('BTN_CANCEL_FLOW = "Скасувати"', 'BTN_CANCEL_FLOW = "Cancel"'), ('"Підтвердити запис"', '"Confirm booking"'), ('BTN_CANCEL_BOOKING = "Скасувати запис"', 'BTN_CANCEL_BOOKING = "Cancel booking"'),
-    ('{amount}{NBSP}грн', '{amount}{NBSP}UAH'), ('{n}{NBSP}хв', '{n}{NBSP}min'), ('{service.price} грн · {service.duration} хв', '{service.price} UAH · {service.duration} min'),
-    ('{day.day} {MONTHS_GEN[day.month - 1]}"', '{MONTHS_GEN[day.month - 1]} {day.day}"'),
-    ('f"Сьогодні, {day:%d.%m}"', 'f"Today, {day:%b %d}"'), ('f"Завтра, {day:%d.%m}"', 'f"Tomorrow, {day:%b %d}"'), ('{WEEKDAYS_SHORT[day.weekday()]} {day:%d.%m}', '{WEEKDAYS_SHORT[day.weekday()]}, {day:%b %d}'), ('· вихідний"', '· closed"'), ('· немає часу"', '· fully booked"'),
-    ('_plural(hours, "годину", "години", "годин")', '_plural(hours, "hour", "hours", "hours")'), ('_plural(mins, "хвилину", "хвилини", "хвилин")', '_plural(mins, "minute", "minutes", "minutes")'),
-    ('Вітаємо в барбершопі <b>«{catalog.SHOP_NAME}»</b>!', 'Welcome to <b>{catalog.SHOP_NAME}</b> barbershop!'), ('Тут можна записатися на стрижку, переглянути або скасувати свої записи.', 'Here you can book a haircut, view your bookings or cancel them.'), ('Головне меню. Оберіть, що потрібно:', 'Main menu. What would you like to do?'),
-    ('f"Послуга: {s.title}, ', 'f"Service: {s.title}, '), ('f"Майстер: {catalog.', 'f"Barber: {catalog.'), ('f"Дата: {fmt_day_long(date.', 'f"Date: {fmt_day_long(date.'),
-    ('<b>Крок 1 з 4. Послуга</b>\\n\\nОберіть послугу:', '<b>Step 1 of 4. Service</b>\\n\\nChoose a service:'), ('Крок 2 з 4. Майстер', 'Step 2 of 4. Barber'), ('Оберіть майстра:', 'Choose a barber:'), ('Крок 3 з 4. Дата', 'Step 3 of 4. Date'), ('Оберіть день. У неділю ми не працюємо.', "Choose a day. We're closed on Sundays."), ('Крок 4 з 4. Час', 'Step 4 of 4. Time'), ('Оберіть вільний час:', 'Choose a free time:'),
-    ('Перевірте запис', 'Check your booking'), ('f"Послуга: {s.title}\\n"\n        f"Майстер: {m.name}', 'f"Service: {s.title}\\n"\n        f"Barber: {m.name}'), ('f"Коли: ', 'f"When: '), ('Вартість: ', 'Price: '), ('Усе правильно?', 'Is everything correct?'),
-    ('Нагадаю про візит за {time_before(catalog.REMIND_BEFORE_MINUTES)}. ', "I'll remind you {time_before(catalog.REMIND_BEFORE_MINUTES)} before the visit. "), ('Готово, ви записані!', "Done, you're booked!"), ('f"Послуга: {b.service.title}\\n"\n        f"Майстер: {b.master.name}\\n"\n        f"When', 'f"Service: {b.service.title}\\n"\n        f"Barber: {b.master.name}\\n"\n        f"When'), ('f"Адреса: ', 'f"Address: '), ('{promise}Скасувати можна в «{BTN_MY}».', '{promise}You can cancel in “{BTN_MY}”.'),
-    ('⏰ <b>Нагадування</b>', '⏰ <b>Reminder</b>'), ('day = "Сьогодні" if', 'day = "Today" if'), ('{day} о {fmt_time(b.start)} у вас запис:', '{day} at {fmt_time(b.start)} you have a booking:'), ('{b.service.title}, майстер {b.master.name}.', '{b.service.title}, barber {b.master.name}.'), ('Не встигаєте? Скасуйте запис, щоб час звільнився для інших.', "Can't make it? Cancel the booking so someone else can take the slot.")])
-sub('03-telegram-bot/preview/make_preview.py', [
-    ('"Стрижка + борода · 650 грн · 75 хв"', '"Haircut + beard · 650 UAH · 75 min"'), ('"Андрій — класичні стрижки й фейди"', '"Andrii — classic cuts and fades"'), ('"Завтра, 22.12"', '"Tomorrow, Dec 22"'), ('>змінено<', '>edited<'), ('f"{last_day.day} {texts.MONTHS_GEN[last_day.month - 1]}"', 'f"{texts.MONTHS_GEN[last_day.month - 1]} {last_day.day}"'),
-    ('<html lang="uk">', '<html lang="en">'), ('>ГК</div>', '>SC</div>'), ('{{SHOP}} · запис', '{{SHOP}}'), ('<small>бот</small>', '<small>bot</small>'), ('>демо</span>', '>demo</span>'), ('</svg>Меню</div>', '</svg>Menu</div>'), ('>Повідомлення</div>', '>Message</div>')])
 
 # ---- звіт Excel ----
 names = {'зарядний пристрій 20w': 'Charger 20W', 'захисне скло': 'Screen protector', 'кабель usb-c': 'USB-C cable', 'колонка портативна': 'Portable speaker', 'навушники бездротові': 'Wireless earbuds', 'павербанк 10000 mah': 'Power bank 10000 mAh', 'смарт-годинник': 'Smartwatch', 'тримач у авто': 'Car mount', 'фітнес-браслет': 'Fitness band', 'чохол для телефону': 'Phone case',
@@ -262,7 +238,6 @@ print('CRM', len(re.findall(r"'[^'\n]*[А-Яа-яІіЇїЄє][^'\n]*'", w)), '�
 # ---- збірка ----
 def run(d, *cmd): subprocess.run([sys.executable, *cmd], cwd=R / d, check=True, stdout=subprocess.DEVNULL)
 def office(f, out): subprocess.run(['soffice', '--headless', '--convert-to', 'pdf', '--outdir', str(out), str(f)], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-run('03-telegram-bot', 'preview/make_preview.py')
 run('10-excel-report', 'make_report.py', 'orders_raw.csv', 'report.xlsx')
 run('11-doc-generator', 'generate.py', 'clients.xlsx', '--out', 'out_en')
 run('06-log-analyzer', 'make_sample_logs.py')

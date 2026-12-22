@@ -151,7 +151,7 @@ for h in ev['hits']:
     if h != 28: put('fx', h, bits(.4 if h < 16 or h == 24 else .22), .085, pan=rng.uniform(-.4, .4), rv=.15)
 for k in ev['keys']: put('key', k['t'], key(k['space']), .30 * rng.uniform(.82, 1.1), pan=rng.uniform(-.25, .25), rv=.05)
 for e in ev['enters']: put('key', e - .012, enter(), .55, rv=.08)
-for i, b in enumerate(ev['bot']): q = tt(.13); put('key', b, fade(np.sin(2 * np.pi * np.cumsum(520 * 2 ** (min(i, 7) / 12) * (1 + .7 * (1 - np.exp(-q * 60)))) / SR) * np.exp(-q * 32), .001, .02), .30, pan=.2, rv=.12)
+for i, b in enumerate(ev['live']): q = tt(.13); put('key', b, fade(np.sin(2 * np.pi * np.cumsum(520 * 2 ** (min(i, 7) / 12) * (1 + .7 * (1 - np.exp(-q * 60)))) / SR) * np.exp(-q * 32), .001, .02), .30, pan=.2, rv=.12)
 for i, m in enumerate((81, 86)): put('key', 11.25 + i * .09, fade(harm(midi(m), .4, 5, 8, 2), .001, .1), .20, rv=.4)   # дзвіночок нагадування
 q = tt(.12); put('key', ev['drop'], fade(np.sin(2 * np.pi * (150 + 90 * np.exp(-q * 70)) * q) * np.exp(-q * 36), .0005, .02), .55, rv=.1)
 for i, m in enumerate((74, 81, 86, 93)): put('mus', ev['drop'] + i * .0625, fade(harm(midi(m), .35, 6, 7, 1.6), .001, .08), .14, pan=.3, rv=.35, dl=.25)  # угоду виграно
