@@ -28,20 +28,6 @@ The form validates the name, an email or Telegram username, the message and cons
 
 #landingpage #html #css #javascript #responsive
 
-## 03. Barbershop booking bot
-
-Category: Telegram bots
-
-Cover: Скрины/Карточки EN/03-telegram-bot.png
-
-A Telegram bot for booking at a fictional barbershop. Demo project: the shop, barbers and address are made up.
-
-Booking takes a few button steps: service with price and duration, barber, date, free time and confirmation, with Back and Cancel on every step. Free times come from opening hours, service length and existing bookings, and the slot is checked again before saving, so two clients can't book the same time.
-
-It has "My bookings" with cancellation, a reminder 2 hours before the visit, owner notifications for new and cancelled bookings, and a /today command. 76 automated tests, including the full booking flow against a fake Telegram API.
-
-#telegrambot #python #aiogram #sqlite #automation
-
 ## 04. Price scraper with a change report
 
 Category: Web scraping
