@@ -1,0 +1,116 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Основные настройки бота.
+#
+# Файл можно править в обычном Блокноте. Строки, которые начинаются с «#», это
+# подсказки, бот их не читает. Текст пишется в кавычках, числа без кавычек,
+# «да/нет» пишется как true / false.
+#
+# Часть настроек удобнее менять прямо в Telegram (команды /minbudget, /threshold,
+# /quiet, /goal, /lang, /pause). То, что задано командой, важнее этого файла.
+#
+# Секреты (токен бота и т.п.) сюда НЕ пишутся: они берутся только из
+# переменных окружения / секретов GitHub.
+# ─────────────────────────────────────────────────────────────────────────────
+
+[general]
+language = "ru"               # язык бота: "ru" или "uk"
+timezone = "Europe/Kyiv"      # часовой пояс для «тихих часов», сводок и статистики
+
+weekly_goal_usd = 300         # цель на неделю в долларах (команда /goal)
+assumed_avg_order_usd = 25    # «средний заказ», пока нет своих данных в /earned (для расчёта в /stats)
+
+score_threshold = 55          # присылать задания с оценкой не ниже этой (0-100, команда /threshold)
+min_budget_uah = 500          # минимальный бюджет в гривнах (команда /minbudget)
+min_budget_usd = 12           # минимальный бюджет в долларах
+show_no_budget = true         # показывать задания, где бюджет не указан
+
+max_per_cycle = 8             # не больше стольких сообщений за одну проверку (остальное ждёт в очереди)
+starter_count = 5             # сколько лучших заданий прислать при самом первом запуске
+max_age_hours = 72            # задания старше этого не присылать
+queue_ttl_hours = 72          # сколько задание может ждать в очереди
+queue_max = 200               # предел очереди
+seen_ttl_days = 21            # сколько дней помнить уже просмотренные задания
+
+quiet_hours = ""              # «тихие часы», например "23-8"; пусто = присылать круглосуточно (/quiet)
+digest_hour = -1              # утренний дайджест: час от 0 до 23; -1 = выключен (/digest)
+weekly_summary = true         # итоги недели по понедельникам
+weekly_summary_hour = 9       # во сколько присылать итоги недели
+
+integrity_filter = true       # не присылать «серые» задания (накрутки, взлом, спам и т.п.), см. keywords.toml
+skip_plus_only = true         # пропускать проекты Freelancehunt «только для Plus»
+fail_alert_after = 3          # после стольких неудач подряд один раз сообщить, что источник не работает
+
+serve_interval_minutes = 5    # локальный режим (start.bat): как часто проверять биржи
+send_delay_seconds = 1.1      # пауза между сообщениями, чтобы Telegram не ограничивал
+
+[http]
+timeout_connect = 6           # секунд на соединение
+timeout_read = 20             # секунд на ответ
+retries = 2                   # сколько раз повторить при сбое сети или ошибке сервера
+backoff_seconds = 1.5         # пауза перед повтором (растёт с каждой попыткой)
+max_bytes = 5000000           # ответ больше этого размера не читаем
+
+[currency]
+# Курс берём у биржи, если она его отдаёт (Freelancer.com), иначе у Нацбанка Украины.
+# Адреса пробуются по очереди.
+nbu_urls = [
+  "https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?json",
+  "https://bank.gov.ua/NBUStatService/v1/statdirectory/exchangenew?json",
+]
+refresh_hours = 12            # как часто обновлять курс
+
+# Запасной курс (гривен за 1 единицу валюты). Используется, только если Нацбанк
+# недоступен и сохранённого курса ещё нет. В /status будет видно, что курс запасной.
+[currency.fallback_uah_per]
+USD = 43.0
+EUR = 49.0
+GBP = 57.0
+PLN = 11.5
+
+# ─────────────────────────────── Источники ───────────────────────────────────
+# Каждый источник можно выключить: enabled = false (или командой /sources).
+
+[sources.freelancer]
+type = "freelancer"
+enabled = true
+label = "Freelancer.com"
+base_url = "https://www.freelancer.com"
+# Поисковые запросы. За одну проверку берётся несколько запросов по кругу,
+# чтобы не нагружать сайт.
+queries = [
+  "landing page", "html css", "wordpress fix", "website fix", "tilda",
+  "telegram bot", "python script", "automation script",
+  "web scraping", "excel", "google sheets", "data cleaning",
+  "data entry", "copy typing", "product upload", "web research",
+]
+queries_per_cycle = 4
+latest = true                 # дополнительно брать просто самые свежие проекты
+limit = 50                    # проектов на один запрос (не больше 100)
+languages = ["en"]            # языки проектов
+
+[sources.freelancehunt]
+type = "freelancehunt"
+enabled = true
+label = "Freelancehunt"
+base_url = "https://api.freelancehunt.com/v2"
+pages = 2                     # сколько страниц свежих проектов читать за проверку
+# Можно ограничить навыками: номера навыков через запятую в кавычках, например "1,43,96".
+# Пусто = все проекты (бот сам отфильтрует по ключевым словам).
+skill_ids = ""
+
+[sources.freelance_ua]
+type = "rss"
+enabled = true
+label = "Freelance.ua"
+url = "https://freelance.ua/orders/rss"
+default_language = "uk"
+site_url = "https://freelance.ua"
+
+# ─────────────────────── Черновики через Claude (необязательно) ──────────────
+# Работает только если задан секрет ANTHROPIC_API_KEY. Без него бот пишет
+# черновики по шаблонам из drafts.toml. Это платная функция Anthropic.
+[ai]
+enabled = true
+model = "claude-opus-5-6"     # можно заменить переменной ANTHROPIC_MODEL
+max_per_day = 40              # не больше стольких черновиков через Claude в сутки
+timeout_seconds = 45

@@ -1,0 +1,20 @@
+# секреты и локальные данные бота: никогда не попадают в репозиторий
+.env
+.env.*
+!.env.example
+data/
+*.enc
+*.enc.tmp
+*.unreadable
+
+# окружения и кэш Python
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# локальные артефакты
+docs/preview.html
+pytest-output.txt

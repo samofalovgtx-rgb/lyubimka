@@ -1,0 +1,1419 @@
+{
+ "status": "success",
+ "result": {
+  "projects": [
+   {
+    "id": 39876501,
+    "owner_id": 70000489,
+    "title": "Fix responsive layout on my landing page (HTML/CSS)",
+    "status": "active",
+    "sub_status": null,
+    "seo_url": "html/fix-responsive-layout-landing-page",
+    "currency": {
+     "id": 1,
+     "code": "USD",
+     "sign": "$",
+     "name": "US Dollar",
+     "exchange_rate": 1.0,
+     "country": "US",
+     "is_external": false,
+     "is_escrowcom_supported": true
+    },
+    "description": "I have a one-page landing built with plain HTML and CSS. On mobile the header menu overlaps the hero block and two sections break below 768px. Need someone to fix the responsive layout and check it in Chrome and Safari. Small task, files will be shared right away.",
+    "preview_description": "I have a one-page landing built with plain HTML and CSS. On mobile the header menu overlaps the hero",
+    "jobs": [
+     {
+      "id": 20,
+      "name": "HTML",
+      "category": {
+       "id": 1,
+       "name": "Websites, IT & Software"
+      },
+      "active_project_count": null,
+      "seo_url": "html",
+      "seo_info": null,
+      "local": false
+     },
+     {
+      "id": 323,
+      "name": "CSS",
+      "category": {
+       "id": 1,
+       "name": "Websites, IT & Software"
+      },
+      "active_project_count": null,
+      "seo_url": "css",
+      "seo_info": null,
+      "local": false
+     },
+     {
+      "id": 9,
+      "name": "JavaScript",
+      "category": {
+       "id": 1,
+       "name": "Websites, IT & Software"
+      },
+      "active_project_count": null,
+      "seo_url": "javascript",
+      "seo_info": null,
+      "local": false
+     }
+    ],
+    "submitdate": 1797932520,
+    "deleted": false,
+    "nonpublic": false,
+    "hidebids": false,
+    "type": "fixed",
+    "bidperiod": 7,
+    "budget": {
+     "minimum": 30.0,
+     "maximum": 250.0,
+     "name": null,
+     "project_type": null,
+     "currency_id": null
+    },
+    "hourly_project_info": null,
+    "featured": false,
+    "urgent": false,
+    "bid_stats": {
+     "bid_count": 4,
+     "bid_avg": 62.0
+    },
+    "time_submitted": 1797932520,
+    "time_updated": 1797932700,
+    "upgrades": {
+     "featured": false,
+     "sealed": false,
+     "nonpublic": false,
+     "fulltime": false,
+     "urgent": false,
+     "qualified": false,
+     "NDA": false,
+     "ip_contract": false,
+     "non_compete": false,
+     "project_management": false,
+     "pf_only": false
+    },
+    "language": "en",
+    "hireme": false,
+    "frontend_project_status": "open",
+    "location": {
+     "country": {
+      "name": null
+     },
+     "city": null,
+     "latitude": null,
+     "longitude": null
+    },
+    "local": false,
+    "negotiated": false,
+    "time_free_bids_expire": 1797936120,
+    "pool_ids": [
+     "freelancer"
+    ],
+    "enterprise_ids": [],
+    "is_escrow_project": false,
+    "is_seller_kyc_required": false,
+    "is_buyer_kyc_required": false
+   },
+   {
+    "id": 39876502,
+    "owner_id": 70000490,
+    "title": "Simple Telegram bot for booking appointments",
+    "status": "active",
+    "sub_status": null,
+    "seo_url": "python/simple-telegram-bot-for-booking",
+    "currency": {
+     "id": 1,
+     "code": "USD",
+     "sign": "$",
+     "name": "US Dollar",
+     "exchange_rate": 1.0,
+     "country": "US",
+     "is_external": false,
+     "is_escrowcom_supported": true
+    },
+    "description": "Looking for a simple Telegram bot for a small beauty salon. Clients pick a service, a date and a free time slot, the owner gets a notification. Python preferred. No payments needed for now. Please describe how you would store the bookings.",
+    "preview_description": "Looking for a simple Telegram bot for a small beauty salon. Clients pick a service, a date and a fre",
+    "jobs": [
+     {
+      "id": 13,
+      "name": "Python",
+      "category": {
+       "id": 1,
+       "name": "Websites, IT & Software"
+      },
+      "active_project_count": null,
+      "seo_url": "python",
+      "seo_info": null,
+      "local": false
+     },
+     {
+      "id": 2376,
+      "name": "Telegram API",
+      "category": {
+       "id": 1,
+       "name": "Websites, IT & Software"
+      },
+      "active_project_count": null,
+      "seo_url": "telegram-api",
+      "seo_info": null,
+      "local": false
+     }
+    ],
+    "submitdate": 1797930780,
+    "deleted": false,
+    "nonpublic": false,
+    "hidebids": false,
+    "type": "fixed",
+    "bidperiod": 7,
+    "budget": {
+     "minimum": 30.0,
+     "maximum": 250.0,
+     "name": null,
+     "project_type": null,
+     "currency_id": null
+    },
+    "hourly_project_info": null,
+    "featured": false,
+    "urgent": false,
+    "bid_stats": {
+     "bid_count": 7,
+     "bid_avg": 140.0
+    },
+    "time_submitted": 1797930780,
+    "time_updated": 1797930960,
+    "upgrades": {
+     "featured": false,
+     "sealed": false,
+     "nonpublic": false,
+     "fulltime": false,
+     "urgent": false,
+     "qualified": false,
+     "NDA": false,
+     "ip_contract": false,
+     "non_compete": false,
+     "project_management": false,
+     "pf_only": false
+    },
+    "language": "en",
+    "hireme": false,
+    "frontend_project_status": "open",
+    "location": {
+     "country": {
+      "name": null
+     },
+     "city": null,
+     "latitude": null,
+     "longitude": null
+    },
+    "local": false,
+    "negotiated": false,
+    "time_free_bids_expire": 1797934380,
+    "pool_ids": [
+     "freelancer"
+    ],
+    "enterprise_ids": [],
+    "is_escrow_project": false,
+    "is_seller_kyc_required": false,
+    "is_buyer_kyc_required": false
+   },
+   {
+    "id": 39876503,
+    "owner_id": 70000491,
+    "title": "Scrape product prices from 3 websites into Excel",
+    "status": "active",
+    "sub_status": null,
+    "seo_url": "web-scraping/scrape-product-prices-from-websites",
+    "currency": {
+     "id": 1,
+     "code": "USD",
+     "sign": "$",
+     "name": "US Dollar",
+     "exchange_rate": 1.0,
+     "country": "US",
+     "is_external": false,
+     "is_escrowcom_supported": true
+    },
+    "description": "I need a script that collects product name, price and availability from three online stores (about 400 products in total) and saves everything into one Excel file. It should be possible to run it again once a week.",
+    "preview_description": "I need a script that collects product name, price and availability from three online stores (about 4",
+    "jobs": [
+     {
+      "id": 95,
+      "name": "Web Scraping",
+      "category": {
+       "id": 1,
+       "name": "Websites, IT & Software"
+      },
+      "active_project_count": null,
+      "seo_url": "web-scraping",
+      "seo_info": null,
+      "local": false
+     },
+     {
+      "id": 13,
+      "name": "Python",
+      "category": {
+       "id": 1,
+       "name": "Websites, IT & Software"
+      },
+      "active_project_count": null,
+      "seo_url": "python",
+      "seo_info": null,
+      "local": false
+     },
+     {
+      "id": 55,
+      "name": "Excel",
+      "category": {
+       "id": 1,
+       "name": "Websites, IT & Software"
+      },
+      "active_project_count": null,
+      "seo_url": "excel",
+      "seo_info": null,
+      "local": false
+     }
+    ],
+    "submitdate": 1797927900,
+    "deleted": false,
+    "nonpublic": false,
+    "hidebids": false,
+    "type": "fixed",
+    "bidperiod": 7,
+    "budget": {
+     "minimum": 10.0,
+     "maximum": 30.0,
+     "name": null,
+     "project_type": null,
+     "currency_id": null
+    },
+    "hourly_project_info": null,
+    "featured": false,
+    "urgent": false,
+    "bid_stats": {
+     "bid_count": 12,
+     "bid_avg": 24.0
+    },
+    "time_submitted": 1797927900,
+    "time_updated": 1797928080,
+    "upgrades": {
+     "featured": false,
+     "sealed": false,
+     "nonpublic": false,
+     "fulltime": false,
+     "urgent": false,
+     "qualified": false,
+     "NDA": false,
+     "ip_contract": false,
+     "non_compete": false,
+     "project_management": false,
+     "pf_only": false
+    },
+    "language": "en",
+    "hireme": false,
+    "frontend_project_status": "open",
+    "location": {
+     "country": {
+      "name": null
+     },
+     "city": null,
+     "latitude": null,
+     "longitude": null
+    },
+    "local": false,
+    "negotiated": false,
+    "time_free_bids_expire": 1797931500,
+    "pool_ids": [
+     "freelancer"
+    ],
+    "enterprise_ids": [],
+    "is_escrow_project": false,
+    "is_seller_kyc_required": false,
+    "is_buyer_kyc_required": false
+   },
+   {
+    "id": 39876504,
+    "owner_id": 70000492,
+    "title": "Data entry: copy 200 products into Google Sheets",
+    "status": "active",
+    "sub_status": null,
+    "seo_url": "data-entry/data-entry-copy-products-into-google",
+    "currency": {
+     "id": 1,
+     "code": "USD",
+     "sign": "$",
+     "name": "US Dollar",
+     "exchange_rate": 1.0,
+     "country": "US",
+     "is_external": false,
+     "is_escrowcom_supported": true
+    },
+    "description": "Simple data entry job. Copy product title, SKU, price and image link for 200 products from our supplier PDF catalog into a Google Sheets template. Accuracy matters more than speed.",
+    "preview_description": "Simple data entry job. Copy product title, SKU, price and image link for 200 products from our suppl",
+    "jobs": [
+     {
+      "id": 39,
+      "name": "Data Entry",
+      "category": {
+       "id": 1,
+       "name": "Websites, IT & Software"
+      },
+      "active_project_count": null,
+      "seo_url": "data-entry",
+      "seo_info": null,
+      "local": false
+     },
+     {
+      "id": 55,
+      "name": "Excel",
+      "category": {
+       "id": 1,
+       "name": "Websites, IT & Software"
+      },
+      "active_project_count": null,
+      "seo_url": "excel",
+      "seo_info": null,
+      "local": false
+     },
+     {
+      "id": 2075,
+      "name": "Google Sheets",
+      "category": {
+       "id": 1,
+       "name": "Websites, IT & Software"
+      },
+      "active_project_count": null,
+      "seo_url": "google-sheets",
+      "seo_info": null,
+      "local": false
+     }
+    ],
+    "submitdate": 1797925800,
+    "deleted": false,
+    "nonpublic": false,
+    "hidebids": false,
+    "type": "fixed",
+    "bidperiod": 7,
+    "budget": {
+     "minimum": 10.0,
+     "maximum": 30.0,
+     "name": null,
+     "project_type": null,
+     "currency_id": null
+    },
+    "hourly_project_info": null,
+    "featured": false,
+    "urgent": false,
+    "bid_stats": {
+     "bid_count": 26,
+     "bid_avg": 18.0
+    },
+    "time_submitted": 1797925800,
+    "time_updated": 1797925980,
+    "upgrades": {
+     "featured": false,
+     "sealed": false,
+     "nonpublic": false,
+     "fulltime": false,
+     "urgent": false,
+     "qualified": false,
+     "NDA": false,
+     "ip_contract": false,
+     "non_compete": false,
+     "project_management": false,
+     "pf_only": false
+    },
+    "language": "en",
+    "hireme": false,
+    "frontend_project_status": "open",
+    "location": {
+     "country": {
+      "name": null
+     },
+     "city": null,
+     "latitude": null,
+     "longitude": null
+    },
+    "local": false,
+    "negotiated": false,
+    "time_free_bids_expire": 1797929400,
+    "pool_ids": [
+     "freelancer"
+    ],
+    "enterprise_ids": [],
+    "is_escrow_project": false,
+    "is_seller_kyc_required": false,
+    "is_buyer_kyc_required": false
+   },
+   {
+    "id": 39876505,
+    "owner_id": 70000493,
+    "title": "Build a full e-commerce marketplace with iOS app and Android app",
+    "status": "active",
+    "sub_status": null,
+    "seo_url": "mobile-app-development/build-full-commerce-marketplace",
+    "currency": {
+     "id": 1,
+     "code": "USD",
+     "sign": "$",
+     "name": "US Dollar",
+     "exchange_rate": 1.0,
+     "country": "US",
+     "is_external": false,
+     "is_escrowcom_supported": true
+    },
+    "description": "We are a startup building a multi-vendor marketplace. Scope: web platform, admin panel, payment gateway integration, iOS app and Android app, push notifications, real-time chat, recommendation engine. Long-term cooperation, experienced team only.",
+    "preview_description": "We are a startup building a multi-vendor marketplace. Scope: web platform, admin panel, payment gate",
+    "jobs": [
+     {
+      "id": 44,
+      "name": "Mobile App Development",
+      "category": {
+       "id": 1,
+       "name": "Websites, IT & Software"
+      },
+      "active_project_count": null,
+      "seo_url": "mobile-app-development",
+      "seo_info": null,
+      "local": false
+     },
+     {
+      "id": 58,
+      "name": "iPhone",
+      "category": {
+       "id": 1,
+       "name": "Websites, IT & Software"
+      },
+      "active_project_count": null,
+      "seo_url": "iphone",
+      "seo_info": null,
+      "local": false
+     },
+     {
+      "id": 59,
+      "name": "Android",
+      "category": {
+       "id": 1,
+       "name": "Websites, IT & Software"
+      },
+      "active_project_count": null,
+      "seo_url": "android",
+      "seo_info": null,
+      "local": false
+     },
+     {
+      "id": 3,
+      "name": "PHP",
+      "category": {
+       "id": 1,
+       "name": "Websites, IT & Software"
+      },
+      "active_project_count": null,
+      "seo_url": "php",
+      "seo_info": null,
+      "local": false
+     }
+    ],
+    "submitdate": 1797932280,
+    "deleted": false,
+    "nonpublic": false,
+    "hidebids": false,
+    "type": "fixed",
+    "bidperiod": 7,
+    "budget": {
+     "minimum": 3000.0,
+     "maximum": 5000.0,
+     "name": null,
+     "project_type": null,
+     "currency_id": null
+    },
+    "hourly_project_info": null,
+    "featured": false,
+    "urgent": false,
+    "bid_stats": {
+     "bid_count": 31,
+     "bid_avg": 4100.0
+    },
+    "time_submitted": 1797932280,
+    "time_updated": 1797932460,
+    "upgrades": {
+     "featured": false,
+     "sealed": false,
+     "nonpublic": false,
+     "fulltime": false,
+     "urgent": false,
+     "qualified": false,
+     "NDA": false,
+     "ip_contract": false,
+     "non_compete": false,
+     "project_management": false,
+     "pf_only": false
+    },
+    "language": "en",
+    "hireme": false,
+    "frontend_project_status": "open",
+    "location": {
+     "country": {
+      "name": null
+     },
+     "city": null,
+     "latitude": null,
+     "longitude": null
+    },
+    "local": false,
+    "negotiated": false,
+    "time_free_bids_expire": 1797935880,
+    "pool_ids": [
+     "freelancer"
+    ],
+    "enterprise_ids": [],
+    "is_escrow_project": false,
+    "is_seller_kyc_required": false,
+    "is_buyer_kyc_required": false
+   },
+   {
+    "id": 39876506,
+    "owner_id": 70000494,
+    "title": "Write 50 positive reviews for my Google Maps listing",
+    "status": "active",
+    "sub_status": null,
+    "seo_url": "reviews/write-positive-reviews-for-google-maps",
+    "currency": {
+     "id": 1,
+     "code": "USD",
+     "sign": "$",
+     "name": "US Dollar",
+     "exchange_rate": 1.0,
+     "country": "US",
+     "is_external": false,
+     "is_escrowcom_supported": true
+    },
+    "description": "Need 50 positive reviews posted from different accounts for my restaurant on Google Maps. Must look natural. Bonus for Trustpilot reviews.",
+    "preview_description": "Need 50 positive reviews posted from different accounts for my restaurant on Google Maps. Must look ",
+    "jobs": [
+     {
+      "id": 977,
+      "name": "Reviews",
+      "category": {
+       "id": 1,
+       "name": "Websites, IT & Software"
+      },
+      "active_project_count": null,
+      "seo_url": "reviews",
+      "seo_info": null,
+      "local": false
+     },
+     {
+      "id": 39,
+      "name": "Data Entry",
+      "category": {
+       "id": 1,
+       "name": "Websites, IT & Software"
+      },
+      "active_project_count": null,
+      "seo_url": "data-entry",
+      "seo_info": null,
+      "local": false
+     }
+    ],
+    "submitdate": 1797932880,
+    "deleted": false,
+    "nonpublic": false,
+    "hidebids": false,
+    "type": "fixed",
+    "bidperiod": 7,
+    "budget": {
+     "minimum": 30.0,
+     "maximum": 250.0,
+     "name": null,
+     "project_type": null,
+     "currency_id": null
+    },
+    "hourly_project_info": null,
+    "featured": false,
+    "urgent": false,
+    "bid_stats": {
+     "bid_count": 9,
+     "bid_avg": 70.0
+    },
+    "time_submitted": 1797932880,
+    "time_updated": 1797933060,
+    "upgrades": {
+     "featured": false,
+     "sealed": false,
+     "nonpublic": false,
+     "fulltime": false,
+     "urgent": false,
+     "qualified": false,
+     "NDA": false,
+     "ip_contract": false,
+     "non_compete": false,
+     "project_management": false,
+     "pf_only": false
+    },
+    "language": "en",
+    "hireme": false,
+    "frontend_project_status": "open",
+    "location": {
+     "country": {
+      "name": null
+     },
+     "city": null,
+     "latitude": null,
+     "longitude": null
+    },
+    "local": false,
+    "negotiated": false,
+    "time_free_bids_expire": 1797936480,
+    "pool_ids": [
+     "freelancer"
+    ],
+    "enterprise_ids": [],
+    "is_escrow_project": false,
+    "is_seller_kyc_required": false,
+    "is_buyer_kyc_required": false
+   },
+   {
+    "id": 39876507,
+    "owner_id": 70000495,
+    "title": "Senior React Native developer needed for our product team",
+    "status": "active",
+    "sub_status": null,
+    "seo_url": "react-native/senior-react-native-developer",
+    "currency": {
+     "id": 1,
+     "code": "USD",
+     "sign": "$",
+     "name": "US Dollar",
+     "exchange_rate": 1.0,
+     "country": "US",
+     "is_external": false,
+     "is_escrowcom_supported": true
+    },
+    "description": "Full time position, 40 hours per week, long term. You will join our product team and own the mobile application.",
+    "preview_description": "Full time position, 40 hours per week, long term. You will join our product team and own the mobile ",
+    "jobs": [
+     {
+      "id": 1314,
+      "name": "React Native",
+      "category": {
+       "id": 1,
+       "name": "Websites, IT & Software"
+      },
+      "active_project_count": null,
+      "seo_url": "react-native",
+      "seo_info": null,
+      "local": false
+     },
+     {
+      "id": 9,
+      "name": "JavaScript",
+      "category": {
+       "id": 1,
+       "name": "Websites, IT & Software"
+      },
+      "active_project_count": null,
+      "seo_url": "javascript",
+      "seo_info": null,
+      "local": false
+     }
+    ],
+    "submitdate": 1797931800,
+    "deleted": false,
+    "nonpublic": false,
+    "hidebids": false,
+    "type": "fixed",
+    "bidperiod": 7,
+    "budget": {
+     "minimum": 1500.0,
+     "maximum": 3000.0,
+     "name": null,
+     "project_type": null,
+     "currency_id": null
+    },
+    "hourly_project_info": null,
+    "featured": false,
+    "urgent": false,
+    "bid_stats": {
+     "bid_count": 14,
+     "bid_avg": 2400.0
+    },
+    "time_submitted": 1797931800,
+    "time_updated": 1797931980,
+    "upgrades": {
+     "featured": false,
+     "sealed": false,
+     "nonpublic": false,
+     "fulltime": true,
+     "urgent": false,
+     "qualified": false,
+     "NDA": false,
+     "ip_contract": false,
+     "non_compete": false,
+     "project_management": false,
+     "pf_only": false
+    },
+    "language": "en",
+    "hireme": false,
+    "frontend_project_status": "open",
+    "location": {
+     "country": {
+      "name": null
+     },
+     "city": null,
+     "latitude": null,
+     "longitude": null
+    },
+    "local": false,
+    "negotiated": false,
+    "time_free_bids_expire": 1797935400,
+    "pool_ids": [
+     "freelancer"
+    ],
+    "enterprise_ids": [],
+    "is_escrow_project": false,
+    "is_seller_kyc_required": false,
+    "is_buyer_kyc_required": false
+   },
+   {
+    "id": 39876508,
+    "owner_id": 70000496,
+    "title": "Logo design for a coffee shop",
+    "status": "active",
+    "sub_status": null,
+    "seo_url": "logo-design/logo-design-for-coffee-shop",
+    "currency": {
+     "id": 1,
+     "code": "USD",
+     "sign": "$",
+     "name": "US Dollar",
+     "exchange_rate": 1.0,
+     "country": "US",
+     "is_external": false,
+     "is_escrowcom_supported": true
+    },
+    "description": "Minimalistic logo for a new coffee shop. Vector files required, two revision rounds.",
+    "preview_description": "Minimalistic logo for a new coffee shop. Vector files required, two revision rounds.",
+    "jobs": [
+     {
+      "id": 32,
+      "name": "Logo Design",
+      "category": {
+       "id": 1,
+       "name": "Websites, IT & Software"
+      },
+      "active_project_count": null,
+      "seo_url": "logo-design",
+      "seo_info": null,
+      "local": false
+     },
+     {
+      "id": 20001,
+      "name": "Graphic Design",
+      "category": {
+       "id": 1,
+       "name": "Websites, IT & Software"
+      },
+      "active_project_count": null,
+      "seo_url": "graphic-design",
+      "seo_info": null,
+      "local": false
+     }
+    ],
+    "submitdate": 1797931200,
+    "deleted": false,
+    "nonpublic": false,
+    "hidebids": false,
+    "type": "fixed",
+    "bidperiod": 7,
+    "budget": {
+     "minimum": 30.0,
+     "maximum": 250.0,
+     "name": null,
+     "project_type": null,
+     "currency_id": null
+    },
+    "hourly_project_info": null,
+    "featured": false,
+    "urgent": false,
+    "bid_stats": {
+     "bid_count": 45,
+     "bid_avg": 55.0
+    },
+    "time_submitted": 1797931200,
+    "time_updated": 1797931380,
+    "upgrades": {
+     "featured": false,
+     "sealed": false,
+     "nonpublic": false,
+     "fulltime": false,
+     "urgent": false,
+     "qualified": false,
+     "NDA": false,
+     "ip_contract": false,
+     "non_compete": false,
+     "project_management": false,
+     "pf_only": false
+    },
+    "language": "en",
+    "hireme": false,
+    "frontend_project_status": "open",
+    "location": {
+     "country": {
+      "name": null
+     },
+     "city": null,
+     "latitude": null,
+     "longitude": null
+    },
+    "local": false,
+    "negotiated": false,
+    "time_free_bids_expire": 1797934800,
+    "pool_ids": [
+     "freelancer"
+    ],
+    "enterprise_ids": [],
+    "is_escrow_project": false,
+    "is_seller_kyc_required": false,
+    "is_buyer_kyc_required": false
+   },
+   {
+    "id": 39876509,
+    "owner_id": 70000497,
+    "title": "WordPress: contact form is not sending emails",
+    "status": "active",
+    "sub_status": null,
+    "seo_url": "wordpress/wordpress-contact-form-not-sending",
+    "currency": {
+     "id": 8,
+     "code": "EUR",
+     "sign": "€",
+     "name": "Euro",
+     "exchange_rate": 1.05,
+     "country": "EU",
+     "is_external": false,
+     "is_escrowcom_supported": true
+    },
+    "description": "The contact form on my WordPress site stopped sending emails after a plugin update. Please find the reason and fix it, then send me a short note about what was wrong.",
+    "preview_description": "The contact form on my WordPress site stopped sending emails after a plugin update. Please find the ",
+    "jobs": [
+     {
+      "id": 69,
+      "name": "WordPress",
+      "category": {
+       "id": 1,
+       "name": "Websites, IT & Software"
+      },
+      "active_project_count": null,
+      "seo_url": "wordpress",
+      "seo_info": null,
+      "local": false
+     },
+     {
+      "id": 3,
+      "name": "PHP",
+      "category": {
+       "id": 1,
+       "name": "Websites, IT & Software"
+      },
+      "active_project_count": null,
+      "seo_url": "php",
+      "seo_info": null,
+      "local": false
+     }
+    ],
+    "submitdate": 1797933120,
+    "deleted": false,
+    "nonpublic": false,
+    "hidebids": false,
+    "type": "fixed",
+    "bidperiod": 7,
+    "budget": {
+     "minimum": 8.0,
+     "maximum": 30.0,
+     "name": null,
+     "project_type": null,
+     "currency_id": null
+    },
+    "hourly_project_info": null,
+    "featured": false,
+    "urgent": false,
+    "bid_stats": {
+     "bid_count": 3,
+     "bid_avg": 22.0
+    },
+    "time_submitted": 1797933120,
+    "time_updated": 1797933300,
+    "upgrades": {
+     "featured": false,
+     "sealed": false,
+     "nonpublic": false,
+     "fulltime": false,
+     "urgent": false,
+     "qualified": false,
+     "NDA": false,
+     "ip_contract": false,
+     "non_compete": false,
+     "project_management": false,
+     "pf_only": false
+    },
+    "language": "en",
+    "hireme": false,
+    "frontend_project_status": "open",
+    "location": {
+     "country": {
+      "name": null
+     },
+     "city": null,
+     "latitude": null,
+     "longitude": null
+    },
+    "local": false,
+    "negotiated": false,
+    "time_free_bids_expire": 1797936720,
+    "pool_ids": [
+     "freelancer"
+    ],
+    "enterprise_ids": [],
+    "is_escrow_project": false,
+    "is_seller_kyc_required": false,
+    "is_buyer_kyc_required": false
+   },
+   {
+    "id": 39876510,
+    "owner_id": 70000498,
+    "title": "Python script to merge CSV files and remove duplicates",
+    "status": "active",
+    "sub_status": null,
+    "seo_url": "python/python-script-merge-csv-files",
+    "currency": {
+     "id": 1,
+     "code": "USD",
+     "sign": "$",
+     "name": "US Dollar",
+     "exchange_rate": 1.0,
+     "country": "US",
+     "is_external": false,
+     "is_escrowcom_supported": true
+    },
+    "description": "Every week I receive 10-15 CSV exports with customer orders. I need a small Python script that merges them into one file, removes duplicate rows and writes a short summary.",
+    "preview_description": "Every week I receive 10-15 CSV exports with customer orders. I need a small Python script that merge",
+    "jobs": [
+     {
+      "id": 13,
+      "name": "Python",
+      "category": {
+       "id": 1,
+       "name": "Websites, IT & Software"
+      },
+      "active_project_count": null,
+      "seo_url": "python",
+      "seo_info": null,
+      "local": false
+     },
+     {
+      "id": 36,
+      "name": "Data Processing",
+      "category": {
+       "id": 1,
+       "name": "Websites, IT & Software"
+      },
+      "active_project_count": null,
+      "seo_url": "data-processing",
+      "seo_info": null,
+      "local": false
+     },
+     {
+      "id": 55,
+      "name": "Excel",
+      "category": {
+       "id": 1,
+       "name": "Websites, IT & Software"
+      },
+      "active_project_count": null,
+      "seo_url": "excel",
+      "seo_info": null,
+      "local": false
+     }
+    ],
+    "submitdate": 1797929760,
+    "deleted": false,
+    "nonpublic": false,
+    "hidebids": false,
+    "type": "hourly",
+    "bidperiod": 7,
+    "budget": {
+     "minimum": 8.0,
+     "maximum": 15.0,
+     "name": null,
+     "project_type": null,
+     "currency_id": null
+    },
+    "hourly_project_info": {
+     "commitment": {
+      "hours": 10,
+      "interval": "week"
+     },
+     "duration_enum": "unspecified"
+    },
+    "featured": false,
+    "urgent": false,
+    "bid_stats": {
+     "bid_count": 10,
+     "bid_avg": 12.0
+    },
+    "time_submitted": 1797929760,
+    "time_updated": 1797929940,
+    "upgrades": {
+     "featured": false,
+     "sealed": false,
+     "nonpublic": false,
+     "fulltime": false,
+     "urgent": false,
+     "qualified": false,
+     "NDA": false,
+     "ip_contract": false,
+     "non_compete": false,
+     "project_management": false,
+     "pf_only": false
+    },
+    "language": "en",
+    "hireme": false,
+    "frontend_project_status": "open",
+    "location": {
+     "country": {
+      "name": null
+     },
+     "city": null,
+     "latitude": null,
+     "longitude": null
+    },
+    "local": false,
+    "negotiated": false,
+    "time_free_bids_expire": 1797933360,
+    "pool_ids": [
+     "freelancer"
+    ],
+    "enterprise_ids": [],
+    "is_escrow_project": false,
+    "is_seller_kyc_required": false,
+    "is_buyer_kyc_required": false
+   },
+   {
+    "id": 39876511,
+    "owner_id": 70000499,
+    "title": "Need a web scraper <b>ASAP</b> & \"cheap\" 🚀 <script>alert(1)</script> price < $50",
+    "status": "active",
+    "sub_status": null,
+    "seo_url": "web-scraping/need-web-scraper-asap-cheap",
+    "currency": {
+     "id": 1,
+     "code": "USD",
+     "sign": "$",
+     "name": "US Dollar",
+     "exchange_rate": 1.0,
+     "country": "US",
+     "is_external": false,
+     "is_escrowcom_supported": true
+    },
+    "description": "Scrape <i>title</i>, price &amp; rating from a catalog page -> CSV. <a href=\"http://example.test/x\">Example</a> page attached. Must handle 5 < pages < 20 && retries.",
+    "preview_description": "Scrape <i>title</i>, price &amp; rating from a catalog page -> CSV. <a href=\"http://example.test/x\">",
+    "jobs": [
+     {
+      "id": 95,
+      "name": "Web Scraping",
+      "category": {
+       "id": 1,
+       "name": "Websites, IT & Software"
+      },
+      "active_project_count": null,
+      "seo_url": "web-scraping",
+      "seo_info": null,
+      "local": false
+     },
+     {
+      "id": 13,
+      "name": "Python",
+      "category": {
+       "id": 1,
+       "name": "Websites, IT & Software"
+      },
+      "active_project_count": null,
+      "seo_url": "python",
+      "seo_info": null,
+      "local": false
+     }
+    ],
+    "submitdate": 1797933300,
+    "deleted": false,
+    "nonpublic": false,
+    "hidebids": false,
+    "type": "fixed",
+    "bidperiod": 7,
+    "budget": {
+     "minimum": 10.0,
+     "maximum": 50.0,
+     "name": null,
+     "project_type": null,
+     "currency_id": null
+    },
+    "hourly_project_info": null,
+    "featured": false,
+    "urgent": true,
+    "bid_stats": {
+     "bid_count": 2,
+     "bid_avg": 35.0
+    },
+    "time_submitted": 1797933300,
+    "time_updated": 1797933480,
+    "upgrades": {
+     "featured": false,
+     "sealed": false,
+     "nonpublic": false,
+     "fulltime": false,
+     "urgent": true,
+     "qualified": false,
+     "NDA": false,
+     "ip_contract": false,
+     "non_compete": false,
+     "project_management": false,
+     "pf_only": false
+    },
+    "language": "en",
+    "hireme": false,
+    "frontend_project_status": "open",
+    "location": {
+     "country": {
+      "name": null
+     },
+     "city": null,
+     "latitude": null,
+     "longitude": null
+    },
+    "local": false,
+    "negotiated": false,
+    "time_free_bids_expire": 1797936900,
+    "pool_ids": [
+     "freelancer"
+    ],
+    "enterprise_ids": [],
+    "is_escrow_project": false,
+    "is_seller_kyc_required": false,
+    "is_buyer_kyc_required": false
+   },
+   {
+    "id": 39876512,
+    "owner_id": 70000500,
+    "title": "Convert PSD to HTML responsive page",
+    "status": "active",
+    "sub_status": null,
+    "seo_url": "psd-to-html/convert-psd-html-responsive-page",
+    "currency": {
+     "id": 11,
+     "code": "INR",
+     "sign": "₹",
+     "name": "Indian Rupee",
+     "exchange_rate": 0.0119,
+     "country": "IN",
+     "is_external": false,
+     "is_escrowcom_supported": false
+    },
+    "description": "One page design in PSD needs to be converted to clean responsive HTML5/CSS3. Pixel perfect on desktop, good on mobile.",
+    "preview_description": "One page design in PSD needs to be converted to clean responsive HTML5/CSS3. Pixel perfect on deskto",
+    "jobs": [
+     {
+      "id": 335,
+      "name": "PSD to HTML",
+      "category": {
+       "id": 1,
+       "name": "Websites, IT & Software"
+      },
+      "active_project_count": null,
+      "seo_url": "psd-to-html",
+      "seo_info": null,
+      "local": false
+     },
+     {
+      "id": 20,
+      "name": "HTML",
+      "category": {
+       "id": 1,
+       "name": "Websites, IT & Software"
+      },
+      "active_project_count": null,
+      "seo_url": "html",
+      "seo_info": null,
+      "local": false
+     },
+     {
+      "id": 323,
+      "name": "CSS",
+      "category": {
+       "id": 1,
+       "name": "Websites, IT & Software"
+      },
+      "active_project_count": null,
+      "seo_url": "css",
+      "seo_info": null,
+      "local": false
+     }
+    ],
+    "submitdate": 1797921000,
+    "deleted": false,
+    "nonpublic": false,
+    "hidebids": false,
+    "type": "fixed",
+    "bidperiod": 7,
+    "budget": {
+     "minimum": 1500.0,
+     "maximum": 12500.0,
+     "name": null,
+     "project_type": null,
+     "currency_id": null
+    },
+    "hourly_project_info": null,
+    "featured": false,
+    "urgent": false,
+    "bid_stats": {
+     "bid_count": 19,
+     "bid_avg": 6200.0
+    },
+    "time_submitted": 1797921000,
+    "time_updated": 1797921180,
+    "upgrades": {
+     "featured": false,
+     "sealed": false,
+     "nonpublic": false,
+     "fulltime": false,
+     "urgent": false,
+     "qualified": false,
+     "NDA": false,
+     "ip_contract": false,
+     "non_compete": false,
+     "project_management": false,
+     "pf_only": false
+    },
+    "language": "en",
+    "hireme": false,
+    "frontend_project_status": "open",
+    "location": {
+     "country": {
+      "name": null
+     },
+     "city": null,
+     "latitude": null,
+     "longitude": null
+    },
+    "local": false,
+    "negotiated": false,
+    "time_free_bids_expire": 1797924600,
+    "pool_ids": [
+     "freelancer"
+    ],
+    "enterprise_ids": [],
+    "is_escrow_project": false,
+    "is_seller_kyc_required": false,
+    "is_buyer_kyc_required": false
+   },
+   {
+    "id": 39876513,
+    "owner_id": 70000501,
+    "title": "Small CSS fix (already awarded)",
+    "status": "closed",
+    "sub_status": null,
+    "seo_url": "css/small-css-fix",
+    "currency": {
+     "id": 1,
+     "code": "USD",
+     "sign": "$",
+     "name": "US Dollar",
+     "exchange_rate": 1.0,
+     "country": "US",
+     "is_external": false,
+     "is_escrowcom_supported": true
+    },
+    "description": "Closed project that must be skipped by the parser.",
+    "preview_description": "Closed project that must be skipped by the parser.",
+    "jobs": [
+     {
+      "id": 323,
+      "name": "CSS",
+      "category": {
+       "id": 1,
+       "name": "Websites, IT & Software"
+      },
+      "active_project_count": null,
+      "seo_url": "css",
+      "seo_info": null,
+      "local": false
+     }
+    ],
+    "submitdate": 1797897600,
+    "deleted": false,
+    "nonpublic": false,
+    "hidebids": false,
+    "type": "fixed",
+    "bidperiod": 7,
+    "budget": {
+     "minimum": 30.0,
+     "maximum": 250.0,
+     "name": null,
+     "project_type": null,
+     "currency_id": null
+    },
+    "hourly_project_info": null,
+    "featured": false,
+    "urgent": false,
+    "bid_stats": {
+     "bid_count": 5,
+     "bid_avg": 100.0
+    },
+    "time_submitted": 1797897600,
+    "time_updated": 1797897780,
+    "upgrades": {
+     "featured": false,
+     "sealed": false,
+     "nonpublic": false,
+     "fulltime": false,
+     "urgent": false,
+     "qualified": false,
+     "NDA": false,
+     "ip_contract": false,
+     "non_compete": false,
+     "project_management": false,
+     "pf_only": false
+    },
+    "language": "en",
+    "hireme": false,
+    "frontend_project_status": "closed",
+    "location": {
+     "country": {
+      "name": null
+     },
+     "city": null,
+     "latitude": null,
+     "longitude": null
+    },
+    "local": false,
+    "negotiated": false,
+    "time_free_bids_expire": 1797901200,
+    "pool_ids": [
+     "freelancer"
+    ],
+    "enterprise_ids": [],
+    "is_escrow_project": false,
+    "is_seller_kyc_required": false,
+    "is_buyer_kyc_required": false
+   },
+   {
+    "title": "Broken item without an id",
+    "status": "active"
+   }
+  ],
+  "users": null,
+  "selected_bids": null,
+  "total_count": 1873
+ },
+ "request_id": "0123456789abcdef0123456789abcdef"
+}

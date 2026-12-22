@@ -1,0 +1,540 @@
+{
+ "data": [
+  {
+   "id": 812301,
+   "type": "project",
+   "attributes": {
+    "name": "Зверстати лендінг за готовим макетом Figma",
+    "description": "Є готовий макет лендінгу у Figma (один екран + 5 секцій). Потрібно зверстати адаптивно, HTML/CSS, без CMS. Анімації мінімальні. Макет надам одразу.",
+    "description_html": "<p>Є готовий макет лендінгу у Figma (один екран + 5 секцій). Потрібно зверстати адаптивно, HTML/CSS, без CMS. Анімації мінімальні. Макет надам одразу.</p>",
+    "skills": [
+     {
+      "id": 100,
+      "name": "HTML/CSS верстка"
+     },
+     {
+      "id": 101,
+      "name": "Javascript"
+     }
+    ],
+    "status": {
+     "id": 11,
+     "name": "Open for proposals"
+    },
+    "budget": {
+     "amount": 3000,
+     "currency": "UAH"
+    },
+    "bid_count": 5,
+    "is_remote_job": false,
+    "is_premium": false,
+    "is_only_for_plus": false,
+    "location": null,
+    "safe_type": "employer",
+    "is_personal": false,
+    "employer": {
+     "id": 5023,
+     "type": "employer",
+     "login": "client23",
+     "first_name": "Client",
+     "last_name": "N.",
+     "avatar": {},
+     "self": "https://api.freelancehunt.com/v2/employers/5023"
+    },
+    "freelancer": null,
+    "updates": [],
+    "published_at": "2026-12-22T11:34:00+02:00",
+    "expired_at": "2026-12-29T12:00:00+02:00"
+   },
+   "links": {
+    "self": {
+     "api": "https://api.freelancehunt.com/v2/projects/812301",
+     "web": "https://freelancehunt.com/project/project-812301/812301.html"
+    },
+    "comments": "https://api.freelancehunt.com/v2/projects/812301/comments",
+    "bids": "https://api.freelancehunt.com/v2/projects/812301/bids"
+   }
+  },
+  {
+   "id": 812302,
+   "type": "project",
+   "attributes": {
+    "name": "Нужен Telegram-бот для записи клиентов в салон",
+    "description": "Нужен простой Telegram-бот для салона красоты: клиент выбирает услугу, дату и свободное время, мастер получает уведомление. Оплата через бота пока не нужна. Напишите, как будете хранить записи и сколько времени займёт работа.",
+    "description_html": "<p>Нужен простой Telegram-бот для салона красоты: клиент выбирает услугу, дату и свободное время, мастер получает уведомление. Оплата через бота пока не нужна. Напишите, как будете хранить записи и сколько времени займёт работа.</p>",
+    "skills": [
+     {
+      "id": 100,
+      "name": "Python"
+     },
+     {
+      "id": 101,
+      "name": "Разработка ботов"
+     }
+    ],
+    "status": {
+     "id": 11,
+     "name": "Open for proposals"
+    },
+    "budget": {
+     "amount": 4500,
+     "currency": "UAH"
+    },
+    "bid_count": 8,
+    "is_remote_job": false,
+    "is_premium": false,
+    "is_only_for_plus": false,
+    "location": null,
+    "safe_type": "employer",
+    "is_personal": false,
+    "employer": {
+     "id": 5024,
+     "type": "employer",
+     "login": "client24",
+     "first_name": "Client",
+     "last_name": "N.",
+     "avatar": {},
+     "self": "https://api.freelancehunt.com/v2/employers/5024"
+    },
+    "freelancer": null,
+    "updates": [],
+    "published_at": "2026-12-22T11:19:00+02:00",
+    "expired_at": "2026-12-29T12:00:00+02:00"
+   },
+   "links": {
+    "self": {
+     "api": "https://api.freelancehunt.com/v2/projects/812302",
+     "web": "https://freelancehunt.com/project/project-812302/812302.html"
+    },
+    "comments": "https://api.freelancehunt.com/v2/projects/812302/comments",
+    "bids": "https://api.freelancehunt.com/v2/projects/812302/bids"
+   }
+  },
+  {
+   "id": 812303,
+   "type": "project",
+   "attributes": {
+    "name": "Парсинг цен конкурентов в Excel",
+    "description": "Нужно собрать цены на 300 товаров с двух сайтов конкурентов и выгрузить в Excel: название, цена, наличие, ссылка. Желательно скрипт, который можно запускать повторно.",
+    "description_html": "<p>Нужно собрать цены на 300 товаров с двух сайтов конкурентов и выгрузить в Excel: название, цена, наличие, ссылка. Желательно скрипт, который можно запускать повторно.</p>",
+    "skills": [
+     {
+      "id": 100,
+      "name": "Парсинг данных"
+     },
+     {
+      "id": 101,
+      "name": "Python"
+     }
+    ],
+    "status": {
+     "id": 11,
+     "name": "Open for proposals"
+    },
+    "budget": {
+     "amount": 2000,
+     "currency": "UAH"
+    },
+    "bid_count": 6,
+    "is_remote_job": false,
+    "is_premium": false,
+    "is_only_for_plus": false,
+    "location": null,
+    "safe_type": "employer",
+    "is_personal": false,
+    "employer": {
+     "id": 5025,
+     "type": "employer",
+     "login": "client25",
+     "first_name": "Client",
+     "last_name": "N.",
+     "avatar": {},
+     "self": "https://api.freelancehunt.com/v2/employers/5025"
+    },
+    "freelancer": null,
+    "updates": [],
+    "published_at": "2026-12-22T10:45:00+02:00",
+    "expired_at": "2026-12-29T12:00:00+02:00"
+   },
+   "links": {
+    "self": {
+     "api": "https://api.freelancehunt.com/v2/projects/812303",
+     "web": "https://freelancehunt.com/project/project-812303/812303.html"
+    },
+    "comments": "https://api.freelancehunt.com/v2/projects/812303/comments",
+    "bids": "https://api.freelancehunt.com/v2/projects/812303/bids"
+   }
+  },
+  {
+   "id": 812304,
+   "type": "project",
+   "attributes": {
+    "name": "Наповнення інтернет-магазину товарами (150 карток)",
+    "description": "Потрібно додати 150 карток товарів в адмінку інтернет-магазину: назва, опис, ціна, фото. Усі дані є в таблиці Excel. Робота проста, головне уважність.",
+    "description_html": "<p>Потрібно додати 150 карток товарів в адмінку інтернет-магазину: назва, опис, ціна, фото. Усі дані є в таблиці Excel. Робота проста, головне уважність.</p>",
+    "skills": [
+     {
+      "id": 100,
+      "name": "Контент-менеджер"
+     },
+     {
+      "id": 101,
+      "name": "Наполнение сайтов"
+     }
+    ],
+    "status": {
+     "id": 11,
+     "name": "Open for proposals"
+    },
+    "budget": {
+     "amount": 1500,
+     "currency": "UAH"
+    },
+    "bid_count": 11,
+    "is_remote_job": false,
+    "is_premium": false,
+    "is_only_for_plus": false,
+    "location": null,
+    "safe_type": "employer",
+    "is_personal": false,
+    "employer": {
+     "id": 5026,
+     "type": "employer",
+     "login": "client26",
+     "first_name": "Client",
+     "last_name": "N.",
+     "avatar": {},
+     "self": "https://api.freelancehunt.com/v2/employers/5026"
+    },
+    "freelancer": null,
+    "updates": [],
+    "published_at": "2026-12-22T10:10:00+02:00",
+    "expired_at": "2026-12-29T12:00:00+02:00"
+   },
+   "links": {
+    "self": {
+     "api": "https://api.freelancehunt.com/v2/projects/812304",
+     "web": "https://freelancehunt.com/project/project-812304/812304.html"
+    },
+    "comments": "https://api.freelancehunt.com/v2/projects/812304/comments",
+    "bids": "https://api.freelancehunt.com/v2/projects/812304/bids"
+   }
+  },
+  {
+   "id": 812305,
+   "type": "project",
+   "attributes": {
+    "name": "Написати курсову роботу з економіки",
+    "description": "Потрібна курсова робота з мікроекономіки, 30 сторінок, унікальність від 80%. Термін один тиждень.",
+    "description_html": "<p>Потрібна курсова робота з мікроекономіки, 30 сторінок, унікальність від 80%. Термін один тиждень.</p>",
+    "skills": [
+     {
+      "id": 100,
+      "name": "Рефераты, дипломы, курсовые"
+     }
+    ],
+    "status": {
+     "id": 11,
+     "name": "Open for proposals"
+    },
+    "budget": {
+     "amount": 2500,
+     "currency": "UAH"
+    },
+    "bid_count": 4,
+    "is_remote_job": false,
+    "is_premium": false,
+    "is_only_for_plus": false,
+    "location": null,
+    "safe_type": "employer",
+    "is_personal": false,
+    "employer": {
+     "id": 5027,
+     "type": "employer",
+     "login": "client27",
+     "first_name": "Client",
+     "last_name": "N.",
+     "avatar": {},
+     "self": "https://api.freelancehunt.com/v2/employers/5027"
+    },
+    "freelancer": null,
+    "updates": [],
+    "published_at": "2026-12-22T11:45:00+02:00",
+    "expired_at": "2026-12-29T12:00:00+02:00"
+   },
+   "links": {
+    "self": {
+     "api": "https://api.freelancehunt.com/v2/projects/812305",
+     "web": "https://freelancehunt.com/project/project-812305/812305.html"
+    },
+    "comments": "https://api.freelancehunt.com/v2/projects/812305/comments",
+    "bids": "https://api.freelancehunt.com/v2/projects/812305/bids"
+   }
+  },
+  {
+   "id": 812306,
+   "type": "project",
+   "attributes": {
+    "name": "Розробка мобільного застосунку для iOS та Android",
+    "description": "Шукаємо команду для розробки мобільного застосунку доставки їжі: iOS та Android, особистий кабінет, оплата, трекінг кур'єра.",
+    "description_html": "<p>Шукаємо команду для розробки мобільного застосунку доставки їжі: iOS та Android, особистий кабінет, оплата, трекінг кур'єра.</p>",
+    "skills": [
+     {
+      "id": 100,
+      "name": "Разработка под iOS"
+     },
+     {
+      "id": 101,
+      "name": "Разработка под Android"
+     }
+    ],
+    "status": {
+     "id": 11,
+     "name": "Open for proposals"
+    },
+    "budget": {
+     "amount": 80000,
+     "currency": "UAH"
+    },
+    "bid_count": 17,
+    "is_remote_job": false,
+    "is_premium": false,
+    "is_only_for_plus": false,
+    "location": null,
+    "safe_type": "employer",
+    "is_personal": false,
+    "employer": {
+     "id": 5028,
+     "type": "employer",
+     "login": "client28",
+     "first_name": "Client",
+     "last_name": "N.",
+     "avatar": {},
+     "self": "https://api.freelancehunt.com/v2/employers/5028"
+    },
+    "freelancer": null,
+    "updates": [],
+    "published_at": "2026-12-22T11:27:00+02:00",
+    "expired_at": "2026-12-29T12:00:00+02:00"
+   },
+   "links": {
+    "self": {
+     "api": "https://api.freelancehunt.com/v2/projects/812306",
+     "web": "https://freelancehunt.com/project/project-812306/812306.html"
+    },
+    "comments": "https://api.freelancehunt.com/v2/projects/812306/comments",
+    "bids": "https://api.freelancehunt.com/v2/projects/812306/bids"
+   }
+  },
+  {
+   "id": 812307,
+   "type": "project",
+   "attributes": {
+    "name": "Поправить форму обратной связи на сайте",
+    "description": "На сайте перестала отправляться форма обратной связи. Сайт на чистом HTML и PHP. Нужно найти причину и исправить.",
+    "description_html": "<p>На сайте перестала отправляться форма обратной связи. Сайт на чистом HTML и PHP. Нужно найти причину и исправить.</p>",
+    "skills": [
+     {
+      "id": 100,
+      "name": "PHP"
+     },
+     {
+      "id": 101,
+      "name": "HTML/CSS верстка"
+     }
+    ],
+    "status": {
+     "id": 11,
+     "name": "Open for proposals"
+    },
+    "budget": null,
+    "bid_count": 2,
+    "is_remote_job": false,
+    "is_premium": false,
+    "is_only_for_plus": false,
+    "location": null,
+    "safe_type": "employer",
+    "is_personal": false,
+    "employer": {
+     "id": 5029,
+     "type": "employer",
+     "login": "client29",
+     "first_name": "Client",
+     "last_name": "N.",
+     "avatar": {},
+     "self": "https://api.freelancehunt.com/v2/employers/5029"
+    },
+    "freelancer": null,
+    "updates": [],
+    "published_at": "2026-12-22T11:51:00+02:00",
+    "expired_at": "2026-12-29T12:00:00+02:00"
+   },
+   "links": {
+    "self": {
+     "api": "https://api.freelancehunt.com/v2/projects/812307",
+     "web": "https://freelancehunt.com/project/project-812307/812307.html"
+    },
+    "comments": "https://api.freelancehunt.com/v2/projects/812307/comments",
+    "bids": "https://api.freelancehunt.com/v2/projects/812307/bids"
+   }
+  },
+  {
+   "id": 812308,
+   "type": "project",
+   "attributes": {
+    "name": "Доработка скрипта Google Sheets",
+    "description": "Есть скрипт в Google Таблицах, который собирает заявки. Нужно добавить отправку уведомления в Telegram.",
+    "description_html": "<p>Есть скрипт в Google Таблицах, который собирает заявки. Нужно добавить отправку уведомления в Telegram.</p>",
+    "skills": [
+     {
+      "id": 100,
+      "name": "Javascript"
+     }
+    ],
+    "status": {
+     "id": 11,
+     "name": "Open for proposals"
+    },
+    "budget": {
+     "amount": 1800,
+     "currency": "UAH"
+    },
+    "bid_count": 1,
+    "is_remote_job": false,
+    "is_premium": false,
+    "is_only_for_plus": true,
+    "location": null,
+    "safe_type": "employer",
+    "is_personal": false,
+    "employer": {
+     "id": 5030,
+     "type": "employer",
+     "login": "client30",
+     "first_name": "Client",
+     "last_name": "N.",
+     "avatar": {},
+     "self": "https://api.freelancehunt.com/v2/employers/5030"
+    },
+    "freelancer": null,
+    "updates": [],
+    "published_at": "2026-12-22T11:40:00+02:00",
+    "expired_at": "2026-12-29T12:00:00+02:00"
+   },
+   "links": {
+    "self": {
+     "api": "https://api.freelancehunt.com/v2/projects/812308",
+     "web": "https://freelancehunt.com/project/project-812308/812308.html"
+    },
+    "comments": "https://api.freelancehunt.com/v2/projects/812308/comments",
+    "bids": "https://api.freelancehunt.com/v2/projects/812308/bids"
+   }
+  },
+  {
+   "id": 812309,
+   "type": "project",
+   "attributes": {
+    "name": "Перенести текст из картинок в таблицу",
+    "description": "Нужно перенести текст с 20 скриншотов в таблицу Excel. Простая ручная работа.",
+    "description_html": "<p>Нужно перенести текст с 20 скриншотов в таблицу Excel. Простая ручная работа.</p>",
+    "skills": [
+     {
+      "id": 100,
+      "name": "Набор текста"
+     }
+    ],
+    "status": {
+     "id": 11,
+     "name": "Open for proposals"
+    },
+    "budget": {
+     "amount": 200,
+     "currency": "UAH"
+    },
+    "bid_count": 14,
+    "is_remote_job": false,
+    "is_premium": false,
+    "is_only_for_plus": false,
+    "location": null,
+    "safe_type": "employer",
+    "is_personal": false,
+    "employer": {
+     "id": 5031,
+     "type": "employer",
+     "login": "client31",
+     "first_name": "Client",
+     "last_name": "N.",
+     "avatar": {},
+     "self": "https://api.freelancehunt.com/v2/employers/5031"
+    },
+    "freelancer": null,
+    "updates": [],
+    "published_at": "2026-12-22T11:05:00+02:00",
+    "expired_at": "2026-12-29T12:00:00+02:00"
+   },
+   "links": {
+    "self": {
+     "api": "https://api.freelancehunt.com/v2/projects/812309",
+     "web": "https://freelancehunt.com/project/project-812309/812309.html"
+    },
+    "comments": "https://api.freelancehunt.com/v2/projects/812309/comments",
+    "bids": "https://api.freelancehunt.com/v2/projects/812309/bids"
+   }
+  },
+  {
+   "id": 812310,
+   "type": "project",
+   "attributes": {
+    "name": "Персональное предложение фрилансеру",
+    "description": "Проект только для одного исполнителя.",
+    "description_html": "<p>Проект только для одного исполнителя.</p>",
+    "skills": [
+     {
+      "id": 100,
+      "name": "HTML/CSS верстка"
+     }
+    ],
+    "status": {
+     "id": 11,
+     "name": "Open for proposals"
+    },
+    "budget": {
+     "amount": 5000,
+     "currency": "UAH"
+    },
+    "bid_count": 0,
+    "is_remote_job": false,
+    "is_premium": false,
+    "is_only_for_plus": false,
+    "location": null,
+    "safe_type": "employer",
+    "is_personal": true,
+    "employer": {
+     "id": 5032,
+     "type": "employer",
+     "login": "client32",
+     "first_name": "Client",
+     "last_name": "N.",
+     "avatar": {},
+     "self": "https://api.freelancehunt.com/v2/employers/5032"
+    },
+    "freelancer": null,
+    "updates": [],
+    "published_at": "2026-12-22T11:48:00+02:00",
+    "expired_at": "2026-12-29T12:00:00+02:00"
+   },
+   "links": {
+    "self": {
+     "api": "https://api.freelancehunt.com/v2/projects/812310",
+     "web": "https://freelancehunt.com/project/project-812310/812310.html"
+    },
+    "comments": "https://api.freelancehunt.com/v2/projects/812310/comments",
+    "bids": "https://api.freelancehunt.com/v2/projects/812310/bids"
+   }
+  }
+ ],
+ "links": {
+  "self": "https://api.freelancehunt.com/v2/projects?page[number]=1",
+  "first": "https://api.freelancehunt.com/v2/projects?page[number]=1",
+  "next": "https://api.freelancehunt.com/v2/projects?page[number]=2"
+ }
+}

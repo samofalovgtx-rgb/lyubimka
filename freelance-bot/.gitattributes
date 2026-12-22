@@ -1,0 +1,7 @@
+# start.bat хранится как есть, с окончаниями строк Windows: иначе cmd читает его с ошибками
+*.bat -text
+*.py text eol=lf
+*.toml text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.png binary
