@@ -1,0 +1,159 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Портфолио: демо-проекты, на которые бот ссылается в черновике отклика.
+#
+# Для каждого задания бот выбирает демо, у которого совпало больше всего слов
+# из keywords. Если ничего не совпало, берётся первое демо из списка, у которого
+# в categories есть категория задания (sites / bots / data / manual).
+#
+# Все проекты честно названы демо-проектами: не выдавай их за работу для клиента.
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Адрес папки с портфолио. Ссылка на демо = base_url + "/" + path.
+# Сейчас пусто: в черновике будет только название демо, без ссылки, а сами работы
+# заказчик увидит в портфолио твоего профиля на бирже. Мёртвая ссылка в отклике хуже,
+# чем её отсутствие, поэтому впиши адрес только когда папки реально открываются по нему.
+# Пример для GitHub: "https://github.com/ИМЯ/РЕПОЗИТОРИЙ/tree/ВЕТКА/portfolio/Файлы"
+base_url = ""
+
+# Подпись в конце отклика (имя). Пусто = без подписи, допишешь сам.
+signature = ""
+
+[[demos]]
+id = "landing"
+path = "02-sec-landing"
+categories = ["sites"]
+keywords = [
+  "landing", "лендинг*", "лендінг*", "html", "css", "верстк*", "сверст*", "зверст*",
+  "tilda", "тильд*", "тільд*", "website", "сайт*", "one page", "одностранич*",
+  "односторінков*", "responsive", "адаптив*", "wordpress", "вордпрес*", "frontend",
+]
+title_en = "a dark landing page for a security service (HTML, CSS, JavaScript)"
+title_ru = "тёмный лендинг для охранной службы (HTML, CSS, JavaScript)"
+title_uk = "темний лендінг для охоронної служби (HTML, CSS, JavaScript)"
+
+[[demos]]
+id = "crm"
+path = "01-crm"
+categories = ["sites"]
+keywords = [
+  "crm", "admin panel", "admin", "админк*", "адмінк*", "кабинет*", "кабінет*", "web app",
+  "веб-приложен*", "вебзастосун*", "заявк*", "клиент*", "клієнт*", "учет*", "облік*",
+  "form", "форм*",
+]
+title_en = "a small CRM web app built from scratch (clients, deals, search)"
+title_ru = "небольшая CRM как веб-приложение «под ключ» (клиенты, сделки, поиск)"
+title_uk = "невелика CRM як вебзастосунок «під ключ» (клієнти, угоди, пошук)"
+
+[[demos]]
+id = "notes"
+path = "08-vault"
+categories = ["sites"]
+keywords = [
+  "javascript", "js", "notes", "заметк*", "нотатк*", "encrypt*", "шифрован*", "шифруванн*",
+  "localstorage", "browser", "браузер*",
+]
+title_en = "an encrypted notes web app that works in the browser (JavaScript)"
+title_ru = "веб-приложение с зашифрованными заметками, работает в браузере (JavaScript)"
+title_uk = "вебзастосунок із зашифрованими нотатками, працює в браузері (JavaScript)"
+
+[[demos]]
+id = "headers"
+path = "07-headers-scanner"
+categories = ["sites", "bots"]
+keywords = [
+  "security", "безопасност*", "безпек*", "headers", "заголовк*", "ssl", "https", "audit",
+  "аудит*", "check site", "проверк* сайта", "перевірк* сайту",
+]
+title_en = "a tool that checks a website's security headers (Python)"
+title_ru = "проверка заголовков безопасности сайта (Python)"
+title_uk = "перевірка заголовків безпеки сайту (Python)"
+
+[[demos]]
+id = "tgbot"
+path = "03-telegram-bot"
+categories = ["bots"]
+keywords = [
+  "telegram", "телеграм*", "bot", "бот", "бота", "боты", "боти", "aiogram", "chatbot",
+  "чат-бот*", "booking", "запис*", "бронирован*", "бронюванн*", "sqlite",
+]
+title_en = "a Telegram booking bot (aiogram, SQLite, 57 automated tests)"
+title_ru = "Telegram-бот для записи клиентов (aiogram, SQLite, 57 автотестов)"
+title_uk = "Telegram-бот для запису клієнтів (aiogram, SQLite, 57 автотестів)"
+
+[[demos]]
+id = "uptime"
+path = "05-uptime-monitor"
+categories = ["bots"]
+keywords = [
+  "monitor*", "мониторинг*", "моніторинг*", "uptime", "alert*", "уведомлен*", "сповіщенн*",
+  "notification*", "status page", "cron", "check", "проверя*", "перевіря*",
+]
+title_en = "a website uptime monitor with Telegram alerts and a status page (Python)"
+title_ru = "мониторинг доступности сайтов с уведомлениями в Telegram и страницей статуса (Python)"
+title_uk = "моніторинг доступності сайтів зі сповіщеннями в Telegram і сторінкою статусу (Python)"
+
+[[demos]]
+id = "logs"
+path = "06-log-analyzer"
+categories = ["bots", "data"]
+keywords = [
+  "log", "logs", "лог", "логи", "логов", "логів", "nginx", "apache", "server", "сервер*",
+  "analy*", "анализ*", "аналіз*", "script", "скрипт*",
+]
+title_en = "a server log analyzer script (Python)"
+title_ru = "скрипт-анализатор логов сервера (Python)"
+title_uk = "скрипт-аналізатор логів сервера (Python)"
+
+[[demos]]
+id = "scraper"
+path = "04-price-scraper"
+categories = ["data"]
+keywords = [
+  "scrap*", "pars*", "парс*", "crawler", "price*", "цен", "цены", "ціни", "цін",
+  "сбор данных", "збір даних", "data extraction", "extract", "collect data", "selenium",
+  "beautifulsoup", "мониторинг цен", "моніторинг цін",
+]
+title_en = "a price scraper that writes price changes to Excel (Python)"
+title_ru = "парсер цен, который записывает изменения в Excel (Python)"
+title_uk = "парсер цін, який записує зміни в Excel (Python)"
+
+[[demos]]
+id = "cleaner"
+path = "10-excel-report"
+categories = ["data", "manual"]
+keywords = [
+  "excel", "эксель", "ексель", "csv", "clean*", "очист*", "очищ*", "report", "отчет*",
+  "звіт*", "таблиц*", "spreadsheet*", "google sheets", "data entry", "ввод данных",
+  "введення даних", "выгрузк*", "вивантаженн*", "дубликат*", "дублікат*", "format*",
+  "product*", "товар*", "карточк*", "картк*",
+]
+title_en = "a Python script that turns a messy order export into a clean Excel report"
+title_ru = "Python-скрипт, который превращает «грязную» выгрузку заказов в аккуратный отчёт Excel"
+title_uk = "Python-скрипт, який перетворює «брудне» вивантаження замовлень на охайний звіт Excel"
+
+[[demos]]
+id = "dashboard"
+path = "09-dashboard"
+categories = ["data"]
+keywords = [
+  "dashboard", "дашборд*", "chart*", "график*", "графік*", "диаграмм*", "діаграм*",
+  "visuali*", "визуализ*", "візуаліз*", "sales", "продаж*", "analytics", "аналитик*",
+  "аналітик*", "kpi",
+]
+title_en = "a sales dashboard with SVG charts"
+title_ru = "дашборд продаж с графиками на SVG"
+title_uk = "дашборд продажів із графіками на SVG"
+
+[[demos]]
+id = "invoices"
+path = "11-doc-generator"
+categories = ["manual", "data", "bots"]
+keywords = [
+  "invoice*", "счет", "счета", "счетов", "рахун*", "docx", "pdf", "word", "document*",
+  "документ*", "template*", "шаблон*", "generat*", "генерац*", "договор*", "договір*",
+  "bulk", "массов*", "масов*", "convert*", "конверт*", "typing", "набор текста",
+  "набір тексту", "перенос текста", "перенесення тексту",
+]
+title_en = "a bulk invoice generator: from an Excel list to DOCX and PDF files"
+title_ru = "генератор счетов пачкой: из списка в Excel в файлы DOCX и PDF"
+title_uk = "генератор рахунків пачкою: зі списку в Excel у файли DOCX і PDF"

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Freelance.ua - нові проекти</title>
+    <link>https://freelance.ua/orders/</link>
+    <description>Останні замовлення для фрілансерів</description>
+    <language>uk</language>
+    <atom:link href="https://freelance.ua/orders/rss" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>Потрібен парсер оголошень OLX у Google Таблиці</title>
+      <link>https://freelance.ua/orders/190451-zakaz.html</link>
+      <guid isPermaLink="true">https://freelance.ua/orders/190451-zakaz.html</guid>
+      <description><![CDATA[<p>Потрібен скрипт, який раз на добу збирає нові оголошення з OLX за посиланням пошуку і додає їх у Google Таблицю: назва, ціна, місто, посилання.</p><p><b>Бюджет:</b> 2 500 грн</p>]]></description>
+      <category>Програмування</category>
+      <category>Парсинг</category>
+      <pubDate>Tue, 22 Dec 2026 11:25:00 +0200</pubDate>
+    </item>
+    <item>
+      <title>Сверстать страницу по макету</title>
+      <link>https://freelance.ua/orders/190452-zakaz.html</link>
+      <guid isPermaLink="true">https://freelance.ua/orders/190452-zakaz.html</guid>
+      <description><![CDATA[<p>Нужно сверстать одну страницу по готовому макету в Figma, адаптив под телефон. Без CMS, чистый HTML и CSS.</p><p>Бюджет: 1500 грн.</p>]]></description>
+      <category>Верстка</category>
+      <pubDate>Tue, 22 Dec 2026 11:02:00 +0200</pubDate>
+    </item>
+    <item>
+      <title>Налаштувати рекламу в Facebook та Instagram</title>
+      <link>https://freelance.ua/orders/190453-zakaz.html</link>
+      <guid isPermaLink="true">https://freelance.ua/orders/190453-zakaz.html</guid>
+      <description><![CDATA[<p>Шукаємо таргетолога для налаштування рекламних кампаній магазину одягу. Досвід у ніші обов'язковий.</p><p>Бюджет: 6000 грн</p>]]></description>
+      <category>Реклама та маркетинг</category>
+      <pubDate>Tue, 22 Dec 2026 10:40:00 +0200</pubDate>
+    </item>
+    <item>
+      <title>Нужен Telegram-бот для записи клиентов в салон</title>
+      <link>https://freelance.ua/orders/190454-zakaz.html</link>
+      <guid isPermaLink="true">https://freelance.ua/orders/190454-zakaz.html</guid>
+      <description><![CDATA[<p>Нужен простой Telegram-бот для салона красоты: клиент выбирает услугу, дату и свободное время, мастер получает уведомление. Оплата через бота пока не нужна. Напишите, как будете хранить записи и сколько времени займёт работа.</p><p>Бюджет: 4500 грн</p>]]></description>
+      <category>Програмування</category>
+      <pubDate>Tue, 22 Dec 2026 11:16:00 +0200</pubDate>
+    </item>
+    <item>
+      <title>Набор текста из PDF в Word, 30 страниц</title>
+      <link>https://freelance.ua/orders/190455-zakaz.html</link>
+      <guid isPermaLink="true">https://freelance.ua/orders/190455-zakaz.html</guid>
+      <description><![CDATA[<p>Нужно перепечатать 30 страниц текста из отсканированного PDF в Word, сохранить заголовки и таблицы.</p><p>Оплата: 600 грн</p>]]></description>
+      <category>Набір тексту</category>
+      <pubDate>Tue, 22 Dec 2026 09:55:00 +0200</pubDate>
+    </item>
+    <item>
+      <title>Виправити &lt;div&gt; &amp; меню на сайті</title>
+      <link>https://freelance.ua/orders/190456-zakaz.html</link>
+      <guid isPermaLink="true">https://freelance.ua/orders/190456-zakaz.html</guid>
+      <description><![CDATA[<p>На мобільній версії сайту меню перекриває контент. Потрібно виправити верстку меню та перевірити на телефоні.</p>]]></description>
+      <category>Верстка</category>
+      <pubDate>Tue, 22 Dec 2026 11:46:00 +0200</pubDate>
+    </item>
+  </channel>
+</rss>

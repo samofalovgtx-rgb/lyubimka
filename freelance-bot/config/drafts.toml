@@ -1,0 +1,503 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Шаблоны черновиков отклика.
+#
+# Бот собирает черновик так: приветствие, шаги работы, похожее демо из
+# портфолио, один уточняющий вопрос, срок и честная фраза о том, что ты новичок.
+# Язык черновика = язык задания (en / ru / uk).
+#
+# Важно: здесь нет и не должно быть выдуманного опыта, клиентов и цифр.
+# Правь формулировки под себя, но оставляй их правдивыми.
+#
+# В текстах можно использовать: {title} - название задания, {demo_title} и
+# {demo_url} - демо из портфолио, {question} - вопрос, {timeline} - срок.
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Подтип задания определяется по этим словам (язык не важен). Для подтипа
+# берутся свои шаги, вопрос и срок; если ничего не совпало, берётся "default".
+[subtypes.sites]
+landing = ["landing", "лендинг*", "лендінг*", "one page", "одностранич*", "односторінков*", "посадочн*", "посадков*"]
+fix = ["fix", "bug", "tweak*", "правк*", "исправ*", "виправ*", "доработ*", "доопрац*", "не работает", "не працює", "поправить", "поправити", "changes"]
+wordpress = ["wordpress", "вордпрес*", "elementor", "woocommerce", "plugin", "плагин*", "плагін*", "wp"]
+markup = ["html", "css", "верстк*", "сверст*", "зверст*", "figma", "psd", "responsive", "адаптив*"]
+
+[subtypes.bots]
+telegram = ["telegram", "телеграм*", "aiogram", "chatbot", "chat bot", "чат-бот*", "чатбот*", "бот", "бота", "боты", "боти"]
+monitor = ["monitor*", "мониторинг*", "моніторинг*", "alert*", "уведомлен*", "сповіщенн*", "uptime", "notification*"]
+
+[subtypes.data]
+scraping = ["scrap*", "pars*", "парс*", "спарс*", "crawler", "сбор данных", "збір даних", "data extraction", "extract data", "collect data", "собрать базу", "зібрати базу"]
+report = ["report", "отчет*", "звіт*", "dashboard", "дашборд*", "pivot", "сводн*", "зведен*", "chart*", "график*", "графік*"]
+cleaning = ["clean*", "cleanup", "очист*", "очищ*", "duplicate*", "дубликат*", "дублікат*", "dedup*", "format*"]
+
+[subtypes.manual]
+products = ["product*", "товар*", "карточк*", "картк*", "catalog*", "каталог*", "наполн*", "наповн*", "listing*"]
+research = ["research", "find information", "поиск информации", "пошук інформації", "найти информацию", "знайти інформацію", "сбор информации", "збір інформації", "contacts", "контакт*"]
+translation = ["translat*", "перевод*", "переклад*", "перевести", "перекласти", "proofread*"]
+
+# ════════════════════════════════ ENGLISH ═════════════════════════════════════
+[en]
+greeting = "Hello!"
+intro = "I read your task “{title}” and I'd be glad to take it on."
+steps_header = "How I would do it:"
+demo = "A similar demo project from my portfolio: {demo_title}"
+demo_link = "Link: {demo_url}"
+question = "One question before I start: {question}"
+timeline = "Timing: {timeline}. I'll confirm the exact time once we agree on the details."
+honest = "I'm new on this platform, so I take small tasks, do them carefully and report progress every day."
+closing = "Best regards"
+
+[en.sites.default]
+steps = [
+  "Go through the task and the materials you have: texts, images, examples you like.",
+  "Build the pages with clean HTML/CSS so they look right on phones and desktops.",
+  "Show you the result on a test link and apply your remarks.",
+]
+question = "Do you already have the texts and images, or should I use placeholders for now?"
+timeline = "about 2-4 days"
+
+[en.sites.landing]
+steps = [
+  "Agree on the page structure: sections, texts and the main call to action.",
+  "Build a responsive landing page (HTML, CSS, a little JavaScript for the form and menu).",
+  "Show it on a test link, fix your remarks and help to put it online.",
+]
+question = "Is there a design, or an example of a landing page you like?"
+timeline = "about 2-3 days"
+
+[en.sites.fix]
+steps = [
+  "Reproduce the problem on desktop and on a phone and find its cause.",
+  "Fix it on a copy first, so nothing breaks on the live site.",
+  "Show you the result, then apply the fix on the site and check it again.",
+]
+question = "Can you give access to the site files or admin panel, or should I work from a copy?"
+timeline = "about 1 day"
+
+[en.sites.wordpress]
+steps = [
+  "Check the theme and plugins you use and make a backup before any change.",
+  "Make the changes (pages, blocks, settings) and test them on a phone and desktop.",
+  "Show you the result and write a short note on what was changed.",
+]
+question = "Which theme or page builder does the site use (Elementor, for example)?"
+timeline = "about 1-2 days"
+
+[en.sites.markup]
+steps = [
+  "Look at the design and split it into blocks.",
+  "Write responsive HTML/CSS that matches the design on phones, tablets and desktops.",
+  "Send a test link and fix your remarks.",
+]
+question = "In which format is the design: Figma, PSD or screenshots?"
+timeline = "about 2-3 days"
+
+[en.bots.default]
+steps = [
+  "Clarify the input, the expected result and where the script will run.",
+  "Write the script in Python with clear messages and error handling.",
+  "Test it on your data and send it with a short how-to.",
+]
+question = "Where should the script run: on your computer, on a server, or on a schedule?"
+timeline = "about 1-3 days"
+
+[en.bots.telegram]
+steps = [
+  "Write down the bot's scenario: commands, buttons and what happens at each step.",
+  "Build the bot in Python (aiogram) and test every scenario.",
+  "Help to launch it and send a short guide on how to manage it.",
+]
+question = "Where should the bot keep its data: a simple database, or Google Sheets?"
+timeline = "about 2-4 days"
+
+[en.bots.monitor]
+steps = [
+  "Agree on what to check, how often, and where to send alerts.",
+  "Write a Python script that runs the checks and sends alerts (to Telegram, for example).",
+  "Run it for a day in test mode, then hand it over with a setup guide.",
+]
+question = "Where should the alerts go, and how often should the check run?"
+timeline = "about 1-3 days"
+
+[en.data.default]
+steps = [
+  "Look at your file and agree on what the result should look like.",
+  "Build the table: formulas, formatting and checks for mistakes.",
+  "Send the file with short notes so you can update it yourself.",
+]
+question = "Can you send a sample of the file (without real data is fine)?"
+timeline = "about 1-2 days"
+
+[en.data.scraping]
+steps = [
+  "Check the site: which fields are needed and how many pages there are.",
+  "Write a Python scraper that collects the data carefully, without overloading the site.",
+  "Send the result as Excel/CSV, plus the script if you need to run it again.",
+]
+question = "Which fields do you need for each item, and do you need the data once or regularly?"
+timeline = "about 1-3 days"
+
+[en.data.report]
+steps = [
+  "Agree on the numbers you want to see and the period.",
+  "Build the report from your data: summary tables and charts.",
+  "Show a draft, fix your remarks and explain how to update it.",
+]
+question = "Which numbers matter most to you in the report?"
+timeline = "about 1-3 days"
+
+[en.data.cleaning]
+steps = [
+  "Look at a sample and list the typical problems: duplicates, date formats, typos.",
+  "Clean the data with a script, so the same steps can be repeated later.",
+  "Send the clean file plus a list of what was fixed and which rows need your decision.",
+]
+question = "What should happen with rows that can't be fixed automatically: remove them or mark them?"
+timeline = "about 1-2 days"
+
+[en.manual.default]
+steps = [
+  "Do a small sample first (10-20 rows) and show it to you.",
+  "After your OK, do the full amount and check it twice.",
+  "Send the result in the format you need.",
+]
+question = "In which format do you need the result: Word, Excel or Google Docs?"
+timeline = "about 1-2 days, depending on the amount"
+
+[en.manual.products]
+steps = [
+  "Fill in 3-5 items as a sample and show you.",
+  "After your OK, add the rest: titles, descriptions, prices, photos and attributes.",
+  "Check every item on the site and send a list of what was added.",
+]
+question = "Where do I take the product data from: a file, a supplier's site, or will you send it?"
+timeline = "about 1-3 days, depending on the number of items"
+
+[en.manual.research]
+steps = [
+  "Agree on what exactly to find and which sources to use.",
+  "Collect the information into a table with a source link for every row.",
+  "Check the entries and send the file.",
+]
+question = "Which columns do you need in the final table?"
+timeline = "about 1-2 days"
+
+[en.manual.translation]
+steps = [
+  "Read the whole text and agree on the terms and the tone.",
+  "Translate it carefully and reread it a few hours later with fresh eyes.",
+  "Send the translation and fix your remarks.",
+]
+question = "Who is the text for, and should the tone be formal or simple?"
+timeline = "about 1-2 days, depending on the length"
+
+# ════════════════════════════════ РУССКИЙ ═════════════════════════════════════
+[ru]
+greeting = "Здравствуйте!"
+intro = "Прочитал задание «{title}», готов взяться."
+steps_header = "Как буду делать:"
+demo = "Похожий демо-проект из моего портфолио: {demo_title}"
+demo_link = "Ссылка: {demo_url}"
+question = "Один вопрос перед началом: {question}"
+timeline = "По срокам: {timeline}. Точнее скажу, когда уточним детали."
+honest = "На бирже я недавно, поэтому беру небольшие задачи, делаю аккуратно и каждый день пишу, что сделано."
+closing = "С уважением"
+
+[ru.sites.default]
+steps = [
+  "Разберу задание и материалы: тексты, картинки, примеры, которые вам нравятся.",
+  "Сверстаю страницы на чистом HTML/CSS, чтобы они ровно смотрелись на телефоне и компьютере.",
+  "Покажу результат по тестовой ссылке и внесу правки.",
+]
+question = "Тексты и картинки уже есть или пока поставить заглушки?"
+timeline = "примерно 2-4 дня"
+
+[ru.sites.landing]
+steps = [
+  "Согласуем структуру страницы: блоки, тексты и главную кнопку.",
+  "Сверстаю адаптивный лендинг (HTML, CSS, немного JavaScript для формы и меню).",
+  "Покажу по тестовой ссылке, внесу правки и помогу выложить на хостинг.",
+]
+question = "Есть ли дизайн или пример лендинга, который вам нравится?"
+timeline = "примерно 2-3 дня"
+
+[ru.sites.fix]
+steps = [
+  "Воспроизведу проблему на компьютере и телефоне и найду причину.",
+  "Сначала исправлю на копии, чтобы ничего не сломать на рабочем сайте.",
+  "Покажу результат, затем внесу исправление на сайт и проверю ещё раз.",
+]
+question = "Сможете дать доступ к файлам сайта или админке, или мне работать с копией?"
+timeline = "примерно 1 день"
+
+[ru.sites.wordpress]
+steps = [
+  "Посмотрю, какая тема и плагины стоят, и сделаю резервную копию перед изменениями.",
+  "Внесу изменения (страницы, блоки, настройки) и проверю на телефоне и компьютере.",
+  "Покажу результат и коротко опишу, что изменено.",
+]
+question = "На какой теме или конструкторе сделан сайт (например, Elementor)?"
+timeline = "примерно 1-2 дня"
+
+[ru.sites.markup]
+steps = [
+  "Посмотрю макет и разобью его на блоки.",
+  "Сверстаю адаптивно на HTML/CSS, чтобы совпадало с макетом на телефоне, планшете и компьютере.",
+  "Пришлю тестовую ссылку и внесу правки.",
+]
+question = "В каком виде макет: Figma, PSD или скриншоты?"
+timeline = "примерно 2-3 дня"
+
+[ru.bots.default]
+steps = [
+  "Уточню, что на входе, что должно получиться и где скрипт будет запускаться.",
+  "Напишу скрипт на Python с понятными сообщениями и обработкой ошибок.",
+  "Проверю на ваших данных и пришлю вместе с короткой инструкцией.",
+]
+question = "Где должен работать скрипт: на вашем компьютере, на сервере или по расписанию?"
+timeline = "примерно 1-3 дня"
+
+[ru.bots.telegram]
+steps = [
+  "Распишу сценарий бота: команды, кнопки и что происходит на каждом шаге.",
+  "Напишу бота на Python (aiogram) и проверю каждый сценарий.",
+  "Помогу запустить и пришлю короткую инструкцию, как им управлять.",
+]
+question = "Где бот должен хранить данные: в простой базе или в Google Таблицах?"
+timeline = "примерно 2-4 дня"
+
+[ru.bots.monitor]
+steps = [
+  "Согласуем, что проверять, как часто и куда присылать уведомления.",
+  "Напишу скрипт на Python, который проверяет и присылает уведомления (например, в Telegram).",
+  "День погоняю в тестовом режиме и передам с инструкцией по настройке.",
+]
+question = "Куда присылать уведомления и как часто делать проверку?"
+timeline = "примерно 1-3 дня"
+
+[ru.data.default]
+steps = [
+  "Посмотрю ваш файл, и согласуем, как должен выглядеть результат.",
+  "Сделаю таблицу: формулы, оформление и проверки на ошибки.",
+  "Пришлю файл с короткими пояснениями, чтобы вы могли обновлять его сами.",
+]
+question = "Сможете прислать пример файла (можно без настоящих данных)?"
+timeline = "примерно 1-2 дня"
+
+[ru.data.scraping]
+steps = [
+  "Посмотрю сайт: какие поля нужны и сколько там страниц.",
+  "Напишу парсер на Python, который собирает данные аккуратно и не перегружает сайт.",
+  "Пришлю результат в Excel/CSV и сам скрипт, если нужно будет запускать повторно.",
+]
+question = "Какие поля нужны по каждой позиции и нужны ли данные разово или регулярно?"
+timeline = "примерно 1-3 дня"
+
+[ru.data.report]
+steps = [
+  "Согласуем, какие цифры вы хотите видеть и за какой период.",
+  "Соберу отчёт из ваших данных: сводные таблицы и графики.",
+  "Покажу черновик, внесу правки и объясню, как его обновлять.",
+]
+question = "Какие цифры в отчёте для вас самые важные?"
+timeline = "примерно 1-3 дня"
+
+[ru.data.cleaning]
+steps = [
+  "Посмотрю пример и выпишу типичные проблемы: дубликаты, форматы дат, опечатки.",
+  "Почищу данные скриптом, чтобы те же шаги можно было повторить позже.",
+  "Пришлю чистый файл и список того, что исправлено и какие строки требуют вашего решения.",
+]
+question = "Что делать со строками, которые нельзя исправить автоматически: удалять или помечать?"
+timeline = "примерно 1-2 дня"
+
+[ru.manual.default]
+steps = [
+  "Сначала сделаю небольшой пример (10-20 строк) и покажу вам.",
+  "После вашего «ок» сделаю весь объём и дважды проверю.",
+  "Пришлю результат в нужном формате.",
+]
+question = "В каком формате нужен результат: Word, Excel или Google Документы?"
+timeline = "примерно 1-2 дня, зависит от объёма"
+
+[ru.manual.products]
+steps = [
+  "Заполню 3-5 товаров как образец и покажу вам.",
+  "После вашего «ок» добавлю остальные: названия, описания, цены, фото и характеристики.",
+  "Проверю каждую карточку на сайте и пришлю список добавленного.",
+]
+question = "Откуда брать данные о товарах: из файла, с сайта поставщика или вы пришлёте?"
+timeline = "примерно 1-3 дня, зависит от количества товаров"
+
+[ru.manual.research]
+steps = [
+  "Согласуем, что именно искать и какими источниками пользоваться.",
+  "Соберу информацию в таблицу со ссылкой на источник в каждой строке.",
+  "Проверю записи и пришлю файл.",
+]
+question = "Какие столбцы нужны в итоговой таблице?"
+timeline = "примерно 1-2 дня"
+
+[ru.manual.translation]
+steps = [
+  "Прочитаю весь текст, и согласуем термины и тон.",
+  "Переведу внимательно и перечитаю через несколько часов свежим взглядом.",
+  "Пришлю перевод и внесу правки.",
+]
+question = "Для кого текст и какой нужен тон: официальный или простой?"
+timeline = "примерно 1-2 дня, зависит от объёма"
+
+# ═══════════════════════════════ УКРАЇНСЬКА ═══════════════════════════════════
+[uk]
+greeting = "Добрий день!"
+intro = "Прочитав завдання «{title}», готовий узятися."
+steps_header = "Як робитиму:"
+demo = "Схожий демо-проєкт із мого портфоліо: {demo_title}"
+demo_link = "Посилання: {demo_url}"
+question = "Одне запитання перед початком: {question}"
+timeline = "Щодо термінів: {timeline}. Точніше скажу, коли уточнимо деталі."
+honest = "На біржі я нещодавно, тому беру невеликі завдання, роблю охайно і щодня пишу, що зроблено."
+closing = "З повагою"
+
+[uk.sites.default]
+steps = [
+  "Розберу завдання й матеріали: тексти, зображення, приклади, які вам подобаються.",
+  "Зверстаю сторінки на чистому HTML/CSS, щоб вони рівно виглядали на телефоні й комп'ютері.",
+  "Покажу результат за тестовим посиланням і внесу правки.",
+]
+question = "Тексти й зображення вже є чи поки поставити заглушки?"
+timeline = "приблизно 2-4 дні"
+
+[uk.sites.landing]
+steps = [
+  "Узгодимо структуру сторінки: блоки, тексти й головну кнопку.",
+  "Зверстаю адаптивний лендінг (HTML, CSS, трохи JavaScript для форми й меню).",
+  "Покажу за тестовим посиланням, внесу правки й допоможу викласти на хостинг.",
+]
+question = "Чи є дизайн або приклад лендінгу, який вам подобається?"
+timeline = "приблизно 2-3 дні"
+
+[uk.sites.fix]
+steps = [
+  "Відтворю проблему на комп'ютері й телефоні та знайду причину.",
+  "Спершу виправлю на копії, щоб нічого не зламати на робочому сайті.",
+  "Покажу результат, потім внесу виправлення на сайт і перевірю ще раз.",
+]
+question = "Зможете дати доступ до файлів сайту чи адмінки, чи мені працювати з копією?"
+timeline = "приблизно 1 день"
+
+[uk.sites.wordpress]
+steps = [
+  "Подивлюся, яка тема й плагіни встановлені, і зроблю резервну копію перед змінами.",
+  "Внесу зміни (сторінки, блоки, налаштування) і перевірю на телефоні й комп'ютері.",
+  "Покажу результат і коротко опишу, що змінено.",
+]
+question = "На якій темі чи конструкторі зроблено сайт (наприклад, Elementor)?"
+timeline = "приблизно 1-2 дні"
+
+[uk.sites.markup]
+steps = [
+  "Подивлюся макет і розіб'ю його на блоки.",
+  "Зверстаю адаптивно на HTML/CSS, щоб збігалося з макетом на телефоні, планшеті й комп'ютері.",
+  "Надішлю тестове посилання і внесу правки.",
+]
+question = "У якому вигляді макет: Figma, PSD чи скриншоти?"
+timeline = "приблизно 2-3 дні"
+
+[uk.bots.default]
+steps = [
+  "Уточню, що на вході, що має вийти і де скрипт запускатиметься.",
+  "Напишу скрипт на Python зі зрозумілими повідомленнями й обробкою помилок.",
+  "Перевірю на ваших даних і надішлю разом із короткою інструкцією.",
+]
+question = "Де має працювати скрипт: на вашому комп'ютері, на сервері чи за розкладом?"
+timeline = "приблизно 1-3 дні"
+
+[uk.bots.telegram]
+steps = [
+  "Розпишу сценарій бота: команди, кнопки і що відбувається на кожному кроці.",
+  "Напишу бота на Python (aiogram) і перевірю кожен сценарій.",
+  "Допоможу запустити й надішлю коротку інструкцію, як ним керувати.",
+]
+question = "Де бот має зберігати дані: у простій базі чи в Google Таблицях?"
+timeline = "приблизно 2-4 дні"
+
+[uk.bots.monitor]
+steps = [
+  "Узгодимо, що перевіряти, як часто і куди надсилати сповіщення.",
+  "Напишу скрипт на Python, який перевіряє й надсилає сповіщення (наприклад, у Telegram).",
+  "День поганяю в тестовому режимі й передам з інструкцією з налаштування.",
+]
+question = "Куди надсилати сповіщення і як часто робити перевірку?"
+timeline = "приблизно 1-3 дні"
+
+[uk.data.default]
+steps = [
+  "Подивлюся ваш файл, і узгодимо, який вигляд має мати результат.",
+  "Зроблю таблицю: формули, оформлення й перевірки на помилки.",
+  "Надішлю файл із короткими поясненнями, щоб ви могли оновлювати його самі.",
+]
+question = "Зможете надіслати приклад файлу (можна без справжніх даних)?"
+timeline = "приблизно 1-2 дні"
+
+[uk.data.scraping]
+steps = [
+  "Подивлюся сайт: які поля потрібні і скільки там сторінок.",
+  "Напишу парсер на Python, який збирає дані охайно й не перевантажує сайт.",
+  "Надішлю результат в Excel/CSV і сам скрипт, якщо треба буде запускати повторно.",
+]
+question = "Які поля потрібні для кожної позиції і чи потрібні дані разово чи регулярно?"
+timeline = "приблизно 1-3 дні"
+
+[uk.data.report]
+steps = [
+  "Узгодимо, які цифри ви хочете бачити і за який період.",
+  "Зберу звіт із ваших даних: зведені таблиці й графіки.",
+  "Покажу чернетку, внесу правки й поясню, як його оновлювати.",
+]
+question = "Які цифри у звіті для вас найважливіші?"
+timeline = "приблизно 1-3 дні"
+
+[uk.data.cleaning]
+steps = [
+  "Подивлюся приклад і випишу типові проблеми: дублікати, формати дат, одруківки.",
+  "Почищу дані скриптом, щоб ті самі кроки можна було повторити пізніше.",
+  "Надішлю чистий файл і перелік того, що виправлено і які рядки потребують вашого рішення.",
+]
+question = "Що робити з рядками, які не можна виправити автоматично: видаляти чи позначати?"
+timeline = "приблизно 1-2 дні"
+
+[uk.manual.default]
+steps = [
+  "Спершу зроблю невеликий приклад (10-20 рядків) і покажу вам.",
+  "Після вашого «ок» зроблю весь обсяг і двічі перевірю.",
+  "Надішлю результат у потрібному форматі.",
+]
+question = "У якому форматі потрібен результат: Word, Excel чи Google Документи?"
+timeline = "приблизно 1-2 дні, залежить від обсягу"
+
+[uk.manual.products]
+steps = [
+  "Заповню 3-5 товарів як зразок і покажу вам.",
+  "Після вашого «ок» додам решту: назви, описи, ціни, фото й характеристики.",
+  "Перевірю кожну картку на сайті й надішлю перелік доданого.",
+]
+question = "Звідки брати дані про товари: з файлу, із сайту постачальника чи ви надішлете?"
+timeline = "приблизно 1-3 дні, залежить від кількості товарів"
+
+[uk.manual.research]
+steps = [
+  "Узгодимо, що саме шукати і якими джерелами користуватися.",
+  "Зберу інформацію в таблицю з посиланням на джерело в кожному рядку.",
+  "Перевірю записи й надішлю файл.",
+]
+question = "Які стовпці потрібні в підсумковій таблиці?"
+timeline = "приблизно 1-2 дні"
+
+[uk.manual.translation]
+steps = [
+  "Прочитаю весь текст, і узгодимо терміни й тон.",
+  "Перекладу уважно й перечитаю за кілька годин свіжим поглядом.",
+  "Надішлю переклад і внесу правки.",
+]
+question = "Для кого текст і який потрібен тон: офіційний чи простий?"
+timeline = "приблизно 1-2 дні, залежить від обсягу"

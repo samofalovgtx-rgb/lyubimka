@@ -1,0 +1,99 @@
+# Freelance bot: one short run on a schedule.
+#
+# The repository is PUBLIC, so this log is public too. The bot prints only counts and the
+# health of the job sites: never tokens, chat ids, message texts, earnings or job contents.
+# Setup instructions for the owner are in "freelance-bot/ПРОЧТИ МЕНЯ.md".
+name: Freelance bot
+
+on:
+  schedule:
+    # GitHub starts scheduled runs with a delay (often 10-20 minutes): that is normal.
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One run at a time: a new run waits for the previous one, so the saved state never forks.
+concurrency:
+  group: freelance-bot
+  cancel-in-progress: false
+
+jobs:
+  run:
+    name: Check the job sites
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: freelance-bot
+    env:
+      PYTHONUNBUFFERED: "1"
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+      HAS_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN != '' }}
+      HAS_AI_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+    steps:
+      - name: Token is not set yet
+        if: env.HAS_TOKEN != 'true'
+        working-directory: .
+        run: |
+          echo "::notice title=freelance-bot::TELEGRAM_BOT_TOKEN is not set yet, so the bot did nothing. Add it: repository Settings -> Secrets and variables -> Actions -> New repository secret."
+          {
+            echo "### Freelance bot"
+            echo ""
+            echo "The secret TELEGRAM_BOT_TOKEN is not set yet, so the bot did nothing."
+            echo "Add it: repository Settings -> Secrets and variables -> Actions -> New repository secret."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Checkout
+        if: env.HAS_TOKEN == 'true'
+        uses: actions/checkout@v4
+
+      - name: Python
+        if: env.HAS_TOKEN == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: freelance-bot/requirements*.txt
+
+      - name: Install
+        if: env.HAS_TOKEN == 'true'
+        run: python -m pip install --quiet -r requirements.txt
+
+      - name: Install the optional Claude drafts support
+        if: env.HAS_TOKEN == 'true' && env.HAS_AI_KEY == 'true'
+        continue-on-error: true
+        run: python -m pip install --quiet -r requirements-ai.txt
+
+      # The state is one small file, encrypted with a key derived from the bot token.
+      # Only ciphertext goes to the cache. A cache entry cannot be overwritten, so every run
+      # saves under a new key and the next run restores the newest one by prefix.
+      - name: Restore the saved state
+        if: env.HAS_TOKEN == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: freelance-bot/data/state.enc
+          key: freelance-bot-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            freelance-bot-state-
+
+      - name: Run the bot once
+        if: env.HAS_TOKEN == 'true'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          FREELANCEHUNT_TOKEN: ${{ secrets.FREELANCEHUNT_TOKEN }}
+          FREELANCER_OAUTH_TOKEN: ${{ secrets.FREELANCER_OAUTH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # After the check the bot keeps answering commands for this many seconds (0 = off).
+          # Change it with a repository variable of the same name.
+          FREELANCE_BOT_LINGER_SECONDS: ${{ vars.FREELANCE_BOT_LINGER_SECONDS || '150' }}
+        run: python -m freelance_bot run-once
+
+      - name: Save the state
+        if: always() && env.HAS_TOKEN == 'true' && hashFiles('freelance-bot/data/state.enc') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: freelance-bot/data/state.enc
+          key: freelance-bot-state-${{ github.run_id }}-${{ github.run_attempt }}
