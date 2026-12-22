@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Обкладинка картки портфоліо 1600×1200 (4:3), як у кейсах на Freelancehunt. Темна тема. */
+:root{--ink:#EEF2F7;--muted:#8792A6;--bg:#090C12;--grid:rgba(140,160,190,.065);--accent:#4F8CFF;--hl:#F2C94C;
+  --frame:#121722;--bar:#181E2B;--line:#263042}
+*{box-sizing:border-box;margin:0}
+html,body{width:1600px;height:1200px;overflow:hidden}
+body{font-family:"Inter Tight",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+.card{position:relative;width:1600px;height:1200px;padding:56px 64px;isolation:isolate;
+  background-image:
+    radial-gradient(900px 520px at 88% -8%,color-mix(in srgb,var(--accent) 26%,transparent),transparent 70%),
+    radial-gradient(700px 600px at -10% 110%,color-mix(in srgb,var(--accent) 10%,transparent),transparent 70%),
+    linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:auto,auto,40px 40px,40px 40px;background-position:0 0,0 0,-1px -1px,-1px -1px}
+.card::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 4px)}
+.labels{display:flex;justify-content:space-between;font:500 19px/1 "JetBrains Mono",monospace;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+.labels span:first-child{color:var(--accent)}
+.head{display:grid;grid-template-columns:820px 1fr;gap:56px;margin-top:56px;align-items:start}
+.kicker{font:700 22px/1.2 "JetBrains Mono",monospace;letter-spacing:.04em;text-transform:uppercase;color:var(--accent);margin-bottom:18px}
+.kicker::before{content:"> ";opacity:.7}
+h1{font-weight:900;font-size:104px;line-height:1.07;letter-spacing:-.03em;text-transform:uppercase;color:var(--ink)}
+.lead{font-size:29px;line-height:1.38;font-weight:500;margin-top:44px;color:#B4BDCB}
+.link{display:inline-block;margin-top:26px;font-size:28px;font-weight:700;color:var(--ink);border-bottom:5px solid var(--hl);padding-bottom:4px}
+.stage{position:absolute;inset:0;pointer-events:none}
+.f{position:absolute;overflow:hidden}
+.f img{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}
+.browser,.window{background:var(--frame);border:1px solid var(--line);
+  box-shadow:0 0 0 1px rgba(0,0,0,.5),0 40px 80px -24px rgba(0,0,0,.85),0 0 60px -20px color-mix(in srgb,var(--accent) 45%,transparent)}
+.browser{border-radius:18px}.window{border-radius:14px}
+.browser .bar,.window .bar{height:46px;display:flex;align-items:center;gap:9px;padding:0 18px;background:var(--bar);border-bottom:1px solid var(--line)}
+.dot{width:14px;height:14px;border-radius:50%}
+.d1{background:#FF5F57}.d2{background:#FEBC2E}.d3{background:#28C840}
+.addr{margin-left:18px;flex:1;max-width:520px;height:28px;border-radius:8px;background:#0C1018;border:1px solid var(--line);font:500 15px/26px "JetBrains Mono",monospace;color:var(--muted);padding:0 14px;white-space:nowrap;overflow:hidden}
+.wtitle{margin-left:14px;font:500 16px/1 "JetBrains Mono",monospace;color:var(--muted)}
+.browser .body,.window .body{position:absolute;top:46px;left:0;right:0;bottom:0;overflow:hidden;background:#0B0F16}
+.code{padding:22px 26px;font:400 19px/1.62 "JetBrains Mono",monospace;white-space:pre;color:#D3DAE5}
+.code .m{background:rgba(255,92,92,.16);color:#FF8A8A;border-radius:3px}
+.code .r{color:#FF7B7B}.code .ok{color:#5BD38E}.code .dim{color:#6C778A}.code .y{color:#F2C94C}.code .c{color:var(--accent)}
+.phone{background:#05070B;border-radius:52px;padding:13px;border:1px solid #2A3242;
+  box-shadow:0 40px 80px -24px rgba(0,0,0,.9),0 0 60px -22px color-mix(in srgb,var(--accent) 50%,transparent)}
+.phone .screen{width:100%;height:100%;border-radius:40px;overflow:hidden;background:#0B0F16}
+.paper{background:#fff;border-radius:4px;box-shadow:0 40px 80px -24px rgba(0,0,0,.9)}
+.plain{border-radius:14px;border:1px solid var(--line);box-shadow:0 40px 80px -24px rgba(0,0,0,.85)}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="labels"><span id="l1"></span><span id="l2"></span><span id="l3"></span></div>
+  <div class="head">
+    <div><div class="kicker" id="kicker"></div><h1 id="title"></h1></div>
+    <div><p class="lead" id="lead"></p><span class="link" id="link"></span></div>
+  </div>
+  <div class="stage" id="stage"></div>
+</div>
+<script>
+// render(card, lang) викликає render.js через page.evaluate
+window.render = (card, lang) => {
+  const t = card[lang];
+  document.documentElement.style.setProperty("--accent", card.accent || "#4F8CFF");
+  if (card.hl) document.documentElement.style.setProperty("--hl", card.hl);
+  ["l1","l2","l3"].forEach((id, i) => document.getElementById(id).textContent = "[ " + t.labels[i] + " ]");
+  document.getElementById("kicker").textContent = t.kicker;
+  document.getElementById("title").textContent = t.title;
+  document.getElementById("lead").textContent = t.lead;
+  const link = document.getElementById("link");
+  link.textContent = t.link || ""; link.style.display = t.link ? "" : "none";
+  const stage = document.getElementById("stage");
+  stage.innerHTML = "";
+  for (const f of card.frames) {
+    const el = document.createElement("div");
+    el.className = "f " + f.type;
+    Object.assign(el.style, {left: f.x + "px", top: f.y + "px", width: f.w + "px", height: f.h + "px", zIndex: f.z || 1});
+    if (f.rotate) el.style.transform = `rotate(${f.rotate}deg)`;
+    const img = src => `<img src="${src}" style="object-position:${f.pos || "top center"}">`;
+    const content = f.src ? img(f.src) : `<div class="code">${(f.text && (f.text[lang] ?? f.text)) || ""}</div>`;
+    if (f.type === "browser") el.innerHTML = `<div class="bar"><i class="dot d1"></i><i class="dot d2"></i><i class="dot d3"></i><span class="addr">${f.addr || ""}</span></div><div class="body">${content}</div>`;
+    else if (f.type === "window") el.innerHTML = `<div class="bar"><i class="dot d1"></i><i class="dot d2"></i><i class="dot d3"></i><span class="wtitle">${f.title || ""}</span></div><div class="body">${content}</div>`;
+    else if (f.type === "phone") el.innerHTML = `<div class="screen">${content}</div>`;
+    else el.innerHTML = content;
+    stage.appendChild(el);
+  }
+  // Заголовок зменшується, поки не влізе в 2–3 рядки ширини колонки
+  const h = document.getElementById("title");
+  let size = 104;
+  h.style.fontSize = size + "px";
+  while ((h.scrollWidth > h.clientWidth || h.offsetHeight > (card.titleMaxH || 300)) && size > 56) { size -= 2; h.style.fontSize = size + "px"; }
+  return size;
+};
+</script>
+</body>
+</html>

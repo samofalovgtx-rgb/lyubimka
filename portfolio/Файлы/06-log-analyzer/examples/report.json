@@ -1,0 +1,329 @@
+{
+  "tool": "logsift 1.0.0",
+  "period": [
+    "2026-12-14T00:00:03+02:00",
+    "2026-12-17T23:55:03+02:00"
+  ],
+  "requests": 57885,
+  "unique_ips": 851,
+  "bytes": 1289691482,
+  "status": {
+    "200": 44715,
+    "301": 122,
+    "302": 144,
+    "304": 11710,
+    "400": 1,
+    "401": 33,
+    "403": 3,
+    "404": 488,
+    "503": 669
+  },
+  "incidents": [
+    {
+      "kind": "path_scan",
+      "severity": "critical",
+      "ips": [
+        "2001:db8:bad:7::17"
+      ],
+      "start": "2026-12-16T02:05:41+02:00",
+      "end": "2026-12-16T02:11:09+02:00",
+      "count": 203,
+      "details": {
+        "distinct_paths": 71,
+        "top_paths": [
+          [
+            "/.env",
+            3
+          ],
+          [
+            "/.env.bak",
+            3
+          ],
+          [
+            "/.env.local",
+            3
+          ],
+          [
+            "/.env.old",
+            3
+          ],
+          [
+            "/.env.production",
+            3
+          ],
+          [
+            "/.gitignore",
+            3
+          ],
+          [
+            "/.svn/entries",
+            3
+          ],
+          [
+            "/.hg/hgrc",
+            3
+          ]
+        ],
+        "exposed": [
+          "/.git/HEAD",
+          "/.git/config"
+        ],
+        "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0 Safari/537.36 Nuclei - Open-source project (github.com/projectdiscovery/nuclei)"
+      }
+    },
+    {
+      "kind": "path_scan",
+      "severity": "high",
+      "ips": [
+        "192.0.2.147"
+      ],
+      "start": "2026-12-14T14:22:07+02:00",
+      "end": "2026-12-14T14:27:50+02:00",
+      "count": 134,
+      "details": {
+        "distinct_paths": 133,
+        "top_paths": [
+          [
+            "/.env",
+            1
+          ],
+          [
+            "/.env.bak",
+            1
+          ],
+          [
+            "/.env.local",
+            1
+          ],
+          [
+            "/.env.old",
+            1
+          ],
+          [
+            "/.env.production",
+            1
+          ],
+          [
+            "/.ENV",
+            1
+          ],
+          [
+            "/.env.bak~",
+            1
+          ],
+          [
+            "/.env.local~",
+            1
+          ]
+        ],
+        "exposed": [],
+        "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+      }
+    },
+    {
+      "kind": "ssh_bruteforce",
+      "severity": "high",
+      "ips": [
+        "203.0.113.66"
+      ],
+      "start": "2026-12-15T03:12:04+02:00",
+      "end": "2026-12-15T03:48:05+02:00",
+      "count": 1079,
+      "details": {
+        "peak": 319,
+        "window_start": "2026-12-15T03:13:27+02:00",
+        "window_end": "2026-12-15T03:23:26+02:00",
+        "window": 600,
+        "users": [
+          [
+            "root",
+            413
+          ],
+          [
+            "admin",
+            164
+          ],
+          [
+            "ubuntu",
+            122
+          ],
+          [
+            "test",
+            77
+          ],
+          [
+            "git",
+            56
+          ],
+          [
+            "oracle",
+            48
+          ]
+        ],
+        "distinct_users": 12,
+        "success": []
+      }
+    },
+    {
+      "kind": "spike",
+      "severity": "high",
+      "ips": [
+        "198.51.100.23",
+        "198.51.100.24"
+      ],
+      "start": "2026-12-17T11:02:00+02:00",
+      "end": "2026-12-17T11:11:00+02:00",
+      "count": 4889,
+      "details": {
+        "peak": 843,
+        "peak_at": "2026-12-17T11:06:00+02:00",
+        "baseline": 14.5,
+        "ratio": 58.13793103448276,
+        "minutes": 9,
+        "contributors": [
+          [
+            "198.51.100.23",
+            2410,
+            0.4929433421967683
+          ],
+          [
+            "198.51.100.24",
+            1357,
+            0.277561873593782
+          ],
+          [
+            "198.51.100.25",
+            973,
+            0.19901820413172427
+          ],
+          [
+            "192.0.2.247",
+            46,
+            0.009408877070975659
+          ],
+          [
+            "203.0.113.27",
+            40,
+            0.008181632235631009
+          ],
+          [
+            "192.0.2.243",
+            25,
+            0.005113520147269381
+          ]
+        ],
+        "paths": [
+          [
+            "/search",
+            3304
+          ],
+          [
+            "/catalog/gifts",
+            251
+          ],
+          [
+            "/catalog/bouquets",
+            250
+          ],
+          [
+            "/catalog/wedding",
+            245
+          ],
+          [
+            "/catalog/roses",
+            241
+          ]
+        ],
+        "series_start": "2026-12-17T10:17:00+02:00"
+      }
+    },
+    {
+      "kind": "scanner_ua",
+      "severity": "medium",
+      "ips": [
+        "2001:db8:bad:7::17"
+      ],
+      "start": "2026-12-16T02:05:41+02:00",
+      "end": "2026-12-16T02:11:09+02:00",
+      "count": 234,
+      "details": {
+        "needle": "nuclei",
+        "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0 Safari/537.36 Nuclei - Open-source project (github.com/projectdiscovery/nuclei)",
+        "per_ip": [
+          [
+            "2001:db8:bad:7::17",
+            234
+          ]
+        ]
+      }
+    }
+  ],
+  "flagged": [
+    {
+      "ip": "2001:db8:bad:7::17",
+      "severity": "critical",
+      "reasons": [
+        "path_scan",
+        "scanner_ua"
+      ],
+      "requests": 234,
+      "ssh_failures": 0,
+      "sensitive_404": 203,
+      "login_failures": 0,
+      "first_seen": "2026-12-16T02:05:41+02:00",
+      "last_seen": "2026-12-16T02:11:09+02:00"
+    },
+    {
+      "ip": "198.51.100.23",
+      "severity": "high",
+      "reasons": [
+        "spike"
+      ],
+      "requests": 2410,
+      "ssh_failures": 0,
+      "sensitive_404": 0,
+      "login_failures": 0,
+      "first_seen": "2026-12-17T11:02:00+02:00",
+      "last_seen": "2026-12-17T11:10:59+02:00"
+    },
+    {
+      "ip": "198.51.100.24",
+      "severity": "high",
+      "reasons": [
+        "spike"
+      ],
+      "requests": 1357,
+      "ssh_failures": 0,
+      "sensitive_404": 0,
+      "login_failures": 0,
+      "first_seen": "2026-12-17T11:02:01+02:00",
+      "last_seen": "2026-12-17T11:10:59+02:00"
+    },
+    {
+      "ip": "203.0.113.66",
+      "severity": "high",
+      "reasons": [
+        "ssh_bruteforce"
+      ],
+      "requests": 0,
+      "ssh_failures": 1079,
+      "sensitive_404": 0,
+      "login_failures": 0,
+      "first_seen": "2026-12-15T03:12:04+02:00",
+      "last_seen": "2026-12-15T03:48:05+02:00"
+    },
+    {
+      "ip": "192.0.2.147",
+      "severity": "high",
+      "reasons": [
+        "path_scan"
+      ],
+      "requests": 139,
+      "ssh_failures": 0,
+      "sensitive_404": 134,
+      "login_failures": 0,
+      "first_seen": "2026-12-14T14:22:07+02:00",
+      "last_seen": "2026-12-14T14:27:50+02:00"
+    }
+  ]
+}

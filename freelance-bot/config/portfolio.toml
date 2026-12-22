@@ -69,22 +69,11 @@ title_ru = "проверка заголовков безопасности са�
 title_uk = "перевірка заголовків безпеки сайту (Python)"
 
 [[demos]]
-id = "tgbot"
-path = "03-telegram-bot"
-categories = ["bots"]
-keywords = [
-  "telegram", "телеграм*", "bot", "бот", "бота", "боты", "боти", "aiogram", "chatbot",
-  "чат-бот*", "booking", "запис*", "бронирован*", "бронюванн*", "sqlite",
-]
-title_en = "a Telegram booking bot (aiogram, SQLite, 57 automated tests)"
-title_ru = "Telegram-бот для записи клиентов (aiogram, SQLite, 57 автотестов)"
-title_uk = "Telegram-бот для запису клієнтів (aiogram, SQLite, 57 автотестів)"
-
-[[demos]]
 id = "uptime"
 path = "05-uptime-monitor"
 categories = ["bots"]
 keywords = [
+  "telegram", "телеграм*", "bot", "бот", "бота", "боты", "боти", "чат-бот*",
   "monitor*", "мониторинг*", "моніторинг*", "uptime", "alert*", "уведомлен*", "сповіщенн*",
   "notification*", "status page", "cron", "check", "проверя*", "перевіря*",
 ]

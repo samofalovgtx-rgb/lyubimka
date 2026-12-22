@@ -1,0 +1,65 @@
+# Self-test of the freelance bot: unit tests, then a LIVE check of every job site that needs
+# no secret (and of the NBU currency API). No Telegram, no secrets.
+#
+# Results are reported as annotations (::notice / ::warning / ::error) because they can be
+# read through the API without opening the raw log: HTTP status, item counts, the keys of the
+# answer, one shortened sample and the first parse problem of every source.
+name: Freelance bot self-test
+
+on:
+  push:
+    branches:
+      - claude/loving-cray-toexla
+    paths:
+      - "freelance-bot/**"
+      - ".github/workflows/freelance-bot-selftest.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: freelance-bot-selftest-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  selftest:
+    name: Tests and live check of the sources
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: freelance-bot
+    env:
+      PYTHONUNBUFFERED: "1"
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: freelance-bot/requirements*.txt
+
+      - name: Install
+        run: python -m pip install --quiet -r requirements-dev.txt
+
+      - name: Unit tests
+        run: |
+          set +e
+          python -m pytest -p no:cacheprovider > pytest-output.txt 2>&1
+          code=$?
+          tail -n 60 pytest-output.txt
+          python -m freelance_bot ci-annotate pytest-output.txt "$code"
+          exit "$code"
+
+      - name: Offline run on the example data
+        if: always()
+        run: python -m freelance_bot run-once --dry-run > /dev/null && echo "::notice title=dry run::the offline run on the example data finished without errors"
+
+      - name: Live check of the sources (no secrets)
+        if: always()
+        run: python -m freelance_bot selftest

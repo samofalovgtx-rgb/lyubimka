@@ -1,0 +1,785 @@
+[
+ {
+  "id": 1,
+  "slug": "crm",
+  "accent": "#FF9F1C",
+  "hl": "#FF9F1C",
+  "frames": [
+   {
+    "type": "browser",
+    "src": "01-crm/crm-deals.png",
+    "addr": "vuzol-demo / index.html",
+    "x": 64,
+    "y": 486,
+    "w": 1130,
+    "h": 622
+   },
+   {
+    "type": "phone",
+    "src": "01-crm/crm-mobile.png",
+    "x": 1226,
+    "y": 500,
+    "w": 310,
+    "h": 660,
+    "z": 2
+   }
+  ],
+  "uk": {
+   "labels": [
+    "Демо-проєкт",
+    "HTML · CSS · JavaScript",
+    "UA / EN · адаптив"
+   ],
+   "kicker": "CRM · відділ продажів",
+   "title": "CRM-система під ключ",
+   "lead": "Демо CRM для відділу продажів IT-компанії: угоди, клієнти, задачі й звіти в одному файлі, який відкривається в браузері без встановлення.",
+   "category": "Веб-застосунки",
+   "body": [
+    "CRM «Вузол» для відділу продажів вигаданої IT-компанії «Тихий порт». Демо-проєкт: компанія, клієнти, менеджери й суми вигадані, а дані зберігаються лише у браузері.",
+    "Канбан угод з перетягуванням мишею, пальцем і з клавіатури, суми етапів перераховуються одразу. Картка клієнта з контактами, угодами, задачами та історією дзвінків і зустрічей. Задачі з термінами й фільтрами «Сьогодні» та «Прострочені», звіти по менеджерах: виграні угоди, виручка, конверсія, середня угода.",
+    "Експорт клієнтів і угод у CSV для Excel та імпорт клієнтів з перевіркою кожного рядка. Ролі «Адміністратор» і «Менеджер», українська й англійська мови, працює на телефоні від 360 px. Один HTML-файл без бібліотек; у робочій версії додаються сервер, база даних і справжня авторизація."
+   ],
+   "tags": [
+    "crm",
+    "javascript",
+    "html",
+    "css",
+    "вебзастосунок"
+   ]
+  },
+  "en": {
+   "labels": [
+    "Demo project",
+    "HTML · CSS · JavaScript",
+    "UA / EN · responsive"
+   ],
+   "kicker": "CRM · sales team",
+   "title": "Turnkey CRM system",
+   "lead": "A demo CRM for an IT company's sales team: deals, clients, tasks and reports in a single file that runs in the browser with nothing to install.",
+   "category": "Web applications",
+   "body": [
+    "Vuzol, a CRM for the sales team of the fictional IT company Tykhyi Port. Demo project: the company, clients, managers and amounts are made up, and the data stays in the browser.",
+    "A deal board with mouse and touch drag-and-drop plus keyboard moves; stage totals update instantly. A client profile with contacts, deals, tasks and a history of calls and meetings. Tasks with due dates and Today and Overdue filters, and per-manager reports: deals won, revenue, win rate, average deal.",
+    "CSV export of clients and deals for Excel, and client import that checks every row. Admin and manager roles, Ukrainian and English, works on phones from 360 px. A single HTML file with no libraries; a production version would add a server, a database and real sign-in."
+   ],
+   "tags": [
+    "crm",
+    "javascript",
+    "html",
+    "css",
+    "webapp"
+   ]
+  }
+ },
+ {
+  "id": 2,
+  "slug": "security-landing",
+  "accent": "#F5B83D",
+  "hl": "#F5B83D",
+  "frames": [
+   {
+    "type": "browser",
+    "src": "02-sec-landing/seclanding-desktop.png",
+    "addr": "zasuv-demo / index.html",
+    "x": 64,
+    "y": 486,
+    "w": 1130,
+    "h": 622
+   },
+   {
+    "type": "phone",
+    "src": "02-sec-landing/seclanding-mobile.png",
+    "x": 1226,
+    "y": 500,
+    "w": 310,
+    "h": 660,
+    "z": 2
+   }
+  ],
+  "uk": {
+   "labels": [
+    "Демо-проєкт",
+    "HTML · CSS · JavaScript",
+    "UA / EN · адаптив"
+   ],
+   "kicker": "Лендинг · кібербезпека",
+   "title": "Лендинг сервісу кібербезпеки",
+   "lead": "Односторінковий сайт для вигаданої компанії, яка захищає малий бізнес: послуги, пакети з цінами, приклад звіту й форма заявки.",
+   "category": "Лендинги",
+   "body": [
+    "Односторінковий сайт для вигаданої компанії «Засув», яка захищає малий бізнес. Демо-проєкт: компанія, контакти й ціни вигадані.",
+    "На першому екрані термінал, у якому «друкується» перевірка сайту. Далі таблиця послуг «що робимо / що отримаєте / строк», шість кроків роботи, три пакети з цінами й уривок звіту зі знахідками, де ім'я клієнта закрите смугами.",
+    "Форма перевіряє ім'я, email або Telegram, повідомлення й згоду та показує підтвердження. Перемикач UA/EN запам'ятовує вибір. Сайт адаптований від 360 px, працює з клавіатури й зроблений без бібліотек."
+   ],
+   "tags": [
+    "лендинг",
+    "html",
+    "css",
+    "javascript",
+    "адаптивнаверстка"
+   ]
+  },
+  "en": {
+   "labels": [
+    "Demo project",
+    "HTML · CSS · JavaScript",
+    "UA / EN · responsive"
+   ],
+   "kicker": "Landing page · cyber security",
+   "title": "Cyber security landing page",
+   "lead": "A one-page site for a fictional company that protects small businesses: services, priced packages, a sample report and a request form.",
+   "category": "Landing pages",
+   "body": [
+    "A one-page site for a fictional company that protects small businesses. Demo project: the company, contacts and prices are made up.",
+    "The hero has a terminal that types out a website check. Below are a services table (what we do, what you get, how long), six process steps, three priced packages and an excerpt of a report with findings, where the client's name is hidden behind redaction bars.",
+    "The form validates the name, an email or Telegram username, the message and consent, then shows a confirmation. The UA/EN switch remembers the choice. The page is responsive from 360 px, works with the keyboard and uses no libraries."
+   ],
+   "tags": [
+    "landingpage",
+    "html",
+    "css",
+    "javascript",
+    "responsive"
+   ]
+  }
+ },
+ {
+  "id": 4,
+  "slug": "price-scraper",
+  "accent": "#B4E34B",
+  "hl": "#B4E34B",
+  "frames": [
+   {
+    "type": "window",
+    "title": "bash",
+    "x": 64,
+    "y": 500,
+    "w": 850,
+    "h": 500,
+    "text": "<span class=\"dim\">$</span> python scrape.py demo/index.html\nProducts: 12 found, compared with run #1\n<span class=\"c\">Changes: 8</span>\n  <span class=\"y\">Price up     </span> <span class=\"dim\">FK-B01</span> Ramen bowl      $56.00 → $59.00   <span class=\"y\">+5.4%</span>\n  <span class=\"y\">Price up     </span> <span class=\"dim\">FK-P03</span> Serving platter $88.00 → $94.00   <span class=\"y\">+6.8%</span>\n  <span class=\"ok\">Price down   </span> <span class=\"dim\">FK-M01</span> Morning mug     $34.00 → $31.00   <span class=\"ok\">−8.8%</span>\n  <span class=\"ok\">Price down   </span> <span class=\"dim\">FK-V03</span> Small moon jar  $120.00 → $112.00 <span class=\"ok\">−6.7%</span>\n  <span class=\"c\">New product  </span> <span class=\"dim\">FK-V04</span> Bottle vase     $58.00\n  <span class=\"r\">Removed      </span> <span class=\"dim\">FK-P01</span> Side plate      $24.00\n  <span class=\"r\">Sold out     </span> <span class=\"dim\">FK-B03</span> Nesting bowls   $78.00\n  <span class=\"ok\">Back in stock</span> <span class=\"dim\">FK-M03</span> Stacking cups   $42.00\n<span class=\"ok\">Saved</span> prices.xlsx"
+   },
+   {
+    "type": "window",
+    "title": "scrape.py",
+    "x": 944,
+    "y": 530,
+    "w": 592,
+    "h": 250,
+    "z": 2,
+    "text": {
+     "uk": "<span class=\"dim\"># scrape.py: що збирати зі сторінки</span>\nfor card in soup.select(<span class=\"y\">\"[data-sku]\"</span>):\n    name  = card.select_one(<span class=\"y\">\".product__name\"</span>)\n    price = card.select_one(<span class=\"y\">\".product__price\"</span>)\n    stock = card.select_one(<span class=\"y\">\".product__stock\"</span>)",
+     "en": "<span class=\"dim\"># scrape.py: what to collect from the page</span>\nfor card in soup.select(<span class=\"y\">\"[data-sku]\"</span>):\n    name  = card.select_one(<span class=\"y\">\".product__name\"</span>)\n    price = card.select_one(<span class=\"y\">\".product__price\"</span>)\n    stock = card.select_one(<span class=\"y\">\".product__stock\"</span>)"
+    }
+   },
+   {
+    "type": "window",
+    "title": "prices.xlsx — Changes",
+    "src": "04-price-scraper/scraper-changes.png",
+    "pos": "left top",
+    "x": 700,
+    "y": 890,
+    "w": 836,
+    "h": 279,
+    "z": 3
+   }
+  ],
+  "uk": {
+   "labels": [
+    "Демо-проєкт",
+    "Python · BeautifulSoup · openpyxl",
+    "Історія цін в Excel"
+   ],
+   "kicker": "Парсинг · моніторинг цін",
+   "title": "Парсер цін зі звітом змін",
+   "lead": "Скрипт збирає товари й ціни зі сторінки магазину і показує в Excel, що подорожчало, подешевшало чи зникло.",
+   "category": "Парсинг даних",
+   "body": [
+    "Python-скрипт, який читає сторінку інтернет-магазину за посиланням або з файлу й збирає артикул, назву, категорію, ціну та наявність кожного товару. Демо-проєкт: магазин вигаданий, парсинг показано на його демо-сторінці.",
+    "Кожен запуск додає знімок цін в історію. Аркуш змін порівнює з минулим запуском: ціна зросла чи знизилась, нові й зниклі товари, «закінчився» і «знову в наявності». Різниця й відсоток рахуються формулами Excel.",
+    "Під інший сайт скрипт налаштовується заміною кількох CSS-селекторів. Якщо сторінка не відкрилась, товарів не знайдено або файл відкритий в Excel, скрипт пише зрозуміле повідомлення."
+   ],
+   "tags": [
+    "парсинг",
+    "python",
+    "beautifulsoup",
+    "excel",
+    "моніторингцін"
+   ]
+  },
+  "en": {
+   "labels": [
+    "Demo project",
+    "Python · BeautifulSoup · openpyxl",
+    "Price history in Excel"
+   ],
+   "kicker": "Scraping · price monitoring",
+   "title": "Price scraper with a change report",
+   "lead": "A script collects products and prices from a shop page and shows in Excel what went up, down or disappeared.",
+   "category": "Web scraping",
+   "body": [
+    "A Python script that reads a shop page from a URL or a saved file and collects the SKU, name, category, price and stock of every product. Demo project: the shop is fictional and the scraping runs on its demo page.",
+    "Each run adds a price snapshot to the history. The Changes sheet compares with the previous run: price up or down, new and removed products, sold out and back in stock. Difference and percent are Excel formulas.",
+    "It adapts to another site by changing a few CSS selectors. If the page can't be opened, no products are found or the file is open in Excel, it prints a clear message."
+   ],
+   "tags": [
+    "webscraping",
+    "python",
+    "beautifulsoup",
+    "excel",
+    "pricemonitoring"
+   ]
+  }
+ },
+ {
+  "id": 5,
+  "slug": "uptime-monitor",
+  "accent": "#2DD4BF",
+  "hl": "#2DD4BF",
+  "frames": [
+   {
+    "type": "browser",
+    "src": "05-uptime-monitor/uptime-status.png",
+    "addr": "obzhar-demo / status.html",
+    "x": 64,
+    "y": 486,
+    "w": 1000,
+    "h": 600
+   },
+   {
+    "type": "plain",
+    "src": "05-uptime-monitor/uptime-alert.png",
+    "x": 1100,
+    "y": 500,
+    "w": 436,
+    "h": 512,
+    "z": 2
+   },
+   {
+    "type": "window",
+    "title": "monitor — demo",
+    "x": 330,
+    "y": 880,
+    "w": 740,
+    "h": 290,
+    "z": 3,
+    "text": "<span class=\"dim\">$</span> python demo/run_demo.py\n02:26:27  <span class=\"y\">FAIL</span>  Сторінка оплати  503  HTTP 503  <span class=\"dim\">[1/2]</span>\n02:26:32  <span class=\"r\">DOWN</span>  Сторінка оплати  503  HTTP 503\n<span class=\"r\">🔴 НЕ ПРАЦЮЄ: Сторінка оплати</span>\n02:26:42  <span class=\"ok\">ok  </span>  Сторінка оплати  200     9 мс\n<span class=\"ok\">🟢 ЗНОВУ ПРАЦЮЄ</span>: простій 15 с\n02:26:42  <span class=\"ok\">ok  </span>  API каталогу     200  <span class=\"y\">TLS: 9 дн.</span>"
+   }
+  ],
+  "uk": {
+   "labels": [
+    "Демо-проєкт",
+    "Python · asyncio · SQLite",
+    "Алерти в Telegram"
+   ],
+   "kicker": "Моніторинг · аптайм",
+   "title": "Моніторинг сайтів з алертами",
+   "lead": "Python-скрипт перевіряє сайти й API, зберігає історію в SQLite, повідомляє в Telegram про падіння та відновлення і збирає сторінку статусу.",
+   "category": "Моніторинг і автоматизація",
+   "body": [
+    "Скрипт на Python стежить за сайтами й API вигаданого сервісу «Обжар». Демо-проєкт: сервіси запускаються локально, історія за 90 днів згенерована, а в тестах Telegram підмінено.",
+    "Паралельні перевірки: код відповіді, час відповіді, потрібний текст на сторінці, строк дії TLS-сертифіката. Сервіс вважається недоступним після кількох невдач поспіль; коли він знову працює, приходить друге повідомлення з тривалістю простою.",
+    "Сторінка статусу показує аптайм за 24 години, 7 і 90 днів, графік часу відповіді та список інцидентів. Скрипт працює постійно або за розкладом (Планувальник завдань, systemd, cron). 81 автотест."
+   ],
+   "tags": [
+    "моніторинг",
+    "python",
+    "telegram",
+    "sqlite",
+    "аптайм"
+   ]
+  },
+  "en": {
+   "labels": [
+    "Demo project",
+    "Python · asyncio · SQLite",
+    "Telegram alerts"
+   ],
+   "kicker": "Monitoring · uptime",
+   "title": "Uptime monitor with alerts",
+   "lead": "A Python script that checks websites and APIs, keeps the history in SQLite, sends Telegram alerts when a service goes down and when it recovers, and builds a status page.",
+   "category": "Monitoring & automation",
+   "body": [
+    "A Python script that watches the websites and APIs of the fictional service Obzhar. Demo project: the services run locally, the 90-day history is generated, and Telegram is mocked in the tests.",
+    "Concurrent checks: status code, response time, required text on the page, TLS certificate expiry. A service is marked down after several failures in a row; when it recovers, a second message gives the downtime.",
+    "The status page shows uptime for 24 hours, 7 and 90 days, a response-time chart and an incident list. The script runs as a loop or on a schedule (Task Scheduler, systemd, cron). 81 automated tests."
+   ],
+   "tags": [
+    "monitoring",
+    "python",
+    "telegram",
+    "sqlite",
+    "uptime"
+   ]
+  }
+ },
+ {
+  "id": 6,
+  "slug": "log-analyzer",
+  "accent": "#38BDF8",
+  "hl": "#38BDF8",
+  "frames": [
+   {
+    "type": "browser",
+    "src": "06-log-analyzer/logs-report.png",
+    "addr": "logsift / report.html",
+    "x": 64,
+    "y": 486,
+    "w": 1130,
+    "h": 622
+   },
+   {
+    "type": "window",
+    "title": "logsift",
+    "x": 656,
+    "y": 770,
+    "w": 880,
+    "h": 400,
+    "z": 2,
+    "text": {
+     "uk": "<span class=\"dim\">$</span> python analyze.py sample_logs/access.log* --auth sample_logs/auth.log\nЗнайдено інцидентів: <span class=\"c\">5</span>\n<span class=\"r\">[!!!] критичний</span>  Сканування службових шляхів  <span class=\"dim\">2001:db8:bad:7::17</span>\n                 <span class=\"r\">Відповідь 200 на: /.git/HEAD, /.git/config</span>\n<span class=\"y\">[!! ] високий  </span>  Сканування службових шляхів  <span class=\"dim\">192.0.2.147</span>\n<span class=\"y\">[!! ] високий  </span>  Підбір пароля SSH            <span class=\"dim\">203.0.113.66</span>\n                 невдалих входів: 1 079, максимум 319 за 10 хв\n<span class=\"y\">[!! ] високий  </span>  Сплеск запитів               <span class=\"dim\">198.51.100.23</span>\n                 пік: 843/хв, зазвичай 14/хв (×58)\n<span class=\"dim\">[!  ] середній </span>  Відомий сканер у User-Agent  <span class=\"dim\">«nuclei»</span>",
+     "en": "<span class=\"dim\">$</span> python analyze.py sample_logs/access.log* --auth sample_logs/auth.log\nIncidents found: <span class=\"c\">5</span>\n<span class=\"r\">[!!!] critical</span>  Sensitive path scanning    <span class=\"dim\">2001:db8:bad:7::17</span>\n                <span class=\"r\">Answered 200 on: /.git/HEAD, /.git/config</span>\n<span class=\"y\">[!! ] high    </span>  Sensitive path scanning    <span class=\"dim\">192.0.2.147</span>\n<span class=\"y\">[!! ] high    </span>  SSH password brute force   <span class=\"dim\">203.0.113.66</span>\n<span class=\"y\">[!! ] high    </span>  Request spike              <span class=\"dim\">198.51.100.23</span>\n                peak 843 req/min against a usual 14 (×58)\n<span class=\"dim\">[!  ] medium  </span>  Known scanner user agent   <span class=\"dim\">2001:db8:bad:7::17</span>\nIPs to review: <span class=\"c\">5</span>  critical 1, high 4"
+    }
+   }
+  ],
+  "uk": {
+   "labels": [
+    "Демо-проєкт",
+    "Python · без залежностей",
+    "HTML-звіт і блок-лист"
+   ],
+   "kicker": "Безпека · аналіз логів",
+   "title": "Аналізатор логів веб-сервера",
+   "lead": "Скрипт на Python читає логи nginx/Apache і журнал SSH, знаходить підбір паролів, сканування та сплески трафіку й збирає все в один зрозумілий звіт.",
+   "category": "Безпека й адміністрування",
+   "body": [
+    "logsift читає логи nginx і Apache, зокрема архіви .gz, і журнал SSH auth.log. Демо-проєкт: логи згенеровані, усі IP взято з діапазонів для документації, сайт вигаданий.",
+    "Знаходить підбір паролів SSH і форм входу, сканування службових шляхів (/.env, /.git, /wp-login.php), відомі сканери за User-Agent і сплески запитів відносно звичного рівня. Інцидент стає критичним, якщо сканер отримав відповідь 200 на /.git чи /.env, тобто файл справді відкритий.",
+    "На виході підсумок у терміналі, HTML-звіт із графіками, CSV зі списком IP і чорновик блок-листа для nginx та ipset з нагадуванням перевірити його перед блокуванням. Працює без сторонніх бібліотек на Windows і Linux, 56 автотестів."
+   ],
+   "tags": [
+    "логи",
+    "python",
+    "безпека",
+    "nginx",
+    "ssh"
+   ]
+  },
+  "en": {
+   "labels": [
+    "Demo project",
+    "Python · no dependencies",
+    "HTML report & blocklist"
+   ],
+   "kicker": "Security · log analysis",
+   "title": "Web server log analyzer",
+   "lead": "A Python script that reads nginx/Apache and SSH logs, finds password guessing, scans and traffic spikes, and puts it all into one clear report.",
+   "category": "Security & administration",
+   "body": [
+    "logsift reads nginx and Apache logs, including rotated .gz files, plus the SSH auth.log. Demo project: the logs are generated, every IP comes from documentation ranges, and the site is fictional.",
+    "It detects SSH and login-form password guessing, probes for sensitive paths (/.env, /.git, /wp-login.php), known scanner user agents and request spikes against the normal level. An incident becomes critical when a scanner got a 200 on /.git or /.env, meaning the file is actually exposed.",
+    "The output is a terminal summary, an HTML report with charts, a CSV of IPs and a draft nginx/ipset blocklist with a reminder to review it before blocking. No third-party libraries, runs on Windows and Linux, 56 automated tests."
+   ],
+   "tags": [
+    "logs",
+    "python",
+    "security",
+    "nginx",
+    "ssh"
+   ]
+  }
+ },
+ {
+  "id": 7,
+  "slug": "headers-scanner",
+  "accent": "#FF5C7A",
+  "hl": "#FF5C7A",
+  "frames": [
+   {
+    "type": "browser",
+    "src": "07-headers-scanner/headers-report.png",
+    "addr": "hdrscan / report.html",
+    "x": 406,
+    "y": 486,
+    "w": 1130,
+    "h": 622
+   },
+   {
+    "type": "window",
+    "title": "hdrscan",
+    "x": 64,
+    "y": 700,
+    "w": 660,
+    "h": 470,
+    "z": 2,
+    "text": {
+     "uk": "<span class=\"dim\">$</span> python demo_server.py --scan\nhttp://127.0.0.1:8080/                  <span class=\"r\">F    8/100</span>\n<span class=\"r\">✕ погано</span>  HTTPS і перенаправлення           0/15\n<span class=\"r\">✕ погано</span>  Strict-Transport-Security         0/15\n<span class=\"y\">! увага </span>  Content-Security-Policy           4/20\n<span class=\"r\">✕ погано</span>  X-Content-Type-Options            0/10\n<span class=\"y\">! увага </span>  Захист від clickjacking           4/10\n<span class=\"r\">✕ погано</span>  Прапорці кукі                     0/10\n<span class=\"r\">✕ погано</span>  Розкриття версій ПЗ               0/10\nhttp://127.0.0.1:8081/                  <span class=\"ok\">A  100/100</span>\n<span class=\"ok\">✓ добре </span>  HTTPS і перенаправлення          15/15\n<span class=\"ok\">✓ добре </span>  Content-Security-Policy          20/20",
+     "en": "<span class=\"dim\">$</span> python demo_server.py --scan --lang en\nhttp://127.0.0.1:8080/                  <span class=\"r\">F    8/100</span>\n<span class=\"r\">✕ fail</span>  HTTPS and redirect                0/15\n<span class=\"r\">✕ fail</span>  Strict-Transport-Security         0/15\n<span class=\"y\">! warn</span>  Content-Security-Policy           4/20\n<span class=\"r\">✕ fail</span>  X-Content-Type-Options            0/10\n<span class=\"y\">! warn</span>  Clickjacking protection           4/10\n<span class=\"r\">✕ fail</span>  Cookie flags                      0/10\n<span class=\"r\">✕ fail</span>  Software version disclosure       0/10\nhttp://127.0.0.1:8081/                  <span class=\"ok\">A  100/100</span>\n<span class=\"ok\">✓ pass</span>  HTTPS and redirect               15/15\n<span class=\"ok\">✓ pass</span>  Content-Security-Policy          20/20"
+    }
+   }
+  ],
+  "uk": {
+   "labels": [
+    "Демо-проєкт",
+    "Python · requests",
+    "Оцінка від A до F"
+   ],
+   "kicker": "Безпека · аудит сайту",
+   "title": "Сканер заголовків безпеки",
+   "lead": "Скрипт перевіряє, чи налаштовано на сайті базовий захист у браузері, ставить оцінку від A до F і дає готові рядки конфігурації для виправлення.",
+   "category": "Безпека й адміністрування",
+   "body": [
+    "hdrscan перевіряє HTTPS і редирект з HTTP, HSTS, Content-Security-Policy, захист від clickjacking, X-Content-Type-Options, Referrer-Policy, Permissions-Policy, прапорці кукі та розкриття версій ПЗ. Демо-проєкт: у прикладі скануються два локальні тестові сайти, з поганою і з хорошою конфігурацією.",
+    "Кожна перевірка отримує бали, а сайт загальну оцінку від A до F. CSP розбирається по директивах, слабкі місця пояснено простими словами. Для кожного недоліку є готовий фрагмент для nginx і Apache.",
+    "Результат: таблиця в терміналі, HTML-звіт і JSON для CI; параметр --fail-under зупиняє збірку, якщо оцінка впала. Інструмент робить лише звичайні запити й призначений для сайтів, якими ви володієте або які вам дозволили перевірити. 90 автотестів на локальних серверах."
+   ],
+   "tags": [
+    "безпека",
+    "python",
+    "аудитсайту",
+    "nginx",
+    "csp"
+   ]
+  },
+  "en": {
+   "labels": [
+    "Demo project",
+    "Python · requests",
+    "Grades A to F"
+   ],
+   "kicker": "Security · site audit",
+   "title": "Security headers scanner",
+   "lead": "A Python script that checks whether a site has basic browser-side protection in place, grades it A to F and gives ready-to-paste config lines to fix what is missing.",
+   "category": "Security & administration",
+   "body": [
+    "hdrscan checks HTTPS and the HTTP-to-HTTPS redirect, HSTS, Content-Security-Policy, clickjacking protection, X-Content-Type-Options, Referrer-Policy, Permissions-Policy, cookie flags and version disclosure. Demo project: the example scans two local test sites, one with a bad and one with a good configuration.",
+    "Each check gets points and the site gets a grade from A to F. The CSP is parsed directive by directive and weak spots are explained in plain words. Every problem comes with a ready snippet for nginx and Apache.",
+    "The output is a terminal table, an HTML report and JSON for CI; --fail-under fails the build when the grade drops. The tool only makes ordinary requests and is meant for sites you own or are allowed to test. 90 automated tests against local servers."
+   ],
+   "tags": [
+    "security",
+    "python",
+    "siteaudit",
+    "nginx",
+    "csp"
+   ]
+  }
+ },
+ {
+  "id": 8,
+  "slug": "vault",
+  "accent": "#A78BFA",
+  "hl": "#A78BFA",
+  "frames": [
+   {
+    "type": "browser",
+    "src": "08-vault/vault-notes.png",
+    "addr": "vault / index.html",
+    "x": 64,
+    "y": 486,
+    "w": 1130,
+    "h": 622
+   },
+   {
+    "type": "phone",
+    "src": "08-vault/vault-mobile.png",
+    "x": 1226,
+    "y": 500,
+    "w": 310,
+    "h": 660,
+    "z": 2
+   }
+  ],
+  "uk": {
+   "labels": [
+    "Демо-проєкт",
+    "JavaScript · Web Crypto",
+    "AES-GCM · PBKDF2"
+   ],
+   "kicker": "Безпека · шифрування",
+   "title": "Зашифровані нотатки в браузері",
+   "lead": "Один HTML-файл: нотатки шифруються прямо в браузері через WebCrypto, а в localStorage лежить лише шифротекст.",
+   "category": "Веб-застосунки",
+   "body": [
+    "Сховище нотаток в одному HTML-файлі: усе шифрується в браузері, на сервер нічого не надсилається. Демо-проєкт: нотатки в прикладі вигадані.",
+    "Ключ виводиться з майстер-пароля через PBKDF2-SHA-256 (600 000 ітерацій, випадкова сіль), нотатки шифруються AES-GCM 256 з новим IV на кожне збереження. Є автоблокування після бездіяльності, ручне блокування, зашифрований експорт та імпорт.",
+    "Нотатки з тегами, пошуком і закріпленням, видалення можна скасувати. Генератор паролів і парольних фраз показує ентропію. Сховище захищає від того, хто скопіює дані браузера; воно не захищає від шкідливих програм на комп'ютері, а забутий майстер-пароль відновити неможливо."
+   ],
+   "tags": [
+    "шифрування",
+    "javascript",
+    "webcrypto",
+    "безпека",
+    "html"
+   ]
+  },
+  "en": {
+   "labels": [
+    "Demo project",
+    "JavaScript · Web Crypto",
+    "AES-GCM · PBKDF2"
+   ],
+   "kicker": "Security · encryption",
+   "title": "Encrypted notes in the browser",
+   "lead": "A single HTML file that encrypts notes in the browser with WebCrypto and keeps only ciphertext in localStorage.",
+   "category": "Web applications",
+   "body": [
+    "A notes vault in a single HTML file: everything is encrypted in the browser and nothing is sent to a server. Demo project: the sample notes are made up.",
+    "The key is derived from the master password with PBKDF2-SHA-256 (600,000 iterations, random salt), and notes are encrypted with AES-GCM 256 with a new IV on every save. It has auto-lock after inactivity, manual lock, and encrypted export and import.",
+    "Notes have tags, search and pinning, and a delete can be undone. The password and passphrase generator shows entropy. The vault protects against someone who copies the browser data; it does not protect against malware on the computer, and a forgotten master password cannot be recovered."
+   ],
+   "tags": [
+    "encryption",
+    "javascript",
+    "webcrypto",
+    "security",
+    "html"
+   ]
+  }
+ },
+ {
+  "id": 9,
+  "slug": "dashboard",
+  "accent": "#E9A66B",
+  "hl": "#E9A66B",
+  "frames": [
+   {
+    "type": "browser",
+    "src": "09-dashboard/dashboard-desktop.png",
+    "addr": "pinewick-demo / dashboard",
+    "x": 64,
+    "y": 486,
+    "w": 1130,
+    "h": 622
+   },
+   {
+    "type": "phone",
+    "src": "09-dashboard/dashboard-mobile.png",
+    "x": 1226,
+    "y": 500,
+    "w": 310,
+    "h": 660,
+    "z": 2
+   }
+  ],
+  "uk": {
+   "labels": [
+    "Демо-проєкт",
+    "HTML · CSS · JavaScript · SVG",
+    "Дані згенеровані"
+   ],
+   "kicker": "Аналітика · дашборд",
+   "title": "Дашборд продажів мережі",
+   "lead": "Виручка, замовлення й середній чек мережі кав'ярень з фільтрами за періодом і закладом та експортом у CSV.",
+   "category": "Дашборди",
+   "body": [
+    "Дашборд аналітики продажів для вигаданої мережі з трьох кав'ярень. Демо-проєкт: заклади й дані згенеровані на 360 днів.",
+    "Показники з порівнянням до попереднього періоду, графік виручки по днях, порівняння закладів, топ-8 товарів і теплова карта замовлень за днями тижня й годинами. Фільтри за періодом і закладом оновлюють усі графіки й таблицю разом.",
+    "Кожен графік можна переглянути як таблицю, відфільтровані дані вивантажуються в CSV. Графіки намальовані на SVG без бібліотек, є темна тема й керування з клавіатури."
+   ],
+   "tags": [
+    "дашборд",
+    "аналітика",
+    "javascript",
+    "svg",
+    "візуалізаціяданих"
+   ]
+  },
+  "en": {
+   "labels": [
+    "Demo project",
+    "HTML · CSS · JavaScript · SVG",
+    "Generated data"
+   ],
+   "kicker": "Analytics · dashboard",
+   "title": "Café chain sales dashboard",
+   "lead": "Revenue, orders and average check for a chain of coffee shops, with period and location filters and CSV export.",
+   "category": "Dashboards",
+   "body": [
+    "A sales analytics dashboard for a fictional chain of three coffee shops. Demo project: the locations and 360 days of data are generated.",
+    "KPIs with change vs the previous period, a daily revenue chart, a location comparison, the top 8 products and a heatmap of orders by weekday and hour. Period and location filters update every chart and the table together.",
+    "Every chart has a table view, and the filtered data exports to CSV. Charts are plain SVG with no libraries; there is a dark theme and keyboard navigation."
+   ],
+   "tags": [
+    "dashboard",
+    "analytics",
+    "javascript",
+    "svg",
+    "dataviz"
+   ]
+  }
+ },
+ {
+  "id": 10,
+  "slug": "excel-report",
+  "accent": "#3DD68C",
+  "hl": "#3DD68C",
+  "frames": [
+   {
+    "type": "window",
+    "title": "orders_raw.csv",
+    "x": 64,
+    "y": 486,
+    "w": 700,
+    "h": 400,
+    "text": "10450;2026-07-29;<span class=\"m\">ЧОХОЛ ДЛЯ ТЕЛЕФОНУ</span>;1;<span class=\"m\">299 грн</span>\n10451;2026-11-29;<span class=\"m\">КАБЕЛЬ USB-C</span>;1;<span class=\"m\">179 грн</span>\n11000;2026-10-14;Павербанк;1;<span class=\"m\">дзвонити</span>\n10760;2026-11-14;<span class=\"m\"> Кабель USB-C  </span>;2;<span class=\"m\">₴358</span>\n10452;<span class=\"m\">17/11/26</span>;Кабель USB-C;1;<span class=\"m\">179,00</span>\n10454;<span class=\"m\">26.09.2026</span>;Зарядний пристрій;1;549\n<span class=\"m\">;;;;;;;</span>\n10999;<span class=\"m\">31.02.2026</span>;Кабель USB-C;1;179"
+   },
+   {
+    "type": "window",
+    "title": "report.xlsx",
+    "src": "10-excel-report/excel-summary.png",
+    "pos": "left top",
+    "x": 650,
+    "y": 600,
+    "w": 886,
+    "h": 545,
+    "z": 2
+   },
+   {
+    "type": "window",
+    "title": "Terminal",
+    "x": 64,
+    "y": 990,
+    "w": 700,
+    "h": 180,
+    "z": 3,
+    "text": {
+     "uk": "<span class=\"dim\">$</span> python make_report.py orders_raw.csv report.xlsx\n<span class=\"ok\">Готово.</span> Замовлень у звіті: 420. Дублікатів прибрано: 14.\nНе вдалося прочитати рядків: 2. Звіт: report.xlsx",
+     "en": "<span class=\"dim\">$</span> python make_report.py orders_raw.csv report.xlsx\n<span class=\"ok\">Done.</span> Orders in report: 420. Duplicates removed: 14.\nRows that could not be read: 2. Report: report.xlsx"
+    }
+   }
+  ],
+  "uk": {
+   "labels": [
+    "Демо-проєкт",
+    "Python · openpyxl · Excel",
+    "Дані згенеровані"
+   ],
+   "kicker": "Автоматизація · Excel",
+   "title": "Звіт Excel за один запуск",
+   "lead": "Python-скрипт чистить «брудну» вигрузку замовлень і будує звіт із формулами, діаграмами й списком виправлень.",
+   "category": "Обробка даних",
+   "body": [
+    "Python-скрипт, який перетворює вигрузку замовлень інтернет-магазину на готовий звіт Excel. Демо-проєкт: дані згенеровані.",
+    "У вигрузці типові проблеми: три формати дат і неіснуюча дата, суми з «грн», «₴» і комою, та сама назва товару в різному регістрі, 14 дублікатів і порожні рядки. Скрипт усе це виправляє, а рядки, які не вдалося прочитати, виносить на окремий лист із причиною.",
+    "У звіті: виручка, середній чек, частка скасувань, таблиці по місяцях і категоріях, топ-5 товарів і дві діаграми. Усе рахується формулами, тож при зміні даних звіт перераховується сам."
+   ],
+   "tags": [
+    "python",
+    "excel",
+    "openpyxl",
+    "автоматизація",
+    "обробкаданих"
+   ]
+  },
+  "en": {
+   "labels": [
+    "Demo project",
+    "Python · openpyxl · Excel",
+    "Generated data"
+   ],
+   "kicker": "Automation · Excel",
+   "title": "Excel report in one run",
+   "lead": "A Python script cleans a messy order export and builds a report with formulas, charts and a list of fixes.",
+   "category": "Data processing",
+   "body": [
+    "A Python script that turns an online shop's order export into a ready Excel report. Demo project: the data is generated.",
+    "The export has the usual problems: three date formats and an impossible date, amounts with currency signs and decimal commas, the same product name in different cases, 14 duplicates and empty rows. The script fixes all of that and lists the rows it couldn't read, with the reason, on a separate sheet.",
+    "The report has revenue, average order value, cancellation rate, tables by month and category, the top 5 products and two charts. Everything is formula-based, so the report recalculates when the data changes."
+   ],
+   "tags": [
+    "python",
+    "excel",
+    "openpyxl",
+    "automation",
+    "dataprocessing"
+   ]
+  }
+ },
+ {
+  "id": 11,
+  "slug": "invoices",
+  "accent": "#6EA8FF",
+  "hl": "#6EA8FF",
+  "frames": [
+   {
+    "type": "window",
+    "title": "bash",
+    "x": 650,
+    "y": 500,
+    "w": 886,
+    "h": 400,
+    "text": "<span class=\"dim\">$</span> python generate.py clients.xlsx --out out/\n<span class=\"c\">№ 101</span>  <span class=\"dim\">01.12.2026</span>  ТОВ «Теплий Бублик»               21 341,05 грн\n<span class=\"c\">№ 102</span>  <span class=\"dim\">02.12.2026</span>  ТОВ «Квіткова майстерня Півонія»   4 460,00 грн\n<span class=\"c\">№ 103</span>  <span class=\"dim\">03.12.2026</span>  ПП «Сонячний Гвинт»               11 940,00 грн\n<span class=\"c\">№ 104</span>  <span class=\"dim\">04.12.2026</span>  ТОВ «Студія Тиша»                  3 800,00 грн\n<span class=\"c\">№ 105</span>  <span class=\"dim\">08.12.2026</span>  ТОВ «Сова на полиці»               7 700,00 грн\n<span class=\"c\">№ 106</span>  <span class=\"dim\">09.12.2026</span>  ТОВ «Ветклініка Лапа»             13 000,00 грн\n<span class=\"c\">№ 107</span>  <span class=\"dim\">10.12.2026</span>  ТОВ «Ранкова Чашка»                4 650,00 грн\n<span class=\"c\">№ 108</span>  <span class=\"dim\">15.12.2026</span>  ТОВ «Блиск 24»                     6 349,99 грн\n<span class=\"ok\">Реєстр:</span> out/registry.xlsx (8 рахунків на 73 241,04 грн)"
+   },
+   {
+    "type": "window",
+    "title": "out/",
+    "x": 820,
+    "y": 930,
+    "w": 716,
+    "h": 240,
+    "z": 2,
+    "text": {
+     "uk": "<span class=\"c\">out/</span>\n├─ registry.xlsx\n├─ Рахунок_101_ТОВ_Теплий_Бублик.docx\n├─ Рахунок_101_ТОВ_Теплий_Бублик.pdf\n<span class=\"dim\">└─ … ще 14 файлів: DOCX і PDF для кожного клієнта</span>",
+     "en": "<span class=\"c\">out/</span>\n├─ registry.xlsx\n├─ Рахунок_101_ТОВ_Теплий_Бублик.docx\n├─ Рахунок_101_ТОВ_Теплий_Бублик.pdf\n<span class=\"dim\">└─ … 14 more files: DOCX and PDF for each client</span>"
+    }
+   },
+   {
+    "type": "paper",
+    "src": "11-doc-generator/invoice-pdf.png",
+    "x": 64,
+    "y": 470,
+    "w": 540,
+    "h": 700,
+    "z": 3
+   }
+  ],
+  "uk": {
+   "labels": [
+    "Демо-проєкт",
+    "Python · python-docx · openpyxl",
+    "DOCX + PDF"
+   ],
+   "kicker": "Автоматизація · документи",
+   "title": "Рахунки з Excel за один запуск",
+   "lead": "Скрипт бере клієнтів і послуги з Excel і робить рахунок для кожного у Word і PDF, із сумою прописом.",
+   "category": "Автоматизація",
+   "body": [
+    "Python-скрипт для ФОП або невеликої студії: клієнти й послуги ведуться в Excel, а рахунки на оплату створюються автоматично, по одному на клієнта, у Word і PDF. Демо-проєкт: продавець, клієнти й реквізити вигадані.",
+    "У рахунку: номер і дата, реквізити сторін, таблиця послуг, підсумок без ПДВ і сума прописом українською з правильними формами (одна гривня, дві гривні, п'ять гривень). Суму прописом перевіряють автотести.",
+    "Окремо створюється реєстр усіх рахунків в Excel із посиланнями на файли й підсумком на формулах. Якщо в даних помилка, скрипт зупиняється й називає аркуш і рядок."
+   ],
+   "tags": [
+    "python",
+    "автоматизація",
+    "документи",
+    "excel",
+    "word",
+    "pdf"
+   ]
+  },
+  "en": {
+   "labels": [
+    "Demo project",
+    "Python · python-docx · openpyxl",
+    "DOCX + PDF"
+   ],
+   "kicker": "Automation · documents",
+   "title": "Bulk invoices from Excel",
+   "lead": "A script reads clients and services from Excel and creates an invoice for each one in Word and PDF.",
+   "category": "Automation",
+   "body": [
+    "A Python script for a sole trader or a small studio: clients and services live in Excel, and invoices are created automatically, one per client, as Word and PDF. Demo project: the seller, clients and bank details are made up.",
+    "Each invoice has a number and date, both parties' details, a services table, a no-VAT total and the amount written out in Ukrainian words with correct grammar. The amount-in-words function is covered by unit tests.",
+    "It also builds an Excel registry of all invoices with links to the files and formula-based totals. If the input has a mistake, the script stops and names the sheet and row."
+   ],
+   "tags": [
+    "python",
+    "automation",
+    "documents",
+    "excel",
+    "word",
+    "pdf"
+   ]
+  }
+ }
+]

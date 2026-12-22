@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>{{title}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Martian+Mono:wght@400;500&family=Onest:wght@400;500;600&display=swap">
+<style>
+:root {
+  --page: #0b1016;
+  --surface: #111821;
+  --surface-2: #17212c;
+  --tip: #1c2734;
+  --line: #212d3a;
+  --line-2: #2e3d4e;
+  --ink: #e4ebf2;
+  --ink-2: #9db0c3;
+  --accent: #8fbcff;
+  --good: #22b394;
+  --minor: #e8b54a;
+  --bad: #e5534b;
+  --none: #34424f;
+  --sans: "Onest", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "Martian Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--page); color: var(--ink); font: 16px/1.5 var(--sans); -webkit-text-size-adjust: 100%; }
+body { margin: 0; }
+h1, h2, p, ol, ul, dl, dd { margin: 0; }
+ol, ul { padding: 0; list-style: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.page { max-width: 1080px; margin: 0 auto; padding: 36px 32px 56px; }
+
+/* header */
+.top { display: flex; justify-content: space-between; align-items: center; gap: 16px 32px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.mark { width: 34px; height: 34px; flex: none; color: var(--ink); }
+.brand-name { font-weight: 600; font-size: 18px; letter-spacing: -0.01em; line-height: 1.2; }
+.brand-sub { color: var(--ink-2); font-size: 14px; line-height: 1.3; }
+.updated { font: 12px/1.5 var(--mono); color: var(--ink-2); text-align: right; display: flex; gap: 4px 12px; flex-wrap: wrap; justify-content: flex-end; }
+.updated time { color: var(--ink); }
+
+/* optional line from the config ("page": {"note": "..."}): a demo label, maintenance news */
+.banner { margin-top: 28px; padding: 9px 14px; border: 1px dashed var(--line-2); border-left: 3px solid var(--accent); border-radius: 4px 10px 10px 4px; font: 12px/1.6 var(--mono); color: var(--ink); }
+.banner + .overall { margin-top: 16px; }
+
+/* overall */
+.overall { margin-top: 32px; padding: 28px 32px 26px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; position: relative; overflow: hidden; }
+.overall::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--good); }
+.overall-down::before { background: var(--bad); }
+.overall-unknown::before { background: var(--none); }
+.overall-main { display: flex; align-items: center; gap: 16px; }
+.overall h1 { font-size: clamp(24px, 3.2vw, 32px); line-height: 1.2; font-weight: 600; letter-spacing: -0.015em; }
+.overall-facts { display: flex; flex-wrap: wrap; gap: 4px 28px; margin: 12px 0 0 56px; font: 13px/1.6 var(--mono); color: var(--ink-2); }
+.notice { display: flex; gap: 10px; align-items: flex-start; margin: 18px 0 0 56px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.45; }
+.notice + .notice { margin-top: 10px; padding-top: 0; border-top: 0; }
+
+/* status glyphs: shape + colour, never colour alone */
+.glyph { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; flex: none; }
+.glyph svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.glyph-up { background: rgba(34, 179, 148, 0.16); color: var(--good); }
+.glyph-down { background: rgba(229, 83, 75, 0.18); color: #ff8a82; }
+.glyph-unknown { background: rgba(157, 176, 195, 0.14); color: var(--ink-2); }
+.glyph-warn { background: rgba(232, 181, 74, 0.16); color: var(--minor); width: 22px; height: 22px; margin-top: 0; }
+.glyph-lg { width: 40px; height: 40px; }
+.glyph-lg svg { width: 22px; height: 22px; stroke-width: 2.4; }
+
+/* legend */
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin: 36px 0 12px; font-size: 13px; color: var(--ink-2); }
+.legend ul { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.legend-title { color: var(--ink); font-weight: 500; }
+.key { width: 10px; height: 14px; border-radius: 2px; display: inline-block; flex: none; background: var(--good); }
+.key-minor { background: var(--minor); }
+.key-bad { background: var(--bad); }
+.key-none { background: var(--none); }
+
+/* services */
+.services { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+.svc { padding: 24px 28px 20px; }
+.svc + .svc { border-top: 1px solid var(--line); }
+.svc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px 24px; flex-wrap: wrap; }
+.svc-id { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
+.svc-id .glyph { margin-top: 1px; }
+.svc h2 { font-size: 17px; font-weight: 600; line-height: 1.4; }
+.svc-meta { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 13px; color: var(--ink-2); margin-top: 1px; }
+.svc-down .svc-state { color: #ff9a93; }
+.svc-url { font-family: var(--mono); font-size: 12px; line-height: 19.5px; overflow-wrap: anywhere; }
+.svc-error { margin: 12px 0 0 34px; font: 13px/1.5 var(--mono); color: #ffb0aa; }
+.figs { display: flex; gap: 22px; }
+.fig dt { font-size: 12px; color: var(--ink-2); line-height: 1.4; }
+.fig dd { font: 500 14px/1.5 var(--mono); white-space: nowrap; }
+.fig small { font-size: 11px; color: var(--ink-2); font-weight: 400; }
+
+.strip { display: flex; gap: 2px; height: 36px; margin-top: 18px; border-radius: 4px; cursor: crosshair; touch-action: pan-y; }
+.d { flex: 1 1 0; min-width: 0; border-radius: 2px; background: var(--good); }
+.d-minor { background: var(--minor); }
+.d-bad { background: var(--bad); }
+.d-none { background: var(--none); }
+.d.is-active { filter: brightness(1.35); box-shadow: 0 0 0 1px var(--ink); }
+.strip-axis { display: flex; justify-content: space-between; margin-top: 6px; font: 11px/1.5 var(--mono); color: var(--ink-2); }
+.ax-60, .ax-30 { display: none; }
+
+.resp { display: grid; grid-template-columns: 172px minmax(0, 1fr) auto; gap: 8px 24px; align-items: center; margin-top: 16px; }
+.resp-title { font-size: 13px; color: var(--ink-2); line-height: 1.35; }
+.spark { position: relative; height: 44px; cursor: crosshair; touch-action: pan-y; }
+.spark-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.spark-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.spark-area { fill: var(--accent); opacity: 0.1; }
+.spark-base { stroke: var(--line-2); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.spark-end, .spark-dot { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--surface); transform: translate(-50%, -50%); pointer-events: none; }
+.spark-cross { position: absolute; top: -4px; bottom: -4px; width: 1px; background: var(--ink-2); opacity: 0.6; pointer-events: none; }
+.figs-resp { gap: 18px; }
+
+.table-view { margin-top: 14px; font-size: 13px; }
+.table-view summary { cursor: pointer; color: var(--ink-2); width: max-content; padding: 2px 0; list-style: none; }
+.table-view summary::-webkit-details-marker { display: none; }
+.table-view summary::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 9px 2px 1px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); }
+.table-view[open] summary::before { transform: rotate(45deg); margin-bottom: 4px; }
+.table-view summary:hover { color: var(--ink); }
+.table-wrap { margin-top: 10px; max-height: 320px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
+table { border-collapse: collapse; width: 100%; font: 12px/1.5 var(--mono); font-variant-numeric: tabular-nums; }
+th { position: sticky; top: 0; background: var(--surface-2); color: var(--ink-2); font: 500 12px/1.4 var(--sans); text-align: left; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td .key { margin-right: 8px; vertical-align: -2px; height: 11px; width: 8px; }
+
+/* incidents */
+.incidents-sec { margin-top: 48px; }
+.incidents-sec h2 { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 8px; }
+.inc { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 4px 16px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.inc-day { font: 13px/1.6 var(--mono); color: var(--ink-2); }
+.inc-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.inc-title strong { font-weight: 600; }
+.inc-span { font: 13px/1.6 var(--mono); color: var(--ink); }
+.inc-dur { font-size: 13px; color: var(--ink-2); }
+.inc-ongoing { color: #ff9a93; font-weight: 500; }
+.inc-error { margin-top: 4px; font-size: 14px; color: var(--ink-2); }
+.muted { color: var(--ink-2); }
+
+footer { margin-top: 40px; font-size: 13px; color: var(--ink-2); max-width: 70ch; }
+
+/* tooltip */
+.tip { position: fixed; z-index: 10; top: 0; left: 0; min-width: 150px; max-width: 260px; padding: 10px 12px; background: var(--tip); border: 1px solid var(--line-2); border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); pointer-events: none; display: grid; gap: 1px; font-size: 13px; line-height: 1.45; }
+.tip[hidden] { display: none; }
+.tip-v { font: 500 15px/1.4 var(--mono); }
+.tip-l { color: var(--ink); }
+.tip-m { color: var(--ink-2); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .d { transition: filter 0.12s ease; }
+}
+
+@media (max-width: 900px) {
+  .strip .d:nth-child(-n+30) { display: none; }
+  .ax-90 { display: none; }
+  .ax-60 { display: inline; }
+  .resp { grid-template-columns: minmax(0, 1fr) auto; }
+  .resp-title { grid-column: 1 / -1; }
+}
+@media (max-width: 600px) {
+  .page { padding: 20px 16px 40px; }
+  .top { align-items: flex-start; }
+  .updated { text-align: left; justify-content: flex-start; }
+  .banner { margin-top: 20px; }
+  .banner + .overall { margin-top: 12px; }
+  .overall { padding: 22px 18px 20px; margin-top: 20px; border-radius: 14px; }
+  .overall-main { gap: 12px; align-items: flex-start; }
+  .glyph-lg { width: 32px; height: 32px; }
+  .glyph-lg svg { width: 18px; height: 18px; }
+  .overall-facts, .notice { margin-left: 0; }
+  .notice { font-size: 14px; }
+  .legend { margin-top: 28px; }
+  .services { border-radius: 14px; }
+  .svc { padding: 20px 16px 16px; }
+  .figs { gap: 16px; width: 100%; }
+  .svc-head .figs { padding-left: 34px; }
+  .strip { height: 32px; }
+  .strip .d:nth-child(-n+60) { display: none; }
+  .ax-60 { display: none; }
+  .ax-30 { display: inline; }
+  .resp { grid-template-columns: minmax(0, 1fr); }
+  .figs-resp { justify-content: flex-start; }
+  .svc-error { margin-left: 0; }
+  .inc { grid-template-columns: minmax(0, 1fr); }
+}
+@media (forced-colors: active) {
+  .d, .key { forced-color-adjust: none; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><rect x="0.5" y="0.5" width="33" height="33" rx="9" fill="#17212c" stroke="#2e3d4e"/><ellipse cx="17" cy="17" rx="7.2" ry="10" transform="rotate(32 17 17)" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M13.2 9.6c3.6 3.3 4.2 8.6 7.6 14.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <div>
+        <p class="brand-name">{{brand}}</p>
+        <p class="brand-sub">{{subtitle}}</p>
+      </div>
+    </div>
+    <p class="updated"><span>{{updated_label}} <time datetime="{{updated_iso}}">{{updated}}</time></span><span>{{tz}}</span></p>
+  </header>
+
+  <main>
+    {{note}}
+    {{overall}}
+    {{legend}}
+    <section class="services">
+      {{services}}
+    </section>
+    <section class="incidents-sec">
+      <h2>{{incidents_title}}</h2>
+      {{incidents}}
+    </section>
+  </main>
+
+  <footer><p>{{footer}}</p></footer>
+</div>
+<div class="tip" role="tooltip" hidden></div>
+<script type="application/json" id="status-data">{{data}}</script>
+<script>
+(function () {
+  "use strict";
+  var data = JSON.parse(document.getElementById("status-data").textContent);
+  var T = data.t;
+  var tip = document.querySelector(".tip");
+  var activeBar = null;
+  var refocus = null;  // redraws the tooltip of the chart that has keyboard focus
+
+  function fill(lines) {
+    tip.replaceChildren();
+    lines.forEach(function (line) {
+      var el = document.createElement("span");
+      el.className = "tip-" + line[0];
+      el.textContent = line[1];
+      tip.appendChild(el);
+    });
+  }
+  function place(x, y) {
+    tip.hidden = false;
+    var r = tip.getBoundingClientRect();
+    var left = Math.max(8, Math.min(x - r.width / 2, window.innerWidth - r.width - 8));
+    var top = y - r.height - 12;
+    if (top < 8) top = y + 46;
+    tip.style.left = left + "px";
+    tip.style.top = top + "px";
+  }
+  function hide() {
+    tip.hidden = true;
+    if (activeBar) activeBar.classList.remove("is-active");
+    activeBar = null;
+  }
+  function visibleBars(strip) {
+    return Array.prototype.filter.call(strip.children, function (b) { return b.offsetWidth > 0; });
+  }
+  function nearest(items, x) {
+    var best = null, dist = Infinity;
+    items.forEach(function (b) {
+      var r = b.getBoundingClientRect();
+      var d = Math.abs(r.left + r.width / 2 - x);
+      if (d < dist) { dist = d; best = b; }
+    });
+    return best;
+  }
+
+  function showDay(strip, bar) {
+    if (!bar) return;
+    var day = data.services[+strip.dataset.svc].days[+bar.dataset.i];
+    // [label, severity, uptime, checks, failed, downtime, avg ms]
+    var lines = [];
+    if (day[2] === null) {
+      lines.push(["v", T.nodata], ["l", day[0]]);
+    } else {
+      lines.push(["v", day[2]], ["l", day[0]]);
+      lines.push(["m", T.checks.replace("{total}", day[3]).replace("{failed}", day[4])]);
+      if (day[5]) lines.push(["m", T.down.replace("{duration}", day[5])]);
+      if (day[6] !== null) lines.push(["m", T.avg.replace("{ms}", day[6])]);
+    }
+    fill(lines);
+    if (activeBar) activeBar.classList.remove("is-active");
+    activeBar = bar;
+    bar.classList.add("is-active");
+    var r = bar.getBoundingClientRect();
+    place(r.left + r.width / 2, r.top);
+  }
+
+  document.querySelectorAll(".strip").forEach(function (strip) {
+    function again() {
+      var bars = visibleBars(strip);
+      showDay(strip, bars.indexOf(activeBar) < 0 ? bars[bars.length - 1] : activeBar);
+    }
+    strip.addEventListener("pointermove", function (ev) {
+      showDay(strip, nearest(visibleBars(strip), ev.clientX));
+    });
+    strip.addEventListener("pointerleave", hide);
+    strip.addEventListener("focus", function () { refocus = again; again(); });
+    strip.addEventListener("blur", function () { refocus = null; hide(); });
+    strip.addEventListener("keydown", function (ev) {
+      var bars = visibleBars(strip);
+      var i = bars.indexOf(activeBar);
+      if (ev.key === "Escape") { refocus = null; hide(); return; }
+      if (["ArrowLeft", "ArrowRight", "Home", "End"].indexOf(ev.key) < 0) return;
+      if (i < 0) i = bars.length - 1;  // the tooltip was closed: start again from today
+      else if (ev.key === "ArrowLeft") i = Math.max(0, i - 1);
+      else if (ev.key === "ArrowRight") i = Math.min(bars.length - 1, i + 1);
+      else if (ev.key === "Home") i = 0;
+      else i = bars.length - 1;
+      ev.preventDefault();
+      refocus = again;
+      showDay(strip, bars[i]);
+    });
+  });
+
+  document.querySelectorAll(".spark").forEach(function (spark) {
+    var points = data.services[+spark.dataset.svc].spark;
+    var cross = spark.querySelector(".spark-cross");
+    var dot = spark.querySelector(".spark-dot");
+    var current = -1;
+    var filled = points.map(function (p, i) { return p[1] === null ? -1 : i; }).filter(function (i) { return i >= 0; });
+    function show(i) {
+      if (!(i >= 0)) return;  // no successful checks in the last 24 hours: nothing to point at
+      current = i;
+      var p = points[i];
+      cross.hidden = false;
+      dot.hidden = false;
+      cross.style.left = p[2] + "%";
+      dot.style.left = p[2] + "%";
+      dot.style.top = p[3] + "%";
+      fill([["v", p[1] + " " + T.ms], ["m", p[0]]]);
+      var r = spark.getBoundingClientRect();
+      place(r.left + r.width * p[2] / 100, r.top + r.height * p[3] / 100 - 6);
+    }
+    function off() { cross.hidden = true; dot.hidden = true; tip.hidden = true; }
+    function again() { show(current < 0 ? filled[filled.length - 1] : current); }
+    spark.addEventListener("pointermove", function (ev) {
+      var r = spark.getBoundingClientRect();
+      var frac = (ev.clientX - r.left) / r.width;
+      var target = frac * (points.length - 1);
+      var best = -1, dist = Infinity;
+      filled.forEach(function (i) { var d = Math.abs(i - target); if (d < dist) { dist = d; best = i; } });
+      show(best);
+    });
+    spark.addEventListener("pointerleave", off);
+    spark.addEventListener("focus", function () { current = -1; refocus = again; again(); });
+    spark.addEventListener("blur", function () { refocus = null; off(); });
+    spark.addEventListener("keydown", function (ev) {
+      var k = filled.indexOf(current);
+      if (ev.key === "ArrowLeft") k = Math.max(0, k - 1);
+      else if (ev.key === "ArrowRight") k = Math.min(filled.length - 1, k + 1);
+      else if (ev.key === "Home") k = 0;
+      else if (ev.key === "End") k = filled.length - 1;
+      else if (ev.key === "Escape") { refocus = null; off(); return; }
+      else return;
+      ev.preventDefault();
+      refocus = again;
+      show(filled[k]);
+    });
+  });
+
+  // The tooltip is fixed to the window. When the page scrolls (Tab to a chart below the fold
+  // does that too), move it along for keyboard focus and drop it for the mouse.
+  window.addEventListener("scroll", function () { if (refocus) refocus(); else hide(); }, { passive: true });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,361 @@
+{
+  "tool": "hdrscan 1.0.0",
+  "generated": "2026-12-21T21:08:10+00:00",
+  "results": [
+    {
+      "url": "http://localhost:8080/",
+      "final_url": "http://localhost:8080/",
+      "status": 200,
+      "error": null,
+      "redirects": [
+        {
+          "url": "http://localhost:8080/",
+          "status": 200,
+          "location": ""
+        }
+      ],
+      "score": 8,
+      "grade": "F",
+      "checks": [
+        {
+          "id": "https",
+          "name": "HTTPS і перенаправлення",
+          "status": "fail",
+          "points": 0,
+          "max_points": 15,
+          "value": "http://localhost:8080/",
+          "notes": [
+            "сайт відповідає по HTTP і не перенаправляє на HTTPS"
+          ]
+        },
+        {
+          "id": "hsts",
+          "name": "Strict-Transport-Security",
+          "status": "fail",
+          "points": 0,
+          "max_points": 15,
+          "value": "",
+          "notes": [
+            "без HTTPS заголовок не діє"
+          ]
+        },
+        {
+          "id": "csp",
+          "name": "Content-Security-Policy",
+          "status": "warn",
+          "points": 4,
+          "max_points": 20,
+          "value": "default-src * 'unsafe-inline' 'unsafe-eval'",
+          "notes": [
+            "'unsafe-inline' у default-src: вбудовані скрипти дозволено, захисту від XSS майже немає",
+            "'unsafe-eval' у default-src: дозволено eval()",
+            "default-src дозволяє *: скрипти з будь-якого джерела",
+            "object-src не 'none'",
+            "немає base-uri"
+          ]
+        },
+        {
+          "id": "xcto",
+          "name": "X-Content-Type-Options",
+          "status": "fail",
+          "points": 0,
+          "max_points": 10,
+          "value": "",
+          "notes": [
+            "заголовка немає"
+          ]
+        },
+        {
+          "id": "frame",
+          "name": "Захист від clickjacking",
+          "status": "warn",
+          "points": 4,
+          "max_points": 10,
+          "value": "ALLOW-FROM https://partner.example",
+          "notes": [
+            "ALLOW-FROM застарів, сучасні браузери його ігнорують; потрібен frame-ancestors"
+          ]
+        },
+        {
+          "id": "referrer",
+          "name": "Referrer-Policy",
+          "status": "fail",
+          "points": 0,
+          "max_points": 5,
+          "value": "unsafe-url",
+          "notes": [
+            "unsafe-url передає повну адресу з параметрами будь-якому сайту"
+          ]
+        },
+        {
+          "id": "permissions",
+          "name": "Permissions-Policy",
+          "status": "warn",
+          "points": 0,
+          "max_points": 5,
+          "value": "",
+          "notes": [
+            "заголовка немає: камера, мікрофон, геолокація не обмежені явно"
+          ]
+        },
+        {
+          "id": "cookies",
+          "name": "Прапорці кукі",
+          "status": "fail",
+          "points": 0,
+          "max_points": 10,
+          "value": "PHPSESSID=…; path=/\ncart_id=…; path=/; SameSite=None",
+          "notes": [
+            "PHPSESSID: немає Secure, HttpOnly, SameSite",
+            "cart_id: немає Secure, HttpOnly, SameSite",
+            "cart_id: SameSite=None без Secure браузер відхилить"
+          ]
+        },
+        {
+          "id": "disclosure",
+          "name": "Розкриття версій ПЗ",
+          "status": "fail",
+          "points": 0,
+          "max_points": 10,
+          "value": "Server: Apache/2.4.29 (Ubuntu)\nX-Powered-By: PHP/7.4.3",
+          "notes": [
+            "Server показує версію: Apache/2.4.29 (Ubuntu)",
+            "X-Powered-By: PHP/7.4.3"
+          ]
+        },
+        {
+          "id": "xxss",
+          "name": "X-XSS-Protection",
+          "status": "info",
+          "points": 0,
+          "max_points": 0,
+          "value": "1; mode=block",
+          "notes": [
+            "застарілий заголовок; рекомендовано прибрати або поставити 0 і покластися на CSP"
+          ]
+        }
+      ],
+      "headers": [
+        [
+          "Server",
+          "Apache/2.4.29 (Ubuntu)"
+        ],
+        [
+          "Date",
+          "Mon, 21 Dec 2026 21:08:10 GMT"
+        ],
+        [
+          "X-Powered-By",
+          "PHP/7.4.3"
+        ],
+        [
+          "Content-Security-Policy",
+          "default-src * 'unsafe-inline' 'unsafe-eval'"
+        ],
+        [
+          "X-Frame-Options",
+          "ALLOW-FROM https://partner.example"
+        ],
+        [
+          "Referrer-Policy",
+          "unsafe-url"
+        ],
+        [
+          "X-XSS-Protection",
+          "1; mode=block"
+        ],
+        [
+          "Set-Cookie",
+          "PHPSESSID=…; path=/"
+        ],
+        [
+          "Set-Cookie",
+          "cart_id=…; path=/; SameSite=None"
+        ],
+        [
+          "Content-Type",
+          "text/html; charset=utf-8"
+        ],
+        [
+          "Content-Length",
+          "400"
+        ]
+      ],
+      "fix": {
+        "nginx": "# nginx: у блоці server { ... } для localhost\n# почніть із Content-Security-Policy-Report-Only і перевірте консоль браузера\nadd_header Strict-Transport-Security \"max-age=31536000; includeSubDomains\" always;\nadd_header Content-Security-Policy \"default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'\" always;\nadd_header X-Content-Type-Options \"nosniff\" always;\nadd_header X-Frame-Options \"SAMEORIGIN\" always;\nadd_header Referrer-Policy \"strict-origin-when-cross-origin\" always;\nadd_header Permissions-Policy \"camera=(), microphone=(), geolocation=(), payment=(), usb=()\" always;\n# увага: add_header у вкладеному location скасовує успадковані заголовки\n\n# приховати версію сервера\nserver_tokens off;\n# прибрати X-Powered-By від бекенду (PHP-FPM / proxy_pass)\nfastcgi_hide_header X-Powered-By;\nproxy_hide_header X-Powered-By;\n\n# прапорці для кукі, які приходять через proxy_pass (nginx 1.19.3+); краще виправити в самому застосунку\nproxy_cookie_flags ~ secure httponly samesite=lax;\n\n# окремий server для порту 80: усе на HTTPS\nserver {\n    listen 80;\n    listen [::]:80;\n    server_name localhost;\n    return 301 https://$host$request_uri;\n}\n",
+        "apache": "# Apache 2.4 (mod_headers): у <VirtualHost *:443> для localhost\n# почніть із Content-Security-Policy-Report-Only і перевірте консоль браузера\nHeader always set Strict-Transport-Security \"max-age=31536000; includeSubDomains\"\nHeader always set Content-Security-Policy \"default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'\"\nHeader always set X-Content-Type-Options \"nosniff\"\nHeader always set X-Frame-Options \"SAMEORIGIN\"\nHeader always set Referrer-Policy \"strict-origin-when-cross-origin\"\nHeader always set Permissions-Policy \"camera=(), microphone=(), geolocation=(), payment=(), usb=()\"\nHeader always unset X-Powered-By\nHeader unset X-Powered-By\n\n# у головному конфігу (apache2.conf / httpd.conf), не в .htaccess\nServerTokens Prod\nServerSignature Off\n\n# додати відсутні прапорці кукі; краще виправити в самому застосунку (напр. session.cookie_secure у PHP)\nHeader edit Set-Cookie \"(?i)^((?!.*;\\s*secure).*)$\" \"$1; Secure\"\nHeader edit Set-Cookie \"(?i)^((?!.*;\\s*httponly).*)$\" \"$1; HttpOnly\"\nHeader edit Set-Cookie \"(?i)^((?!.*;\\s*samesite).*)$\" \"$1; SameSite=Lax\"\n\n# окремий VirtualHost для порту 80: усе на HTTPS\n<VirtualHost *:80>\n    ServerName localhost\n    Redirect permanent / https://localhost/\n</VirtualHost>\n"
+      }
+    },
+    {
+      "url": "http://localhost:8081/",
+      "final_url": "https://localhost:8443/",
+      "status": 200,
+      "error": null,
+      "redirects": [
+        {
+          "url": "http://localhost:8081/",
+          "status": 301,
+          "location": "https://localhost:8443/"
+        },
+        {
+          "url": "https://localhost:8443/",
+          "status": 200,
+          "location": ""
+        }
+      ],
+      "score": 100,
+      "grade": "A",
+      "checks": [
+        {
+          "id": "https",
+          "name": "HTTPS і перенаправлення",
+          "status": "pass",
+          "points": 15,
+          "max_points": 15,
+          "value": "301 → https://localhost:8443/",
+          "notes": [
+            "HTTP перенаправляє на HTTPS постійним редиректом 301"
+          ]
+        },
+        {
+          "id": "hsts",
+          "name": "Strict-Transport-Security",
+          "status": "pass",
+          "points": 15,
+          "max_points": 15,
+          "value": "max-age=63072000; includeSubDomains",
+          "notes": [
+            "max-age 730 дн."
+          ]
+        },
+        {
+          "id": "csp",
+          "name": "Content-Security-Policy",
+          "status": "pass",
+          "points": 20,
+          "max_points": 20,
+          "value": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
+          "notes": [
+            "явних слабких місць не знайдено"
+          ]
+        },
+        {
+          "id": "xcto",
+          "name": "X-Content-Type-Options",
+          "status": "pass",
+          "points": 10,
+          "max_points": 10,
+          "value": "nosniff",
+          "notes": [
+            "nosniff"
+          ]
+        },
+        {
+          "id": "frame",
+          "name": "Захист від clickjacking",
+          "status": "pass",
+          "points": 10,
+          "max_points": 10,
+          "value": "frame-ancestors 'none'",
+          "notes": [
+            "CSP frame-ancestors обмежує, хто може вбудувати сторінку"
+          ]
+        },
+        {
+          "id": "referrer",
+          "name": "Referrer-Policy",
+          "status": "pass",
+          "points": 5,
+          "max_points": 5,
+          "value": "strict-origin-when-cross-origin",
+          "notes": [
+            "повна адреса не передається на інші сайти"
+          ]
+        },
+        {
+          "id": "permissions",
+          "name": "Permissions-Policy",
+          "status": "pass",
+          "points": 5,
+          "max_points": 5,
+          "value": "camera=(), microphone=(), geolocation=(), payment=()",
+          "notes": [
+            "доступ до API браузера обмежено"
+          ]
+        },
+        {
+          "id": "cookies",
+          "name": "Прапорці кукі",
+          "status": "pass",
+          "points": 10,
+          "max_points": 10,
+          "value": "session=…; Path=/; Secure; HttpOnly; SameSite=Lax",
+          "notes": [
+            "у всіх кукі (1) є Secure, HttpOnly і SameSite"
+          ]
+        },
+        {
+          "id": "disclosure",
+          "name": "Розкриття версій ПЗ",
+          "status": "pass",
+          "points": 10,
+          "max_points": 10,
+          "value": "Server: nginx",
+          "notes": [
+            "версій ПЗ у заголовках немає"
+          ]
+        }
+      ],
+      "headers": [
+        [
+          "Server",
+          "nginx"
+        ],
+        [
+          "Date",
+          "Mon, 21 Dec 2026 21:08:10 GMT"
+        ],
+        [
+          "Strict-Transport-Security",
+          "max-age=63072000; includeSubDomains"
+        ],
+        [
+          "Content-Security-Policy",
+          "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+        ],
+        [
+          "X-Content-Type-Options",
+          "nosniff"
+        ],
+        [
+          "X-Frame-Options",
+          "DENY"
+        ],
+        [
+          "Referrer-Policy",
+          "strict-origin-when-cross-origin"
+        ],
+        [
+          "Permissions-Policy",
+          "camera=(), microphone=(), geolocation=(), payment=()"
+        ],
+        [
+          "Set-Cookie",
+          "session=…; Path=/; Secure; HttpOnly; SameSite=Lax"
+        ],
+        [
+          "Content-Type",
+          "text/html; charset=utf-8"
+        ],
+        [
+          "Content-Length",
+          "400"
+        ]
+      ],
+      "fix": {
+        "nginx": "# усі перевірки пройдено, змін не потрібно\n",
+        "apache": "# усі перевірки пройдено, змін не потрібно\n"
+      }
+    }
+  ]
+}

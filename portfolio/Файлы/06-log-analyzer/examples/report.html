@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="generator" content="logsift 1.0.0">
+<title>Звіт аналізу логів: kvitka-shop.example</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,300..700&family=Onest:wght@400;500;600&display=swap">
+<style>
+:root{
+  --bg:#070b0f; --panel:#0b1218; --panel-2:#0f1820; --line:#1a2731; --axis:#2b3c49;
+  --ink:#e2eaf0; --ink-2:#9db0be; --ink-3:#7d93a4;
+  --accent:#5ad4e6; --wash:rgba(90,212,230,.10);
+  --crit:#ff6b6b; --med:#f2c14e; --low:#9db0c4;
+  --mono:"Martian Mono", ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
+  --sans:"Onest", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--sans);
+  background-image:radial-gradient(circle at 1px 1px, #111c25 1px, transparent 1.2px);background-size:24px 24px}
+.wrap{max-width:1360px;margin:0 auto;padding-left:32px;padding-right:32px}
+code,pre,.mono,time,.kpi dd,.n,.t{font-family:var(--mono);font-variant-numeric:tabular-nums}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.top{border-bottom:1px solid var(--line);background:rgba(7,11,15,.92)}
+.top-row{display:flex;align-items:baseline;gap:14px;padding-top:16px;padding-bottom:6px;flex-wrap:wrap}
+.brand{font:700 20px/1 var(--mono);font-stretch:87.5%;letter-spacing:-.01em;color:var(--ink)}
+.cursor{display:inline-block;width:.55em;height:.95em;margin-left:3px;background:var(--accent);vertical-align:-2px}
+.ver{font:400 12px var(--mono);color:var(--ink-3)}
+.host{font:500 13px var(--mono);color:var(--accent);padding:2px 8px;border:1px solid rgba(90,212,230,.35);border-radius:3px}
+.gen{margin-left:auto;font:400 12px var(--mono);color:var(--ink-3)}
+.cmd{margin:0;padding:8px 0 14px;font:400 13px/1.5 var(--mono);color:var(--ink-2);white-space:pre-wrap;overflow-wrap:anywhere}
+.prompt{color:var(--accent)}
+
+.intro{padding:30px 0 4px;max-width:78ch}
+h1{margin:0;font:650 34px/1.1 var(--mono);font-stretch:87.5%;letter-spacing:-.02em}
+.period{margin:10px 0 0;font:500 14px var(--mono);color:var(--accent)}
+.lead{margin:10px 0 0;color:var(--ink-2);font-size:16px;max-width:70ch}
+
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin:26px 0 28px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.kpi{padding:14px 18px 14px 0;margin:0}
+.kpi+.kpi{padding-left:18px;border-left:1px solid var(--line)}
+.kpi dd{margin:0;font-size:24px;font-weight:600;line-height:1.2;font-stretch:87.5%;font-variant-numeric:normal;white-space:nowrap}
+.kpi dt{margin-top:4px;color:var(--ink-2);font-size:13px}
+.sevline{display:inline-flex;gap:8px;margin-left:6px;vertical-align:4px}
+.mini{display:inline-flex;align-items:center;gap:3px;font-size:13px;font-weight:500;color:var(--ink)}
+.mini svg{width:11px;height:11px;fill:currentColor}
+.m-critical svg,.m-high svg{color:var(--crit)} .m-medium svg{color:var(--med)} .m-low svg{color:var(--low)}
+
+.split{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);gap:24px;align-items:start}
+.col-main{display:grid;gap:24px;min-width:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:20px 22px;min-width:0}
+.stats{margin-top:24px}
+h2{margin:0;font:600 17px/1.3 var(--mono);font-stretch:87.5%;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
+.count{font:500 12px var(--mono);color:var(--ink-2);border:1px solid var(--axis);border-radius:3px;padding:1px 7px}
+.note{margin:6px 0 14px;color:var(--ink-2);font-size:14px;max-width:72ch}
+.note.warn{display:flex;gap:9px;align-items:baseline;color:var(--ink)}
+.note.warn svg{flex:none;width:11px;height:11px;fill:var(--med)}
+.muted{color:var(--ink-3)}
+.empty{color:var(--ink-2);margin:8px 0 0}
+
+.chart{position:relative;width:100%;min-height:120px}
+.chart-timeline{height:300px}
+.chart-spike{height:220px}
+.chart svg{display:block;width:100%;height:100%;overflow:visible}
+.chart text{font-family:var(--mono);font-size:11px;fill:var(--ink-3);font-variant-numeric:tabular-nums}
+.chart .grid line{stroke:var(--line);stroke-width:1}
+.chart .base{stroke:var(--axis);stroke-width:1}
+.chart .area{fill:var(--wash)}
+.chart .lineS{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.chart .band{opacity:.16}
+.chart .mk text{font-size:11px;fill:var(--ink)}
+.chart .mk-hit{fill:transparent;cursor:pointer}
+.chart .mk:focus-visible{outline:none}
+.chart .mk:focus-visible .mk-hit{stroke:var(--accent);stroke-width:1.5}
+.chart .xh{stroke:var(--ink-2);stroke-width:1}
+.chart .dot{fill:var(--accent);stroke:var(--panel);stroke-width:2}
+.chart .ref{stroke:var(--ink-2);stroke-width:1.5;stroke-dasharray:6 4;fill:none}
+.chart .col{fill:#2c4250}
+.chart .col.hot{fill:var(--accent)}
+.chart .col.on{fill:#d6f6fb}
+.sev-fill-critical,.sev-fill-high{fill:var(--crit);color:var(--crit)}
+.sev-fill-medium{fill:var(--med);color:var(--med)} .sev-fill-low{fill:var(--low);color:var(--low)}
+
+.tableview{margin-top:10px}
+.tableview summary{cursor:pointer;color:var(--ink-2);font-size:13px;width:max-content;max-width:100%}
+.tablewrap{overflow-x:auto;max-width:100%}
+.tablewrap.scroll{max-height:260px;overflow-y:auto;margin-top:8px}
+table.grid{border-collapse:collapse;width:100%;font-size:13px}
+.grid th{text-align:left;font:500 12px/1.3 var(--sans);color:var(--ink-2);padding:8px 12px 8px 0;border-bottom:1px solid var(--axis);vertical-align:bottom}
+.grid td{padding:9px 12px 9px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+.grid td.r{min-width:9ch}
+.grid .n{text-align:right}
+.grid td.t{color:var(--ink-2);white-space:nowrap;font-size:12px;line-height:1.45}
+code.ip{font-size:13px;color:var(--accent);white-space:nowrap}
+
+.sev{display:inline-flex;align-items:center;gap:6px;font:600 11.5px/1 var(--mono);padding:4px 8px 4px 7px;border-radius:3px;border:1px solid;white-space:nowrap}
+.sev svg{width:11px;height:11px;fill:currentColor;flex:none}
+.sev-critical{background:var(--crit);border-color:var(--crit);color:#1c0707}
+.sev-high{color:var(--crit);border-color:rgba(255,107,107,.55);background:rgba(255,107,107,.08)}
+.sev-medium{color:var(--med);border-color:rgba(242,193,78,.5);background:rgba(242,193,78,.07)}
+.sev-low{color:var(--low);border-color:rgba(157,176,196,.45)}
+
+.col-side{min-width:0}
+.col-side>h2{margin-top:2px}
+.incs{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.inc{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--low);border-radius:4px;padding:14px 16px}
+.inc-critical,.inc-high{border-left-color:var(--crit)} .inc-medium{border-left-color:var(--med)}
+.inc:target{outline:1px solid var(--accent)}
+.inc-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.inc-head time{font-size:12px;color:var(--ink-2)}
+.inc h3{margin:10px 0 4px;font:600 15px/1.35 var(--sans)}
+.ips{display:flex;flex-wrap:wrap;gap:4px 12px;margin-bottom:4px}
+.inc .line{margin:4px 0 0;color:var(--ink-2);font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.inc .line.alert{color:var(--ink);font-weight:500}
+.inc .line.alert::before{content:"";display:inline-block;width:8px;height:8px;background:var(--crit);margin-right:7px;vertical-align:1px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{font:400 12px/1.2 var(--mono);color:var(--ink);background:var(--panel-2);border:1px solid var(--line);border-radius:3px;padding:4px 7px;overflow-wrap:anywhere}
+.chip b{font-weight:500;color:var(--ink-3);margin-left:6px}
+.ua{flex-basis:100%;margin:4px 0 0;font:400 12px/1.5 var(--mono);color:var(--ink-2);overflow-wrap:anywhere}
+.ua span{font-family:var(--sans);color:var(--ink-3);margin-right:6px}
+
+.tabs{border:1px solid var(--line);border-radius:4px;background:var(--bg)}
+.tablist{display:flex;gap:2px;border-bottom:1px solid var(--line);padding:6px 6px 0}
+.tablist button{font:500 13px var(--mono);background:none;border:0;color:var(--ink-2);padding:8px 12px;border-bottom:2px solid transparent;cursor:pointer}
+.tablist button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
+.tablist .copy{margin-left:auto;border:1px solid var(--axis);border-radius:3px;margin-bottom:6px;padding:6px 12px;color:var(--ink)}
+.tablist .copy:hover{border-color:var(--accent)}
+.tabs pre,pre.code{margin:0;padding:14px 16px;overflow-x:auto;font:400 12.5px/1.65 var(--mono);color:var(--ink)}
+pre.code{background:var(--bg);border:1px solid var(--line);border-radius:4px;color:var(--ink-2);white-space:pre-wrap;overflow-wrap:anywhere}
+
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;align-items:start}
+.stack{display:grid;gap:24px;min-width:0}
+.stats .panel h2{margin-bottom:14px}
+.bars{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.bars li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"l x v" "b b b";column-gap:10px;row-gap:5px;align-items:baseline}
+.bl{grid-area:l;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.bl.mono{font-family:var(--mono);font-size:12.5px}
+.bv{grid-area:v;font:500 12.5px var(--mono);font-variant-numeric:tabular-nums;text-align:right}
+.bx{grid-area:x;font:400 11.5px var(--mono);color:var(--ink-3);text-align:right;white-space:nowrap}
+.bt{grid-area:b;height:6px;background:var(--panel-2);border-radius:2px;overflow:hidden}
+.bt span{display:block;height:100%;background:var(--accent);border-radius:0 2px 2px 0;min-width:2px}
+ul.plain{margin:0;padding:0 0 0 18px;color:var(--ink-2);font-size:14px}
+ul.plain li{margin:4px 0}
+ul.plain li span{font-family:var(--mono);font-size:12.5px;color:var(--ink);margin-right:4px}
+
+.foot{padding-top:28px;padding-bottom:40px;color:var(--ink-3);font-size:13px}
+.tip{position:fixed;z-index:10;pointer-events:none;background:#121e27;border:1px solid var(--axis);border-radius:4px;
+  padding:8px 10px;font:400 12px/1.45 var(--mono);color:var(--ink-2);max-width:280px;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+.tip b{display:block;font-size:15px;font-weight:600;color:var(--ink)}
+.tip .k{display:inline-block;width:12px;height:2px;background:var(--accent);vertical-align:3px;margin-right:6px}
+
+@media (max-width:1180px){
+  .split{grid-template-columns:minmax(0,1fr)}
+  .col-side{order:-1}
+  .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .kpi:nth-child(4){border-left:0;padding-left:0}
+  .kpi:nth-child(n+4){border-top:1px solid var(--line)}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:720px){
+  .wrap{padding-left:16px;padding-right:16px}
+  .gen{margin-left:0;flex-basis:100%;font-size:11px}
+  .top-row{gap:10px;padding-top:14px}
+  .host{font-size:12px;padding:1px 6px}
+  .cmd{font-size:12px;padding-bottom:12px}
+  h1{font-size:26px}
+  .intro{padding-top:24px}
+  .lead{font-size:15px}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi,.kpi+.kpi{padding:12px 10px 12px 0;border-left:0}
+  .kpi:nth-child(even){padding-left:14px;border-left:1px solid var(--line)}
+  .kpi:nth-child(n+3){border-top:1px solid var(--line)}
+  .kpi:nth-child(4){padding-left:14px;border-left:1px solid var(--line)}
+  .kpi dd{font-size:20px}
+  .panel{padding:16px 14px}
+  .stats{grid-template-columns:minmax(0,1fr)}
+  .chart-timeline{height:240px}
+  .grid th,.grid td{padding-right:10px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media (forced-colors:active){.bt span,.cursor{background:CanvasText}.sev{border-color:CanvasText}}
+@media print{body{background:#fff;color:#000}.panel,.inc{border-color:#999}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-row">
+    <span class="brand">logsift<span class="cursor" aria-hidden="true"></span></span>
+    <span class="ver">1.0.0</span>
+    <span class="host">kvitka-shop.example</span>
+    <span class="gen">Сформовано 2026-12-21 21:08</span>
+  </div>
+  <div class="wrap"><pre class="cmd"><span class="prompt" aria-hidden="true">$ </span>python analyze.py sample_logs/access.log* --auth sample_logs/auth.log --blocklist --json report.json --out examples</pre></div>
+</header>
+<main class="wrap">
+  <div class="intro">
+    <h1>Звіт аналізу логів</h1>
+    <p class="period"><time>2026-12-14 00:00 – 2026-12-17 23:55</time></p>
+    <p class="lead">Проаналізовано access.log, access.log.1, access.log.2.gz, access.log.3.gz, auth.log. Спершу інциденти, які варто перевірити вручну, далі загальна статистика трафіку.</p>
+  </div>
+  <dl class="kpis"><div class="kpi"><dd>57 885</dd><dt>запитів</dt></div><div class="kpi"><dd>851</dd><dt>унікальних IP</dt></div><div class="kpi"><dd>1,2 ГБ</dd><dt>передано</dt></div><div class="kpi"><dd>2,1%</dd><dt>відповідей 4xx/5xx</dt></div><div class="kpi kpi-inc"><dd>5 <span class="sevline"><span class="mini m-critical" title="критичний"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 0.5h4L11.5 4v4L8 11.5H4L0.5 8V4z"/></svg>1<span class="vh"> критичний</span></span><span class="mini m-high" title="високий"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 0.8L11.6 11H0.4z"/></svg>3<span class="vh"> високий</span></span><span class="mini m-medium" title="середній"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 0.4L11.6 6 6 11.6 0.4 6z"/></svg>1<span class="vh"> середній</span></span></span></dd><dt>інцидентів</dt></div><div class="kpi"><dd>5</dd><dt>IP до перевірки</dt></div></dl>
+
+  <div class="split">
+    <div class="col-main">
+      <section class="panel" aria-labelledby="h-timeline">
+        <h2 id="h-timeline">Запити по годинах</h2>
+        <p class="note">Кількість запитів за кожну годину. Позначки над графіком показують інциденти.</p>
+        <div class="chart chart-timeline" id="chart-timeline" role="img" aria-label="Графік: запити по годинах з 2026-12-14 00:00 по 2026-12-17 23:55, максимум 5 507 за годину."></div>
+        <details class="tableview"><summary>Показати таблицю значень</summary>
+          <div class="tablewrap scroll"><table class="grid"><thead><tr><th scope="col">година</th>
+          <th scope="col" class="n">запитів</th><th scope="col" class="n">4xx/5xx</th></tr></thead>
+          <tbody><tr><td class="t">2026-12-14 00:00</td><td class="n">62</td><td class="n">0</td></tr><tr><td class="t">2026-12-14 01:00</td><td class="n">159</td><td class="n">1</td></tr><tr><td class="t">2026-12-14 02:00</td><td class="n">171</td><td class="n">0</td></tr><tr><td class="t">2026-12-14 03:00</td><td class="n">104</td><td class="n">1</td></tr><tr><td class="t">2026-12-14 04:00</td><td class="n">221</td><td class="n">3</td></tr><tr><td class="t">2026-12-14 05:00</td><td class="n">135</td><td class="n">0</td></tr><tr><td class="t">2026-12-14 06:00</td><td class="n">122</td><td class="n">0</td></tr><tr><td class="t">2026-12-14 07:00</td><td class="n">277</td><td class="n">1</td></tr><tr><td class="t">2026-12-14 08:00</td><td class="n">381</td><td class="n">0</td></tr><tr><td class="t">2026-12-14 09:00</td><td class="n">899</td><td class="n">2</td></tr><tr><td class="t">2026-12-14 10:00</td><td class="n">662</td><td class="n">2</td></tr><tr><td class="t">2026-12-14 11:00</td><td class="n">468</td><td class="n">3</td></tr><tr><td class="t">2026-12-14 12:00</td><td class="n">697</td><td class="n">0</td></tr><tr><td class="t">2026-12-14 13:00</td><td class="n">894</td><td class="n">1</td></tr><tr><td class="t">2026-12-14 14:00</td><td class="n">715</td><td class="n">142</td></tr><tr><td class="t">2026-12-14 15:00</td><td class="n">427</td><td class="n">0</td></tr><tr><td class="t">2026-12-14 16:00</td><td class="n">392</td><td class="n">0</td></tr><tr><td class="t">2026-12-14 17:00</td><td class="n">494</td><td class="n">1</td></tr><tr><td class="t">2026-12-14 18:00</td><td class="n">720</td><td class="n">1</td></tr><tr><td class="t">2026-12-14 19:00</td><td class="n">1 246</td><td class="n">8</td></tr><tr><td class="t">2026-12-14 20:00</td><td class="n">1 265</td><td class="n">8</td></tr><tr><td class="t">2026-12-14 21:00</td><td class="n">1 242</td><td class="n">5</td></tr><tr><td class="t">2026-12-14 22:00</td><td class="n">558</td><td class="n">0</td></tr><tr><td class="t">2026-12-14 23:00</td><td class="n">446</td><td class="n">3</td></tr><tr><td class="t">2026-12-15 00:00</td><td class="n">120</td><td class="n">0</td></tr><tr><td class="t">2026-12-15 01:00</td><td class="n">111</td><td class="n">0</td></tr><tr><td class="t">2026-12-15 02:00</td><td class="n">155</td><td class="n">2</td></tr><tr><td class="t">2026-12-15 03:00</td><td class="n">142</td><td class="n">1</td></tr><tr><td class="t">2026-12-15 04:00</td><td class="n">114</td><td class="n">0</td></tr><tr><td class="t">2026-12-15 05:00</td><td class="n">152</td><td class="n">0</td></tr><tr><td class="t">2026-12-15 06:00</td><td class="n">203</td><td class="n">2</td></tr><tr><td class="t">2026-12-15 07:00</td><td class="n">353</td><td class="n">2</td></tr><tr><td class="t">2026-12-15 08:00</td><td class="n">381</td><td class="n">1</td></tr><tr><td class="t">2026-12-15 09:00</td><td class="n">614</td><td class="n">1</td></tr><tr><td class="t">2026-12-15 10:00</td><td class="n">568</td><td class="n">1</td></tr><tr><td class="t">2026-12-15 11:00</td><td class="n">782</td><td class="n">8</td></tr><tr><td class="t">2026-12-15 12:00</td><td class="n">791</td><td class="n">5</td></tr><tr><td class="t">2026-12-15 13:00</td><td class="n">865</td><td class="n">0</td></tr><tr><td class="t">2026-12-15 14:00</td><td class="n">574</td><td class="n">3</td></tr><tr><td class="t">2026-12-15 15:00</td><td class="n">332</td><td class="n">0</td></tr><tr><td class="t">2026-12-15 16:00</td><td class="n">434</td><td class="n">0</td></tr><tr><td class="t">2026-12-15 17:00</td><td class="n">617</td><td class="n">0</td></tr><tr><td class="t">2026-12-15 18:00</td><td class="n">1 055</td><td class="n">3</td></tr><tr><td class="t">2026-12-15 19:00</td><td class="n">1 406</td><td class="n">2</td></tr><tr><td class="t">2026-12-15 20:00</td><td class="n">1 464</td><td class="n">0</td></tr><tr><td class="t">2026-12-15 21:00</td><td class="n">774</td><td class="n">1</td></tr><tr><td class="t">2026-12-15 22:00</td><td class="n">749</td><td class="n">0</td></tr><tr><td class="t">2026-12-15 23:00</td><td class="n">263</td><td class="n">2</td></tr><tr><td class="t">2026-12-16 00:00</td><td class="n">162</td><td class="n">0</td></tr><tr><td class="t">2026-12-16 01:00</td><td class="n">210</td><td class="n">0</td></tr><tr><td class="t">2026-12-16 02:00</td><td class="n">380</td><td class="n">231</td></tr><tr><td class="t">2026-12-16 03:00</td><td class="n">127</td><td class="n">0</td></tr><tr><td class="t">2026-12-16 04:00</td><td class="n">162</td><td class="n">0</td></tr><tr><td class="t">2026-12-16 05:00</td><td class="n">238</td><td class="n">0</td></tr><tr><td class="t">2026-12-16 06:00</td><td class="n">219</td><td class="n">0</td></tr><tr><td class="t">2026-12-16 07:00</td><td class="n">365</td><td class="n">0</td></tr><tr><td class="t">2026-12-16 08:00</td><td class="n">559</td><td class="n">4</td></tr><tr><td class="t">2026-12-16 09:00</td><td class="n">561</td><td class="n">1</td></tr><tr><td class="t">2026-12-16 10:00</td><td class="n">727</td><td class="n">2</td></tr><tr><td class="t">2026-12-16 11:00</td><td class="n">715</td><td class="n">5</td></tr><tr><td class="t">2026-12-16 12:00</td><td class="n">891</td><td class="n">2</td></tr><tr><td class="t">2026-12-16 13:00</td><td class="n">871</td><td class="n">0</td></tr><tr><td class="t">2026-12-16 14:00</td><td class="n">476</td><td class="n">0</td></tr><tr><td class="t">2026-12-16 15:00</td><td class="n">299</td><td class="n">3</td></tr><tr><td class="t">2026-12-16 16:00</td><td class="n">253</td><td class="n">0</td></tr><tr><td class="t">2026-12-16 17:00</td><td class="n">479</td><td class="n">1</td></tr><tr><td class="t">2026-12-16 18:00</td><td class="n">1 045</td><td class="n">1</td></tr><tr><td class="t">2026-12-16 19:00</td><td class="n">1 461</td><td class="n">1</td></tr><tr><td class="t">2026-12-16 20:00</td><td class="n">1 422</td><td class="n">3</td></tr><tr><td class="t">2026-12-16 21:00</td><td class="n">1 125</td><td class="n">6</td></tr><tr><td class="t">2026-12-16 22:00</td><td class="n">561</td><td class="n">3</td></tr><tr><td class="t">2026-12-16 23:00</td><td class="n">310</td><td class="n">1</td></tr><tr><td class="t">2026-12-17 00:00</td><td class="n">122</td><td class="n">0</td></tr><tr><td class="t">2026-12-17 01:00</td><td class="n">166</td><td class="n">2</td></tr><tr><td class="t">2026-12-17 02:00</td><td class="n">257</td><td class="n">0</td></tr><tr><td class="t">2026-12-17 03:00</td><td class="n">211</td><td class="n">1</td></tr><tr><td class="t">2026-12-17 04:00</td><td class="n">155</td><td class="n">0</td></tr><tr><td class="t">2026-12-17 05:00</td><td class="n">100</td><td class="n">5</td></tr><tr><td class="t">2026-12-17 06:00</td><td class="n">196</td><td class="n">1</td></tr><tr><td class="t">2026-12-17 07:00</td><td class="n">383</td><td class="n">4</td></tr><tr><td class="t">2026-12-17 08:00</td><td class="n">400</td><td class="n">1</td></tr><tr><td class="t">2026-12-17 09:00</td><td class="n">481</td><td class="n">0</td></tr><tr><td class="t">2026-12-17 10:00</td><td class="n">904</td><td class="n">2</td></tr><tr><td class="t">2026-12-17 11:00</td><td class="n">5 507</td><td class="n">671</td></tr><tr><td class="t">2026-12-17 12:00</td><td class="n">1 112</td><td class="n">0</td></tr><tr><td class="t">2026-12-17 13:00</td><td class="n">884</td><td class="n">1</td></tr><tr><td class="t">2026-12-17 14:00</td><td class="n">566</td><td class="n">3</td></tr><tr><td class="t">2026-12-17 15:00</td><td class="n">309</td><td class="n">1</td></tr><tr><td class="t">2026-12-17 16:00</td><td class="n">373</td><td class="n">0</td></tr><tr><td class="t">2026-12-17 17:00</td><td class="n">633</td><td class="n">0</td></tr><tr><td class="t">2026-12-17 18:00</td><td class="n">1 168</td><td class="n">6</td></tr><tr><td class="t">2026-12-17 19:00</td><td class="n">1 174</td><td class="n">2</td></tr><tr><td class="t">2026-12-17 20:00</td><td class="n">1 321</td><td class="n">9</td></tr><tr><td class="t">2026-12-17 21:00</td><td class="n">1 168</td><td class="n">2</td></tr><tr><td class="t">2026-12-17 22:00</td><td class="n">645</td><td class="n">3</td></tr><tr><td class="t">2026-12-17 23:00</td><td class="n">256</td><td class="n">0</td></tr></tbody></table></div></details>
+      </section>
+      <section class="panel" aria-labelledby="h-spike"><h2 id="h-spike">Сплеск зблизька</h2><p class="note">Запити за хвилину навколо сплеску. Пунктир показує базову лінію: медіану попередніх 60 хв.</p><div class="chart chart-spike" id="chart-spike" role="img" aria-label="пік: 843/хв, зазвичай 14/хв (×58); тривалість 9 хв, запитів: 4 889"></div></section>
+      <section class="panel" aria-labelledby="h-flagged">
+        <h2 id="h-flagged">IP до перевірки <span class="count">5</span></h2>
+        <p class="note">Зведення по кожній адресі. Той самий список у flagged_ips.csv.</p>
+        <div class="tablewrap"><table class="grid"><thead><tr><th scope="col">IP</th><th scope="col">рівень</th><th scope="col">причини</th><th scope="col" class="n">запитів</th><th scope="col" class="n">SSH-помилок</th><th scope="col" class="n">404 службових</th><th scope="col">коли</th></tr></thead><tbody><tr><td><code class="ip">2001:db8:bad:7::17</code></td><td><span class="sev sev-critical"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 0.5h4L11.5 4v4L8 11.5H4L0.5 8V4z"/></svg>критичний</span></td><td class="r">сканер, UA‑сканер</td><td class="n">234</td><td class="n">0</td><td class="n">203</td><td class="t">2026-12-16<br>02:05–02:11</td></tr><tr><td><code class="ip">198.51.100.23</code></td><td><span class="sev sev-high"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 0.8L11.6 11H0.4z"/></svg>високий</span></td><td class="r">сплеск</td><td class="n">2 410</td><td class="n">0</td><td class="n">0</td><td class="t">2026-12-17<br>11:02–11:10</td></tr><tr><td><code class="ip">198.51.100.24</code></td><td><span class="sev sev-high"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 0.8L11.6 11H0.4z"/></svg>високий</span></td><td class="r">сплеск</td><td class="n">1 357</td><td class="n">0</td><td class="n">0</td><td class="t">2026-12-17<br>11:02–11:10</td></tr><tr><td><code class="ip">203.0.113.66</code></td><td><span class="sev sev-high"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 0.8L11.6 11H0.4z"/></svg>високий</span></td><td class="r">SSH</td><td class="n">0</td><td class="n">1 079</td><td class="n">0</td><td class="t">2026-12-15<br>03:12–03:48</td></tr><tr><td><code class="ip">192.0.2.147</code></td><td><span class="sev sev-high"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 0.8L11.6 11H0.4z"/></svg>високий</span></td><td class="r">сканер</td><td class="n">139</td><td class="n">0</td><td class="n">134</td><td class="t">2026-12-14<br>14:22–14:27</td></tr></tbody></table></div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-block">
+        <h2 id="h-block">Готовий блок-лист</h2>
+        <p class="note warn"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 0.4L11.6 6 6 11.6 0.4 6z"/></svg>Скопіюйте лише ті адреси, які ви перевірили. Блокування за IP не зупинить того, хто змінить адресу.</p>
+        <div class="tabs" data-tabs><div class="tablist" role="tablist"><button role="tab" aria-selected="true" aria-controls="bl-nginx" id="tab-nginx">nginx (deny)</button><button role="tab" aria-selected="false" aria-controls="bl-ipset" id="tab-ipset" tabindex="-1">ipset</button><button class="copy" type="button" data-copy data-label="Копіювати" data-done="Скопійовано">Копіювати</button></div><pre role="tabpanel" id="bl-nginx" aria-labelledby="tab-nginx" tabindex="0"><code># logsift 1.0.0 blocklist, generated 2026-12-21 21:08
+# REVIEW BEFORE USE. Include inside an http/server/location block:
+#   include /etc/nginx/conf.d/blocklist-nginx.conf;
+# Then check and reload: nginx -t &amp;&amp; systemctl reload nginx
+deny 2001:db8:bad:7::17;  # critical: path_scan, scanner_ua
+deny 198.51.100.23;  # high: spike
+deny 198.51.100.24;  # high: spike
+deny 203.0.113.66;  # high: ssh_bruteforce
+deny 192.0.2.147;  # high: path_scan
+</code></pre><pre role="tabpanel" id="bl-ipset" aria-labelledby="tab-ipset" tabindex="0" hidden><code># logsift 1.0.0 blocklist, generated 2026-12-21 21:08
+# REVIEW BEFORE USE. Load with: ipset restore -exist &lt; blocklist-ipset.txt
+# Then drop the set in the firewall, e.g.: iptables -I INPUT -m set --match-set logsift-block src -j DROP
+#                                     ip6tables -I INPUT -m set --match-set logsift-block6 src -j DROP
+# For fail2ban instead: fail2ban-client set &lt;jail&gt; banip &lt;IP&gt;
+create logsift-block hash:ip family inet -exist
+create logsift-block6 hash:ip family inet6 -exist
+add logsift-block 198.51.100.23 -exist
+add logsift-block 198.51.100.24 -exist
+add logsift-block 203.0.113.66 -exist
+add logsift-block 192.0.2.147 -exist
+add logsift-block6 2001:db8:bad:7::17 -exist
+</code></pre></div>
+      </section>
+
+    </div>
+    <section class="col-side" aria-labelledby="h-inc">
+      <h2 id="h-inc">Інциденти <span class="count">5</span></h2>
+      <p class="note">Відсортовано за серйозністю. Кожен рядок пояснює, що саме спрацювало.</p>
+      <ol class="incs"><li class="inc inc-critical" id="inc-0"><div class="inc-head"><span class="sev sev-critical"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 0.5h4L11.5 4v4L8 11.5H4L0.5 8V4z"/></svg>критичний</span><time>2026-12-16 02:05–02:11</time></div><h3>Сканування службових шляхів</h3><div class="ips"><code class="ip">2001:db8:bad:7::17</code></div><p class="line">відповідей 404 на службові шляхи: 203, різних шляхів: 71; /.env, /.env.bak, /.env.local, /.env.old +4</p><p class="line alert">Відповідь 200 на: /.git/HEAD, /.git/config</p><div class=chips><span class="chip">/.env</span><span class="chip">/.env.bak</span><span class="chip">/.env.local</span><span class="chip">/.env.old</span><span class="chip">/.env.production</span><span class="chip">/.gitignore</span><p class="ua"><span>User-Agent</span> Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0 Safari/537.36 Nuclei - Open-source project (gi…</p></div></li><li class="inc inc-high" id="inc-1"><div class="inc-head"><span class="sev sev-high"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 0.8L11.6 11H0.4z"/></svg>високий</span><time>2026-12-14 14:22–14:27</time></div><h3>Сканування службових шляхів</h3><div class="ips"><code class="ip">192.0.2.147</code></div><p class="line">відповідей 404 на службові шляхи: 134, різних шляхів: 133; /.env, /.env.bak, /.env.local, /.env.old +4</p><div class=chips><span class="chip">/.env</span><span class="chip">/.env.bak</span><span class="chip">/.env.local</span><span class="chip">/.env.old</span><span class="chip">/.env.production</span><span class="chip">/.ENV</span><p class="ua"><span>User-Agent</span> Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36</p></div></li><li class="inc inc-high" id="inc-2"><div class="inc-head"><span class="sev sev-high"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 0.8L11.6 11H0.4z"/></svg>високий</span><time>2026-12-15 03:12–03:48</time></div><h3>Підбір пароля SSH</h3><div class="ips"><code class="ip">203.0.113.66</code></div><p class="line">невдалих входів: 1 079, максимум 319 за 10 хв; логіни: root, admin, ubuntu, test, git +1</p><div class=chips><span class="chip">root<b>×413</b></span><span class="chip">admin<b>×164</b></span><span class="chip">ubuntu<b>×122</b></span><span class="chip">test<b>×77</b></span><span class="chip">git<b>×56</b></span><span class="chip">oracle<b>×48</b></span></div></li><li class="inc inc-high" id="inc-3"><div class="inc-head"><span class="sev sev-high"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 0.8L11.6 11H0.4z"/></svg>високий</span><time>2026-12-17 11:02–11:11</time></div><h3>Сплеск запитів</h3><div class="ips"><code class="ip">198.51.100.23</code><code class="ip">198.51.100.24</code></div><p class="line">пік: 843/хв, зазвичай 14/хв (×58); тривалість 9 хв, запитів: 4 889</p><p class="line">основні джерела: 198.51.100.23 49%, 198.51.100.24 28%</p><div class=chips><span class="chip">198.51.100.23<b>49%</b></span><span class="chip">198.51.100.24<b>28%</b></span><span class="chip">198.51.100.25<b>20%</b></span><span class="chip">192.0.2.247<b>1%</b></span></div></li><li class="inc inc-medium" id="inc-4"><div class="inc-head"><span class="sev sev-medium"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 0.4L11.6 6 6 11.6 0.4 6z"/></svg>середній</span><time>2026-12-16 02:05–02:11</time></div><h3>Відомий сканер у User-Agent</h3><div class="ips"><code class="ip">2001:db8:bad:7::17</code></div><p class="line">«nuclei» у User-Agent; запитів: 234, IP: 1</p><div class=chips><p class="ua"><span>User-Agent</span> Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0 Safari/537.36 Nuclei - Open-source project (github.com/projectdisc…</p></div></li></ol>
+    </section>
+  </div>
+
+  <div class="stats">
+    <div class="stack">
+      <section class="panel" aria-labelledby="h-status"><h2 id="h-status">Коди відповідей</h2><ol class="bars"><li><span class="bl mono">200</span><span class="bx">77,2%</span><span class="bv">44 715</span><span class="bt" aria-hidden="true"><span style="width:100.00%"></span></span></li><li><span class="bl mono">304</span><span class="bx">20,2%</span><span class="bv">11 710</span><span class="bt" aria-hidden="true"><span style="width:26.19%"></span></span></li><li><span class="bl mono">503</span><span class="bx">1,2%</span><span class="bv">669</span><span class="bt" aria-hidden="true"><span style="width:1.50%"></span></span></li><li><span class="bl mono">404</span><span class="bx">0,8%</span><span class="bv">488</span><span class="bt" aria-hidden="true"><span style="width:1.09%"></span></span></li><li><span class="bl mono">302</span><span class="bx">0,2%</span><span class="bv">144</span><span class="bt" aria-hidden="true"><span style="width:0.32%"></span></span></li><li><span class="bl mono">301</span><span class="bx">0,2%</span><span class="bv">122</span><span class="bt" aria-hidden="true"><span style="width:0.27%"></span></span></li><li><span class="bl mono">401</span><span class="bx">&lt;0,1%</span><span class="bv">33</span><span class="bt" aria-hidden="true"><span style="width:0.07%"></span></span></li><li><span class="bl mono">403</span><span class="bx">&lt;0,1%</span><span class="bv">3</span><span class="bt" aria-hidden="true"><span style="width:0.01%"></span></span></li><li><span class="bl mono">400</span><span class="bx">&lt;0,1%</span><span class="bv">1</span><span class="bt" aria-hidden="true"><span style="width:0.00%"></span></span></li></ol></section>
+      <section class="panel" aria-labelledby="h-bw"><h2 id="h-bw">Трафік по днях</h2><ol class="bars"><li><span class="bl mono">2026-12-14</span><span class="bx"></span><span class="bv">281,7 МБ</span><span class="bt" aria-hidden="true"><span style="width:75.53%"></span></span></li><li><span class="bl mono">2026-12-15</span><span class="bx"></span><span class="bv">281,1 МБ</span><span class="bt" aria-hidden="true"><span style="width:75.37%"></span></span></li><li><span class="bl mono">2026-12-16</span><span class="bx"></span><span class="bv">294,2 МБ</span><span class="bt" aria-hidden="true"><span style="width:78.88%"></span></span></li><li><span class="bl mono">2026-12-17</span><span class="bx"></span><span class="bv">373,0 МБ</span><span class="bt" aria-hidden="true"><span style="width:100.00%"></span></span></li></ol></section>
+    </div>
+    <section class="panel" aria-labelledby="h-paths"><h2 id="h-paths">Найчастіші шляхи</h2><ol class="bars"><li><span class="bl mono" title="/">/</span><span class="bx">7,6%</span><span class="bv">4 407</span><span class="bt" aria-hidden="true"><span style="width:100.00%"></span></span></li><li><span class="bl mono" title="/search">/search</span><span class="bx">7,3%</span><span class="bv">4 207</span><span class="bt" aria-hidden="true"><span style="width:95.46%"></span></span></li><li><span class="bl mono" title="/static/css/main.3f9a1c.css">/static/css/main.3f9a1c.css</span><span class="bx">6,7%</span><span class="bv">3 900</span><span class="bt" aria-hidden="true"><span style="width:88.50%"></span></span></li><li><span class="bl mono" title="/static/img/logo.svg">/static/img/logo.svg</span><span class="bx">6,7%</span><span class="bv">3 900</span><span class="bt" aria-hidden="true"><span style="width:88.50%"></span></span></li><li><span class="bl mono" title="/static/js/app.81c2e7.js">/static/js/app.81c2e7.js</span><span class="bx">6,7%</span><span class="bv">3 900</span><span class="bt" aria-hidden="true"><span style="width:88.50%"></span></span></li><li><span class="bl mono" title="/favicon.ico">/favicon.ico</span><span class="bx">4,1%</span><span class="bv">2 346</span><span class="bt" aria-hidden="true"><span style="width:53.23%"></span></span></li><li><span class="bl mono" title="/static/img/products/orkhideia-falenopsys-thumb.webp">/static/img/products/orkhideia-falenopsys-thumb.webp</span><span class="bx">1,4%</span><span class="bv">804</span><span class="bt" aria-hidden="true"><span style="width:18.24%"></span></span></li><li><span class="bl mono" title="/static/img/products/bukiet-ranok-thumb.webp">/static/img/products/bukiet-ranok-thumb.webp</span><span class="bx">1,4%</span><span class="bv">800</span><span class="bt" aria-hidden="true"><span style="width:18.15%"></span></span></li><li><span class="bl mono" title="/static/img/products/gerbery-yaskravi-thumb.webp">/static/img/products/gerbery-yaskravi-thumb.webp</span><span class="bx">1,4%</span><span class="bv">790</span><span class="bt" aria-hidden="true"><span style="width:17.93%"></span></span></li><li><span class="bl mono" title="/static/img/products/nartsysy-zhovti-thumb.webp">/static/img/products/nartsysy-zhovti-thumb.webp</span><span class="bx">1,4%</span><span class="bv">788</span><span class="bt" aria-hidden="true"><span style="width:17.88%"></span></span></li></ol></section>
+    <section class="panel" aria-labelledby="h-404"><h2 id="h-404">Найчастіші 404</h2><ol class="bars"><li><span class="bl mono" title="/vendor/phpunit/phpunit/src/Util/PHP/eval-stdin.php">/vendor/phpunit/phpunit/src/Util/PHP/eval-stdin.php</span><span class="bx"></span><span class="bv">19</span><span class="bt" aria-hidden="true"><span style="width:100.00%"></span></span></li><li><span class="bl mono" title="/admin/">/admin/</span><span class="bx"></span><span class="bv">15</span><span class="bt" aria-hidden="true"><span style="width:78.95%"></span></span></li><li><span class="bl mono" title="/wp-admin/setup-config.php">/wp-admin/setup-config.php</span><span class="bx"></span><span class="bv">15</span><span class="bt" aria-hidden="true"><span style="width:78.95%"></span></span></li><li><span class="bl mono" title="/.env">/.env</span><span class="bx"></span><span class="bv">15</span><span class="bt" aria-hidden="true"><span style="width:78.95%"></span></span></li><li><span class="bl mono" title="/phpmyadmin/">/phpmyadmin/</span><span class="bx"></span><span class="bv">14</span><span class="bt" aria-hidden="true"><span style="width:73.68%"></span></span></li><li><span class="bl mono" title="/xmlrpc.php">/xmlrpc.php</span><span class="bx"></span><span class="bv">14</span><span class="bt" aria-hidden="true"><span style="width:73.68%"></span></span></li><li><span class="bl mono" title="/.git/config">/.git/config</span><span class="bx"></span><span class="bv">13</span><span class="bt" aria-hidden="true"><span style="width:68.42%"></span></span></li><li><span class="bl mono" title="/wp-login.php">/wp-login.php</span><span class="bx"></span><span class="bv">13</span><span class="bt" aria-hidden="true"><span style="width:68.42%"></span></span></li><li><span class="bl mono" title="/boaform/admin/formLogin">/boaform/admin/formLogin</span><span class="bx"></span><span class="bv">10</span><span class="bt" aria-hidden="true"><span style="width:52.63%"></span></span></li><li><span class="bl mono" title="/product/bukiet-litnii">/product/bukiet-litnii</span><span class="bx"></span><span class="bv">10</span><span class="bt" aria-hidden="true"><span style="width:52.63%"></span></span></li></ol></section>
+    <section class="panel" aria-labelledby="h-ips"><h2 id="h-ips">Найактивніші IP</h2><ol class="bars"><li><span class="bl mono">192.0.2.247</span><span class="bx">132,2 МБ</span><span class="bv">5 668</span><span class="bt" aria-hidden="true"><span style="width:100.00%"></span></span></li><li><span class="bl mono">198.51.100.203</span><span class="bx">53,7 МБ</span><span class="bv">2 432</span><span class="bt" aria-hidden="true"><span style="width:42.91%"></span></span></li><li><span class="bl mono">198.51.100.23</span><span class="bx">35,3 МБ</span><span class="bv">2 410</span><span class="bt" aria-hidden="true"><span style="width:42.52%"></span></span></li><li><span class="bl mono">203.0.113.27</span><span class="bx">34,8 МБ</span><span class="bv">1 571</span><span class="bt" aria-hidden="true"><span style="width:27.72%"></span></span></li><li><span class="bl mono">198.51.100.24</span><span class="bx">19,8 МБ</span><span class="bv">1 357</span><span class="bt" aria-hidden="true"><span style="width:23.94%"></span></span></li><li><span class="bl mono">198.51.100.200</span><span class="bx">0 Б</span><span class="bv">1 152</span><span class="bt" aria-hidden="true"><span style="width:20.32%"></span></span></li><li><span class="bl mono">198.51.100.25</span><span class="bx">14,1 МБ</span><span class="bv">973</span><span class="bt" aria-hidden="true"><span style="width:17.17%"></span></span></li><li><span class="bl mono">203.0.113.80</span><span class="bx">20,5 МБ</span><span class="bv">888</span><span class="bt" aria-hidden="true"><span style="width:15.67%"></span></span></li><li><span class="bl mono">198.51.100.254</span><span class="bx">9,6 МБ</span><span class="bv">447</span><span class="bt" aria-hidden="true"><span style="width:7.89%"></span></span></li><li><span class="bl mono">203.0.113.125</span><span class="bx">9,2 МБ</span><span class="bv">414</span><span class="bt" aria-hidden="true"><span style="width:7.30%"></span></span></li></ol></section>
+    <section class="panel" aria-labelledby="h-ua"><h2 id="h-ua">User-Agent</h2><ol class="bars"><li><span class="bl mono" title="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36">Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/1…</span><span class="bx">29,5%</span><span class="bv">17 082</span><span class="bt" aria-hidden="true"><span style="width:100.00%"></span></span></li><li><span class="bl mono" title="Mozilla/5.0 (Linux; Android 14; SM-A546B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36">Mozilla/5.0 (Linux; Android 14; SM-A546B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/1…</span><span class="bx">19,3%</span><span class="bv">11 175</span><span class="bt" aria-hidden="true"><span style="width:65.42%"></span></span></li><li><span class="bl mono" title="Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1">Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like …</span><span class="bx">13,1%</span><span class="bv">7 589</span><span class="bt" aria-hidden="true"><span style="width:44.43%"></span></span></li><li><span class="bl mono" title="python-requests/2.32.3">python-requests/2.32.3</span><span class="bx">8,2%</span><span class="bv">4 740</span><span class="bt" aria-hidden="true"><span style="width:27.75%"></span></span></li><li><span class="bl mono" title="Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0">Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0</span><span class="bx">8,0%</span><span class="bv">4 650</span><span class="bt" aria-hidden="true"><span style="width:27.22%"></span></span></li><li><span class="bl mono" title="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0">Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/1…</span><span class="bx">5,6%</span><span class="bv">3 215</span><span class="bt" aria-hidden="true"><span style="width:18.82%"></span></span></li><li><span class="bl mono" title="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15">Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) …</span><span class="bx">5,4%</span><span class="bv">3 114</span><span class="bt" aria-hidden="true"><span style="width:18.23%"></span></span></li><li><span class="bl mono" title="Mozilla/5.0 (Linux; Android 13; SAMSUNG SM-G991B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/26.0 Chrome/122.0.0.0 Mobile Safari/537.36">Mozilla/5.0 (Linux; Android 13; SAMSUNG SM-G991B) AppleWebKit/537.36 (KHTML, like Gecko) …</span><span class="bx">4,2%</span><span class="bv">2 449</span><span class="bt" aria-hidden="true"><span style="width:14.34%"></span></span></li></ol></section>
+    <div class="stack">
+      <section class="panel" aria-labelledby="h-parse"><h2 id="h-parse">Якість даних</h2>
+        <ul class="plain"><li><span>access.log, access.log.1, access.log.2.gz, access.log.3.gz</span> розібрано 57 885, пропущено пошкоджених: 7</li><li><span>auth.log</span> auth.log: подій SSH 1 662, пошкоджених 1</li></ul><p class="note">Рядки, які не відповідають формату combined, пропущено й пораховано. Приклади:</p><pre class="code"><code>access.log:967  198.51.100.7 - - [15/Dec/2026:10:14
+access.log:11430  2026/12/15 10:14:22 [error] 1123#1123: *88123 upstream timed out (110: Connection timed out)
+access.log:11850  203.0.113.9 - - [16/Dec/2026:22:01:13 +0200] &quot;GET /catalog/roses HTTP/1.1&quot; 2OO 18311 &quot;-&quot; &quot;Mozilla/5.0&quot;
+access.log.1:885  \x00\x00\x00\x00\x00\x00
+access.log.1:11757  192.0.2.31 - - [15/Dex/2026:10:15:02 +0200] &quot;GET / HTTP/1.1&quot; 200 1024 &quot;-&quot; &quot;-&quot;
+access.log.2.gz:583  192.0.2.200 - - [17/Dec/2026:01:02:03 +0200] GET / HTTP/1.1 200 512
+access.log.2.gz:8731  -- MARK --
+auth.log:1242  Dec 15 03:3</code></pre></section>
+      <section class="panel" aria-labelledby="h-th"><h2 id="h-th">Пороги цього запуску</h2><ul class="plain"><li>SSH: від 10 невдалих входів за 10 хв</li><li>Форма входу: від 20 відповідей 401/403 на POST за 5 хв</li><li>Сканування: від 8 відповідей 404 на службові шляхи</li><li>Сплеск: від 120 запитів/хв і не менше ×4 від медіани попередніх 60 хв</li></ul></section>
+    </div>
+  </div>
+</main>
+<footer class="wrap foot"><p>Звіт згенеровано локально. Дані з логів екрановано перед виведенням.</p></footer>
+<div class="tip" id="tip" role="status" aria-live="polite" hidden></div>
+<script type="application/json" id="logsift-data">{"lang": "uk-UA", "hourly": {"start": 1797206400000, "values": [62, 159, 171, 104, 221, 135, 122, 277, 381, 899, 662, 468, 697, 894, 715, 427, 392, 494, 720, 1246, 1265, 1242, 558, 446, 120, 111, 155, 142, 114, 152, 203, 353, 381, 614, 568, 782, 791, 865, 574, 332, 434, 617, 1055, 1406, 1464, 774, 749, 263, 162, 210, 380, 127, 162, 238, 219, 365, 559, 561, 727, 715, 891, 871, 476, 299, 253, 479, 1045, 1461, 1422, 1125, 561, 310, 122, 166, 257, 211, 155, 100, 196, 383, 400, 481, 904, 5507, 1112, 884, 566, 309, 373, 633, 1168, 1174, 1321, 1168, 645, 256], "errors": [0, 1, 0, 1, 3, 0, 0, 1, 0, 2, 2, 3, 0, 1, 142, 0, 0, 1, 1, 8, 8, 5, 0, 3, 0, 0, 2, 1, 0, 0, 2, 2, 1, 1, 1, 8, 5, 0, 3, 0, 0, 0, 3, 2, 0, 1, 0, 2, 0, 0, 231, 0, 0, 0, 0, 0, 4, 1, 2, 5, 2, 0, 0, 3, 0, 1, 1, 1, 3, 6, 3, 1, 0, 2, 0, 1, 0, 5, 1, 4, 1, 0, 2, 671, 0, 1, 3, 1, 0, 0, 6, 2, 9, 2, 3, 0]}, "incidents": [{"id": "inc-0", "sev": "critical", "kind": "path_scan", "short": "сканер", "start": 1797386741000, "end": 1797387069000, "title": "Сканування службових шляхів", "ips": ["2001:db8:bad:7::17"]}, {"id": "inc-1", "sev": "high", "kind": "path_scan", "short": "сканер", "start": 1797258127000, "end": 1797258470000, "title": "Сканування службових шляхів", "ips": ["192.0.2.147"]}, {"id": "inc-2", "sev": "high", "kind": "ssh_bruteforce", "short": "SSH", "start": 1797304324000, "end": 1797306485000, "title": "Підбір пароля SSH", "ips": ["203.0.113.66"]}, {"id": "inc-3", "sev": "high", "kind": "spike", "short": "сплеск", "start": 1797505320000, "end": 1797505860000, "title": "Сплеск запитів", "ips": ["198.51.100.23", "198.51.100.24"]}, {"id": "inc-4", "sev": "medium", "kind": "scanner_ua", "short": "UA‑сканер", "start": 1797386741000, "end": 1797387069000, "title": "Відомий сканер у User-Agent", "ips": ["2001:db8:bad:7::17"]}], "spike": {"start": 1797502620000, "values": [8, 0, 6, 18, 27, 12, 22, 26, 31, 18, 18, 16, 14, 12, 12, 4, 27, 18, 15, 13, 36, 25, 18, 14, 18, 12, 28, 23, 12, 6, 17, 17, 25, 22, 12, 30, 21, 4, 2, 32, 8, 8, 13, 12, 11, 198, 454, 626, 772, 843, 811, 652, 387, 146, 1, 14, 17, 9, 24, 27, 11, 7, 2, 1, 0, 4, 10, 2, 14, 2, 35, 26, 13, 14, 8, 16, 18, 5, 1, 16, 12, 0, 20, 30, 27, 14, 4, 11, 3, 13, 2, 8, 24, 12, 13, 28, 6, 3, 18], "base": [6.0, 6.0, 6.0, 6.0, 6.0, 6.0, 6.5, 7.0, 7.0, 7.5, 8.0, 8.0, 8.0, 8.0, 8.0, 8.5, 8.5, 9.5, 10.5, 11.5, 12.0, 12.0, 12.0, 12.0, 12.0, 12.5, 12.0, 12.5, 13.5, 13.5, 13.5, 14.0, 14.0, 14.0, 14.0, 14.0, 14.0, 14.5, 14.5, 14.5, 15.0, 14.5, 14.5, 14.5, 14.5, 14.5, 15.0, 15.0, 15.5, 16.5, 17.0, 17.5, 18.0, 18.0, 18.0, 18.0, 17.5, 17.0, 17.0, 17.5, 18.0, 18.0, 18.0, 18.0, 17.5, 17.0, 17.0, 17.0, 16.5, 15.5, 14.5, 14.5, 14.5, 14.5, 14.5, 14.5, 15.5, 15.5, 14.5, 14.0, 15.0, 14.0, 14.0, 14.0, 14.0, 14.0, 14.0, 14.0, 14.0, 14.0, 14.0, 13.5, 13.0, 13.0, 13.0, 13.0, 13.0, 13.0, 13.0], "from": 1797505320000, "to": 1797505860000}, "t": {"requests": "запитів", "perMin": "/хв", "baseline": "базова лінія", "errors": "4xx/5xx", "sev": {"critical": "критичний", "high": "високий", "medium": "середній", "low": "низький"}}}</script>
+<script>
+(function(){
+'use strict';
+var D = JSON.parse(document.getElementById('logsift-data').textContent);
+var NS = 'http://www.w3.org/2000/svg';
+var tip = document.getElementById('tip');
+var fmtN = new Intl.NumberFormat(D.lang);
+var fmtDay = new Intl.DateTimeFormat(D.lang, {weekday:'short', day:'2-digit', month:'2-digit', timeZone:'UTC'});
+var fmtDT = new Intl.DateTimeFormat(D.lang, {weekday:'short', day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit', timeZone:'UTC'});
+var fmtHM = new Intl.DateTimeFormat(D.lang, {hour:'2-digit', minute:'2-digit', timeZone:'UTC'});
+var HOUR = 3600e3, MIN = 60e3;
+var SHAPES = {
+  critical:'M4 0.5h4L11.5 4v4L8 11.5H4L0.5 8V4z', high:'M6 0.8L11.6 11H0.4z',
+  medium:'M6 0.4L11.6 6 6 11.6 0.4 6z', low:'M6 1.6a4.4 4.4 0 1 0 0.01 0z'
+};
+
+function el(name, attrs, parent){
+  var n = document.createElementNS(NS, name);
+  for (var k in attrs) n.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(n);
+  return n;
+}
+function txt(parent, x, y, s, attrs){
+  var n = el('text', Object.assign({x:x, y:y}, attrs || {}), parent);
+  n.textContent = s;
+  return n;
+}
+function niceStep(max, ticks){
+  var raw = max / ticks, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p;
+  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
+}
+function compact(v){ return v >= 10000 ? fmtN.format(Math.round(v/1000)) + 'K' : fmtN.format(v); }
+
+function showTip(lines, x, y){
+  tip.textContent = '';
+  lines.forEach(function(l, i){
+    var n = document.createElement(i === 0 ? 'b' : 'div');
+    if (l.key){ var k = document.createElement('span'); k.className = 'k'; n.appendChild(k); }
+    n.appendChild(document.createTextNode(l.text));
+    tip.appendChild(n);
+  });
+  tip.hidden = false;
+  var w = tip.offsetWidth, h = tip.offsetHeight;
+  var left = x + 14, top = y - h - 12;
+  if (left + w > window.innerWidth - 8) left = x - w - 14;
+  if (left < 8) left = 8;
+  if (top < 8) top = y + 16;
+  tip.style.left = left + 'px'; tip.style.top = top + 'px';
+}
+function hideTip(){ tip.hidden = true; }
+
+function axisY(g, max, x0, x1, y, h){
+  var step = niceStep(max, 4), top = Math.ceil(max / step) * step;
+  var grid = el('g', {'class':'grid'}, g);
+  for (var v = 0; v <= top + 1e-9; v += step){
+    var yy = y + h - v / top * h;
+    if (v > 0) el('line', {x1:x0, x2:x1, y1:yy, y2:yy}, grid);
+    txt(g, x0 - 8, yy + 4, compact(v), {'text-anchor':'end'});
+  }
+  el('line', {'class':'base', x1:x0, x2:x1, y1:y + h, y2:y + h}, g);
+  return top;
+}
+
+function timeline(){
+  var box = document.getElementById('chart-timeline');
+  if (!box || !D.hourly.values.length) return;
+  var W = box.clientWidth, H = box.clientHeight;
+  box.textContent = '';
+  var svg = el('svg', {viewBox:'0 0 ' + W + ' ' + H, 'aria-hidden':'true'}, box);
+  var vals = D.hourly.values, n = vals.length, t0 = D.hourly.start, t1 = t0 + n * HOUR;
+  var narrow = W < 520;
+  var incs = D.incidents.slice().sort(function(a, b){ return a.start - b.start; });
+  var L = narrow ? 44 : 56, R = 12, B = 30;
+  // marker rows above the plot; overlapping markers move to the next row
+  var rowsEnd = [], markers = [];
+  var plotW = W - L - R;
+  function X(ms){ return L + (ms - t0) / (t1 - t0) * plotW; }
+  incs.forEach(function(inc){
+    var x = X(inc.start), label = inc.short, wEst = 18 + label.length * 7.2;
+    var flip = x + wEst > W - 2;            // no room on the right: label goes left of the glyph
+    var x0 = flip ? x - wEst + 12 : x - 4, x1 = flip ? x + 14 : x + wEst;
+    var row = 0;
+    while (rowsEnd[row] !== undefined && rowsEnd[row] > x0) row++;
+    rowsEnd[row] = x1 + 4;
+    markers.push({inc:inc, x:x, row:row, w:wEst, flip:flip});
+  });
+  var rows = Math.max(1, rowsEnd.length), T = 10 + rows * 22;
+  var h = H - T - B;
+  var max = Math.max.apply(null, vals) || 1;
+  var g = el('g', {}, svg);
+  var top = axisY(g, max, L, W - R, T, h);
+  function Y(v){ return T + h - v / top * h; }
+  // incident bands (behind the data)
+  markers.forEach(function(m){
+    var xa = X(m.inc.start), xb = Math.max(xa + 3, X(m.inc.end));
+    el('rect', {'class':'band sev-fill-' + m.inc.sev, x:xa, y:T, width:xb - xa, height:h}, g);
+  });
+  // day ticks
+  var firstDay = Math.ceil(t0 / (24 * HOUR)) * 24 * HOUR;
+  var everyN = narrow ? 2 : 1;
+  for (var d = firstDay, k = 0; d <= t1; d += 24 * HOUR, k++){
+    var xd = X(d);
+    el('line', {'class':'base', x1:xd, x2:xd, y1:T + h, y2:T + h + 5}, g);
+    if (k % everyN === 0 && xd < W - 40) txt(g, xd + 4, T + h + 19, fmtDay.format(new Date(d)));
+  }
+  // area + line, one point per hour (centre of the hour)
+  var pts = vals.map(function(v, i){ return [X(t0 + (i + 0.5) * HOUR), Y(v)]; });
+  var dLine = pts.map(function(p, i){ return (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join('');
+  el('path', {'class':'area', d: dLine + 'L' + pts[n-1][0].toFixed(1) + ' ' + (T + h) + 'L' + pts[0][0].toFixed(1) + ' ' + (T + h) + 'Z'}, g);
+  el('path', {'class':'lineS', d:dLine}, g);
+  // peak label (one selective direct label)
+  var pi = vals.indexOf(max);
+  var lx = pts[pi][0], anchor = lx > W - 120 ? 'end' : 'start';
+  txt(g, lx + (anchor === 'end' ? -8 : 8), pts[pi][1] + 4, fmtN.format(max), {'text-anchor':anchor, style:'fill:var(--ink)'});
+  // markers
+  markers.forEach(function(m){
+    var y = 8 + m.row * 22;
+    var a = el('g', {'class':'mk', tabindex:'0', role:'link', 'aria-label': m.inc.title + ', ' + D.t.sev[m.inc.sev]}, svg);
+    el('rect', {'class':'mk-hit', x:m.flip ? m.x - m.w + 10 : m.x - 4, y:y - 4, width:m.w + 6, height:20, rx:3}, a);
+    el('path', {d:SHAPES[m.inc.sev], 'class':'sev-fill-' + m.inc.sev, transform:'translate(' + m.x + ',' + y + ')'}, a);
+    if (m.flip) txt(a, m.x - 4, y + 10, m.inc.short, {'text-anchor':'end'});
+    else txt(a, m.x + 16, y + 10, m.inc.short);
+    el('line', {x1:m.x + 6, x2:m.x + 6, y1:y + 13, y2:T, stroke:'var(--axis)', 'stroke-width':1}, a);
+    function on(ev){
+      var r = box.getBoundingClientRect();
+      var cx = ev && ev.clientX ? ev.clientX : r.left + m.x, cy = ev && ev.clientY ? ev.clientY : r.top + y;
+      showTip([{text:m.inc.title}, {text:D.t.sev[m.inc.sev]}, {text:fmtDT.format(new Date(m.inc.start)) + '–' + fmtHM.format(new Date(m.inc.end))}]
+        .concat(m.inc.ips.length ? [{text:m.inc.ips.join(', ')}] : []), cx, cy);
+    }
+    a.addEventListener('pointerenter', on); a.addEventListener('pointermove', on);
+    a.addEventListener('pointerleave', hideTip); a.addEventListener('focus', function(){ on(); }); a.addEventListener('blur', hideTip);
+    a.addEventListener('click', function(){ location.hash = m.inc.id; });
+    a.addEventListener('keydown', function(ev){ if (ev.key === 'Enter') location.hash = m.inc.id; });
+  });
+  // crosshair layer
+  var xh = el('line', {'class':'xh', y1:T, y2:T + h, visibility:'hidden'}, svg);
+  var dot = el('circle', {'class':'dot', r:4.5, visibility:'hidden'}, svg);
+  var hit = el('rect', {x:L, y:T, width:plotW, height:h, fill:'transparent'}, svg);
+  function move(ev){
+    var r = svg.getBoundingClientRect(), x = ev.clientX - r.left;
+    var i = Math.max(0, Math.min(n - 1, Math.floor((x - L) / plotW * n)));
+    var p = pts[i];
+    xh.setAttribute('x1', p[0]); xh.setAttribute('x2', p[0]); xh.setAttribute('visibility', 'visible');
+    dot.setAttribute('cx', p[0]); dot.setAttribute('cy', p[1]); dot.setAttribute('visibility', 'visible');
+    var ts = t0 + i * HOUR;
+    showTip([{text:fmtN.format(vals[i]) + ' ' + D.t.requests}, {text:fmtDT.format(new Date(ts)) + '–' + fmtHM.format(new Date(ts + HOUR))},
+             {text:D.t.errors + ': ' + fmtN.format(D.hourly.errors[i])}], ev.clientX, ev.clientY);
+  }
+  hit.addEventListener('pointermove', move);
+  hit.addEventListener('pointerleave', function(){ xh.setAttribute('visibility','hidden'); dot.setAttribute('visibility','hidden'); hideTip(); });
+}
+
+function spike(){
+  var box = document.getElementById('chart-spike');
+  if (!box || !D.spike) return;
+  var W = box.clientWidth, H = box.clientHeight;
+  box.textContent = '';
+  var svg = el('svg', {viewBox:'0 0 ' + W + ' ' + H, 'aria-hidden':'true'}, box);
+  var S = D.spike, vals = S.values, n = vals.length, narrow = W < 520;
+  var L = narrow ? 44 : 56, R = narrow ? 12 : 120, T = 14, B = 30, h = H - T - B, plotW = W - L - R;
+  var g = el('g', {}, svg);
+  var max = Math.max.apply(null, vals) || 1;
+  var top = axisY(g, max, L, W - R, T, h);
+  function Y(v){ return T + h - v / top * h; }
+  var slot = plotW / n, bw = Math.max(1, Math.min(24, slot - 2));
+  var bars = [];
+  vals.forEach(function(v, i){
+    var ms = S.start + i * MIN, hot = ms >= S.from && ms < S.to;
+    var x = L + i * slot + (slot - bw) / 2, y = Y(v), hh = T + h - y;
+    var r = Math.min(4, bw / 2, hh);
+    var d = 'M' + x + ' ' + (T + h) + 'V' + (y + r) + 'Q' + x + ' ' + y + ' ' + (x + r) + ' ' + y + 'H' + (x + bw - r) +
+            'Q' + (x + bw) + ' ' + y + ' ' + (x + bw) + ' ' + (y + r) + 'V' + (T + h) + 'Z';
+    bars.push(el('path', {'class':'col' + (hot ? ' hot' : ''), d: v > 0 ? d : ''}, g));
+  });
+  // baseline reference (rolling median), dashed, named at its end
+  var dRef = S.base.map(function(b, i){ return (i ? 'L' : 'M') + (L + (i + 0.5) * slot).toFixed(1) + ' ' + Y(b).toFixed(1); }).join('');
+  el('path', {'class':'ref', d:dRef}, g);
+  var lastB = S.base[S.base.length - 1];
+  if (!narrow) txt(g, W - R + 8, Y(lastB) + 4, D.t.baseline + ' ' + fmtN.format(Math.round(lastB)));
+  // time ticks every 15 minutes
+  for (var i = 0; i < n; i++){
+    var ms = S.start + i * MIN;
+    if (new Date(ms).getUTCMinutes() % (narrow ? 30 : 15) === 0){
+      var x = L + (i + 0.5) * slot;
+      el('line', {'class':'base', x1:x, x2:x, y1:T + h, y2:T + h + 5}, g);
+      txt(g, x, T + h + 19, fmtHM.format(new Date(ms)), {'text-anchor':'middle'});
+    }
+  }
+  var pi = vals.indexOf(max);
+  txt(g, L + (pi + 0.5) * slot + bw / 2 + 6, Y(max) + 10, fmtN.format(max) + D.t.perMin, {style:'fill:var(--ink)'});
+  var hit = el('rect', {x:L, y:T, width:plotW, height:h, fill:'transparent'}, svg);
+  var prev = null;
+  hit.addEventListener('pointermove', function(ev){
+    var r = svg.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.floor((ev.clientX - r.left - L) / slot)));
+    if (prev) prev.classList.remove('on');
+    prev = bars[i]; prev.classList.add('on');
+    var ms = S.start + i * MIN;
+    showTip([{text:fmtN.format(vals[i]) + ' ' + D.t.requests}, {text:fmtDT.format(new Date(ms))},
+             {text:D.t.baseline + ': ' + fmtN.format(S.base[i])}], ev.clientX, ev.clientY);
+  });
+  hit.addEventListener('pointerleave', function(){ if (prev) prev.classList.remove('on'); hideTip(); });
+}
+
+function tabs(){
+  document.querySelectorAll('[data-tabs]').forEach(function(root){
+    var btns = root.querySelectorAll('[role=tab]');
+    btns.forEach(function(b, i){
+      b.addEventListener('click', function(){ select(i); });
+      b.addEventListener('keydown', function(ev){
+        if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft'){
+          var j = (i + (ev.key === 'ArrowRight' ? 1 : btns.length - 1)) % btns.length; select(j); btns[j].focus();
+        }
+      });
+    });
+    function select(i){
+      btns.forEach(function(b, j){
+        b.setAttribute('aria-selected', String(i === j)); b.tabIndex = i === j ? 0 : -1;
+        document.getElementById(b.getAttribute('aria-controls')).hidden = i !== j;
+      });
+    }
+    var copy = root.querySelector('[data-copy]');
+    if (copy) copy.addEventListener('click', function(){
+      var pane = root.querySelector('[role=tabpanel]:not([hidden])');
+      var done = function(){ copy.textContent = copy.dataset.done; setTimeout(function(){ copy.textContent = copy.dataset.label; }, 1600); };
+      if (navigator.clipboard) navigator.clipboard.writeText(pane.textContent).then(done, function(){});
+    });
+  });
+}
+
+function draw(){ timeline(); spike(); }
+draw(); tabs();
+var raf;
+window.addEventListener('resize', function(){ cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+})();
+</script>
+</body>
+</html>
