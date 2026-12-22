@@ -201,13 +201,21 @@ def test_freelancer_parse_project_edge_cases():
 # --- Freelancehunt ------------------------------------------------------------------------------
 
 
-def test_freelancehunt_needs_a_token_and_says_so_kindly(config, now):
-    source = hunt(config, FixtureHttp(), token="")
-    with pytest.raises(SourceUnavailable) as info:
-        source.check_available()
-    assert info.value.hint == "source_hint_fh_token"
-    with pytest.raises(SourceUnavailable):
-        source.fetch(now)
+def test_freelancehunt_works_without_a_token_and_sends_no_authorization(config, now):
+    http = FixtureHttp()
+    source = hunt(config, http, token="")
+    source.check_available()                                                  # the list is public
+    assert len(source.fetch(now).jobs) == 9
+    assert all("Authorization" not in call["headers"] for call in http.calls)
+
+
+def test_freelancehunt_asks_for_a_token_kindly_when_anonymous_access_is_refused(config, now):
+    for status in (401, 403):
+        refused = HttpError(f"api.freelancehunt.com: HTTP {status}", status=status)
+        source = hunt(config, FixtureHttp({"api.freelancehunt.com": refused}), token="")
+        with pytest.raises(SourceUnavailable) as info:
+            source.fetch(now)
+        assert info.value.hint == "source_hint_fh_token"
 
 
 def test_freelancehunt_normalises_the_example_answer(config, now):

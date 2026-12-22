@@ -1,4 +1,4 @@
-"""Freelancehunt API v2 (needs a personal token).
+"""Freelancehunt API v2 (the project list is public; a personal token is optional).
 
 Format confirmed from the API documentation example quoted in the ``freelancehunt-api``
 package on PyPI: ``GET https://api.freelancehunt.com/v2/projects`` with
@@ -107,16 +107,18 @@ class FreelancehuntSource(Source):
     type_name = "freelancehunt"
 
     def check_available(self) -> None:
-        if not self.secrets.freelancehunt_token:
-            raise SourceUnavailable("source_hint_fh_token")
+        # The list of projects is public (checked live from GitHub on 2026-12-22: HTTP 200
+        # without a token), so the token is optional. If the site starts to refuse anonymous
+        # requests, fetch() reports that the token is needed.
+        return None
 
     def fetch(self, now: datetime) -> FetchResult:
         self.check_available()
         base_url = str(self.cfg.get("base_url") or "https://api.freelancehunt.com/v2").rstrip("/")
-        headers = {
-            "Authorization": f"Bearer {self.secrets.freelancehunt_token}",
-            "Accept-Language": self.ui_language if self.ui_language in ("uk", "ru", "en") else "uk",
-        }
+        token = self.secrets.freelancehunt_token
+        headers = {"Accept-Language": self.ui_language if self.ui_language in ("uk", "ru", "en") else "uk"}
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
         pages = max(1, min(5, int(self.cfg.get("pages") or 1)))
         skill_ids = str(self.cfg.get("skill_ids") or "").replace(" ", "")
         result = FetchResult()
@@ -129,6 +131,8 @@ class FreelancehuntSource(Source):
             try:
                 payload = self.http.get(f"{base_url}/projects", params=params, headers=headers).json()
             except HttpError as exc:
+                if exc.status in (401, 403) and not token:
+                    raise SourceUnavailable("source_hint_fh_token") from None
                 if exc.status == 401:
                     raise SourceError("the Freelancehunt token was rejected (HTTP 401)") from None
                 if page == 1:

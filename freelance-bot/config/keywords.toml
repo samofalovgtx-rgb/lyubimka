@@ -41,7 +41,8 @@ uk = [
 [categories.bots]
 en = [
   "telegram bot", "telegram", "bot", "chatbot", "chat bot", "discord bot", "aiogram", "telebot",
-  "python script", "python", "script", "automation", "automate", "automated", "api integration",
+  "python script", "python", "scripting", "automation script", "shell script",
+  "powershell script", "userscript", "automation", "automate", "automated", "api integration",
   "webhook", "cron", "google apps script", "apps script", "bash script", "zapier", "n8n",
   "make.com", "integromat",
 ]
@@ -121,6 +122,9 @@ en = [
   # азартные игры и «18+»: с ними у новичка чаще проблемы с оплатой и правилами бирж
   "casino", "gambling", "betting", "bookmaker", "online slots", "slots game", "poker",
   "adult content", "adult site", "porn*", "escort", "onlyfans", "webcam model",
+  # видео и анимация: это не наши четыре вида работ
+  "youtube shorts", "youtube video*", "video editing", "video editor", "stickman",
+  "2d animation", "3d animation", "animated video", "explainer video", "voice over", "voiceover",
 ]
 ru = [
   "сеньор*", "синьор*", "тимлид*", "тим-лид*", "полная занятость", "полный рабочий день",
@@ -181,6 +185,8 @@ en = [
   "create accounts", "bulk accounts", "account farm*", "aged accounts",
   "verified accounts", "phone verified accounts", "buy accounts", "rent account*",
   "account rental", "use your account", "kyc verification",
+  "sms verification", "otp verification", "receive sms", "receive otp", "verification code*",
+  "phone number verification", "verify accounts", "whatsapp verification", "sim card*",
   # капча
   "captcha solv*", "solve captcha*", "solving captcha*", "captcha typing", "captcha entry",
   "captcha bypass", "bypass captcha",

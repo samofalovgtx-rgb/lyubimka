@@ -252,33 +252,16 @@ def probe_freelancehunt(http: HttpClient, config: Config, now: datetime, report:
     url = f"{base_url}/projects"
     token = os.environ.get(ENV_FH_TOKEN, "").strip()
     title = "freelancehunt API"
-    if not token:
-        # Without a token the API should refuse: this still proves the address and error shape.
-        try:
-            response = http.get(url, ok_statuses=(200, 401, 403))
-        except HttpError as exc:
-            report.add("warning", title, [f"GET {host_of(url)}/v2/projects without a token: {exc}",
-                                           "Expected HTTP 401 with a JSON error. The source is optional (needs the owner's token)."])
-            return []
-        try:
-            payload = response.json()
-        except HttpError:
-            payload = None
-        lines = [
-            f"GET {host_of(url)}/v2/projects without a token: HTTP {response.status}, headers: {_headers_of_interest(response)}",
-            f"top keys: {_keys(payload)}",
-        ]
-        if isinstance(payload, dict) and isinstance(payload.get("error"), dict):
-            lines.append(f"error object keys: {_keys(payload['error'])}; title: {one_line(str(payload['error'].get('title')))[:80]}")
-        if response.status == 200 and isinstance(payload, dict) and isinstance(payload.get("data"), list):
-            lines.append(f"UNEXPECTED: the list is public, {len(payload['data'])} items; first item keys: {', '.join(first_item_keys(payload['data']))}")
-        lines.append("As expected the full check needs FREELANCEHUNT_TOKEN, which this self-test does not have.")
-        report.add("notice", title, lines)
-        return []
-
-    response, error = _get(http, url, headers={"Authorization": f"Bearer {token}", "Accept-Language": "uk"})
+    # The project list turned out to be public, so the same full check runs with or without a token.
+    mode = "with token" if token else "without a token (public list)"
+    headers = {"Accept-Language": "uk"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    response, error = _get(http, url, headers=headers)
     if response is None:
-        report.add("error", title, [f"with token: FAILED {error}"])
+        report.add("error" if token else "warning", title,
+                   [f"{mode}: FAILED {error}",
+                    "If the site refuses anonymous requests, the source needs FREELANCEHUNT_TOKEN."])
         return []
     try:
         payload = response.json()
@@ -289,7 +272,7 @@ def probe_freelancehunt(http: HttpClient, config: Config, now: datetime, report:
     jobs, skipped, first_error = _parse_all(items, lambda item: fh.parse_project(item, now))
     first_attrs = items[0].get("attributes") if items and isinstance(items[0], dict) else None
     lines = [
-        f"with token: HTTP {response.status}, headers: {_headers_of_interest(response)}",
+        f"{mode}: HTTP {response.status}, headers: {_headers_of_interest(response)}",
         f"top keys: {_keys(payload)}; items: {len(items)}; first item keys: {', '.join(first_item_keys(items))}",
         f"attributes keys: {_keys(first_attrs)}",
         f"parsed: {len(jobs)}, skipped {skipped}" + (f", first failure: {first_error}" if first_error else ""),

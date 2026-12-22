@@ -222,13 +222,13 @@ def test_source_buttons_toggle_and_redraw(with_card):
     assert "⏸" in harness.tg.edits[-1]["text"]
 
 
-def test_status_lists_sources_and_the_freelancehunt_hint(make_harness):
+def test_status_lists_sources_and_freelancehunt_works_without_a_token(make_harness):
     harness = make_harness(secrets=Secrets(bot_token=TOKEN))                  # no Freelancehunt token
     harness.cycle()
     status = harness.say("/status")
     assert "🟢 <b>Freelancer.com</b>" in status and "🟢 <b>Freelance.ua</b>" in status
-    assert "⚪ <b>Freelancehunt</b>" in status and "freelancehunt.com/my/api2" in status
-    assert "42.46" in status and "FREELANCEHUNT_TOKEN" in status
+    assert "🟢 <b>Freelancehunt</b>" in status
+    assert "42.46" in status
     harness.assert_messages_valid()
 
 
