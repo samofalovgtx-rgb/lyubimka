@@ -10,6 +10,7 @@ import gzip
 import io
 import os
 import re
+import zlib
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Iterable, Iterator
@@ -23,7 +24,7 @@ _Q = r'"((?:[^"\\]|\\.)*)"'
 COMBINED_RE = re.compile(
     r'^(?P<ip>[0-9A-Fa-f:.]+)\s+\S+\s+(?P<user>\S+)\s+\[(?P<time>[^\]]+)\]\s+'
     + _Q.replace("(", "(?P<request>", 1)
-    + r'\s+(?P<status>\d{3})\s+(?P<size>\d+|-)'
+    + r'\s+(?P<status>\d{3})\s+(?P<size>\d{1,18}|-)'
     + r'(?:\s+' + _Q.replace("(", "(?P<referer>", 1) + r'\s+' + _Q.replace("(", "(?P<ua>", 1) + r')?'
     + r'(?:\s.*)?$'
 )
@@ -35,12 +36,17 @@ ISO_SYSLOG_RE = re.compile(
     r'^(?P<ts>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?)\s+(?P<host>\S+)\s+(?P<prog>[^:\[\s]+)(?:\[\d+\])?:\s+(?P<msg>.*)$')
 
 _IP = r'(?P<ip>[0-9A-Fa-f:.]+)'
+# The user name comes from the client and may itself contain " from 10.0.0.1 port 1". The match is
+# greedy, so the address is always the last "from IP port N" of the line: the one sshd wrote.
 SSH_FAILED_RE = re.compile(
-    r'^Failed (?P<method>password|publickey|keyboard-interactive/pam|none) for (?:invalid user )?(?P<user>.*?) from ' + _IP + r' port (?P<port>\d+)')
-SSH_INVALID_RE = re.compile(r'^Invalid user (?P<user>.*?) from ' + _IP + r'(?: port (?P<port>\d+))?')
+    r'^Failed (?P<method>password|publickey|keyboard-interactive/pam|none) for (?:invalid user )?(?P<user>.*) from ' + _IP + r' port (?P<port>\d+)(?:\s.*)?$')
+SSH_INVALID_RE = re.compile(r'^Invalid user (?P<user>.*) from ' + _IP + r'(?: port (?P<port>\d+))?$')
 SSH_ACCEPTED_RE = re.compile(
     r'^Accepted (?P<method>password|publickey|keyboard-interactive/pam) for (?P<user>\S+) from ' + _IP + r' port (?P<port>\d+)')
-REPEATED_RE = re.compile(r'^message repeated (?P<n>\d+) times: \[\s*(?P<msg>.*?)\s*\]$')
+REPEATED_RE = re.compile(r'^message repeated (?P<n>\d{1,6}) times: \[\s*(?P<msg>.*?)\s*\]$')
+
+# A clock that was never set (1970) or a damaged year (9999) must not stretch the timeline over decades.
+MIN_YEAR, MAX_YEAR = 1995, datetime.now().year + 1
 
 
 @dataclass(slots=True)
@@ -77,6 +83,7 @@ class ParseStats:
     malformed: int = 0
     ignored: int = 0          # auth.log lines that are valid but not SSH auth events
     samples: list[tuple[str, int, str]] = field(default_factory=list)  # (file, line_no, text)
+    damaged: list[tuple[str, int]] = field(default_factory=list)       # (.gz file cut short, lines read from it)
 
     def bad(self, source: str, line_no: int, text: str, keep: int = 8) -> None:
         self.malformed += 1
@@ -104,6 +111,8 @@ def parse_access_time(text: str) -> datetime | None:
     offset = timedelta(hours=int(oh), minutes=int(om))
     if sign == "-":
         offset = -offset
+    if not MIN_YEAR <= int(year) <= MAX_YEAR:
+        return None
     try:
         return datetime(int(year), month, int(day), int(hh), int(mm), int(ss), tzinfo=timezone(offset))
     except ValueError:
@@ -147,12 +156,16 @@ def parse_access_line(line: str, source: str = "") -> AccessEntry | None:
 
 
 def expand_paths(patterns: Iterable[str]) -> list[str]:
-    """Expand globs ourselves: cmd.exe and PowerShell do not expand `access.log*`."""
+    """Expand globs ourselves: cmd.exe and PowerShell do not expand `access.log*`.
+
+    A pattern that matches nothing stays in the list, so that the caller reports it
+    instead of quietly analyzing zero files.
+    """
     out: list[str] = []
     for p in patterns:
-        if any(ch in p for ch in "*?["):
-            matches = sorted(glob.glob(p))
-            out.extend(matches)
+        # a real file wins over a pattern: "logs [old]/access.log" is a name, not a glob
+        if any(ch in p for ch in "*?[") and not os.path.exists(p):
+            out.extend(sorted(m for m in glob.glob(p) if os.path.isfile(m)) or [p])
         else:
             out.append(p)
     seen: set[str] = set()
@@ -164,14 +177,23 @@ def open_log(path: str) -> io.TextIOBase:
     with open(path, "rb") as fh:
         magic = fh.read(2)
     if magic == b"\x1f\x8b":
-        return gzip.open(path, "rt", encoding="utf-8", errors="replace", newline="")
-    return open(path, "r", encoding="utf-8", errors="replace", newline="")
+        return gzip.open(path, "rt", encoding="utf-8-sig", errors="replace", newline="")
+    # a file saved by Notepad or by `>` in Windows PowerShell starts with a byte order mark
+    encoding = "utf-16" if magic in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig"
+    return open(path, "r", encoding=encoding, errors="replace", newline="")
 
 
-def iter_lines(path: str) -> Iterator[tuple[int, str]]:
-    with open_log(path) as fh:
-        for no, line in enumerate(fh, start=1):
-            yield no, line
+def iter_lines(path: str, stats: ParseStats | None = None) -> Iterator[tuple[int, str]]:
+    no = 0
+    try:
+        with open_log(path) as fh:
+            for no, line in enumerate(fh, start=1):
+                yield no, line
+    except (EOFError, zlib.error, gzip.BadGzipFile):
+        # a .gz that was cut off mid-copy or is damaged: keep what was read and say so
+        if stats is None:
+            raise
+        stats.damaged.append((os.path.basename(path), no))
 
 
 def read_access_logs(paths: Iterable[str]) -> tuple[list[AccessEntry], ParseStats]:
@@ -179,7 +201,7 @@ def read_access_logs(paths: Iterable[str]) -> tuple[list[AccessEntry], ParseStat
     entries: list[AccessEntry] = []
     for path in paths:
         stats.files.append(path)
-        for no, line in iter_lines(path):
+        for no, line in iter_lines(path, stats):
             if not line.strip():
                 continue
             stats.lines += 1
@@ -225,7 +247,7 @@ def parse_auth_line(line: str, year: int, tz: timezone, source: str = "") -> lis
             return None
         if t.tzinfo is None:
             t = t.replace(tzinfo=tz)
-    if t is None:
+    if t is None or not MIN_YEAR <= t.year <= MAX_YEAR:
         return None
     if not m.group("prog").startswith("sshd"):
         return []
@@ -245,23 +267,37 @@ def parse_auth_line(line: str, year: int, tz: timezone, source: str = "") -> lis
     return []
 
 
-def read_auth_logs(paths: Iterable[str], year: int | None = None,
-                   tz: timezone | None = None) -> tuple[list[AuthEvent], ParseStats]:
-    """Read SSH auth logs. Classic syslog lines carry no year or zone: pass them in."""
+def nearest_year(month: int, near: datetime) -> int:
+    """The year that puts a syslog month closest to `near` (a January line read next to
+    access logs that start on 30 December belongs to the following year)."""
+    def gap(y: int) -> float:
+        return abs((datetime(y, month, 15, tzinfo=near.tzinfo) - near).total_seconds())
+    return min((near.year - 1, near.year, near.year + 1), key=gap)
+
+
+def read_auth_logs(paths: Iterable[str], year: int | None = None, tz: timezone | None = None,
+                   near: datetime | None = None) -> tuple[list[AuthEvent], ParseStats]:
+    """Read SSH auth logs. Classic syslog lines carry no year or zone.
+
+    `year` is the year of the first line of each file. Without it the year is chosen so that
+    the file starts as close as possible to `near` (the start of the access logs; default: now).
+    """
     tz = tz or datetime.now().astimezone().tzinfo  # type: ignore[assignment]
-    year = year or datetime.now().year
+    near = near or datetime.now(tz)
     stats = ParseStats()
     events: list[AuthEvent] = []
     for path in paths:
         stats.files.append(path)
         prev_month = 0
-        file_year = year
-        for no, line in iter_lines(path):
+        file_year = year or near.year
+        for no, line in iter_lines(path, stats):
             if not line.strip():
                 continue
             stats.lines += 1
-            # a log that runs from December into January crosses a year boundary
             mon = MONTHS.get(line[:3], 0)
+            if mon and not prev_month and not year:
+                file_year = nearest_year(mon, near)
+            # a log that runs from December into January crosses a year boundary
             if mon and prev_month == 12 and mon == 1:
                 file_year += 1
             if mon:

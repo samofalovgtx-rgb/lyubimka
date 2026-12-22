@@ -4,7 +4,9 @@
 через імітацію Telegram (tests/fake_telegram.py) і бере звідти тексти
 й кнопки рівно такими, якими їх надсилає бот.
 
-Запуск із папки telegram-bot:  python preview/make_preview.py
+Запуск із папки 03-telegram-bot:  python preview/make_preview.py
+Результат: preview/chat.html. Скріншоти цієї сторінки лежать поза проєктом,
+у ../../Скрины/Скриншоты проектов/03-telegram-bot/ (шлях від папки 03-telegram-bot).
 """
 
 from __future__ import annotations
@@ -136,7 +138,7 @@ TEMPLATE = """<!DOCTYPE html>
     -webkit-font-smoothing: antialiased;
   }
   .phone {
-    width: 390px; height: 844px; max-height: 100vh; margin: 0 auto;
+    width: 100%; max-width: 390px; height: 844px; max-height: 100vh; margin: 0 auto;
     display: flex; flex-direction: column; overflow: hidden;
     background: var(--chat-bg);
   }
@@ -156,6 +158,10 @@ TEMPLATE = """<!DOCTYPE html>
   .title b { display: block; font-size: 16px; font-weight: 600; }
   .title small { font-size: 13px; color: var(--muted); }
   header .more { width: 22px; height: 22px; fill: var(--muted); }
+  .demo {
+    flex: none; padding: 3px 8px; border-radius: 7px; border: 1px solid rgba(242,167,102,.45);
+    color: var(--accent-text); font-size: 11px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase;
+  }
   .chat {
     flex: 1; overflow-y: auto; padding: 2px 8px 8px;
     background-color: var(--chat-bg);
@@ -164,6 +170,7 @@ TEMPLATE = """<!DOCTYPE html>
     scrollbar-width: none;
   }
   .chat::-webkit-scrollbar { display: none; }
+  .chat:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; }
   .day { text-align: center; margin: 6px 0 4px; }
   .day span {
     display: inline-block; padding: 3px 10px; border-radius: 11px;
@@ -213,6 +220,12 @@ TEMPLATE = """<!DOCTYPE html>
     display: flex; align-items: center; padding: 0 14px; font-size: 15px;
   }
   footer .mic { width: 24px; height: 24px; stroke: var(--muted); stroke-width: 2; fill: none; stroke-linecap: round; }
+  @media (max-width: 380px) {
+    /* вузький екран: ширші повідомлення, щоб чотири кнопки з часом вміщалися в ряд */
+    .msg { max-width: 94%; }
+    .msg.wide { width: 94%; }
+    .kb-btn { padding: 0 4px; }
+  }
 </style>
 </head>
 <body>
@@ -221,9 +234,10 @@ TEMPLATE = """<!DOCTYPE html>
     <svg class="back" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
     <div class="avatar">ГК</div>
     <div class="title"><b>{{SHOP}} · запис</b><small>бот</small></div>
+    <span class="demo" title="Демо-проєкт: барбершоп вигаданий">демо</span>
     <svg class="more" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
   </header>
-  <main class="chat" id="chat">
+  <main class="chat" id="chat" tabindex="0" aria-label="Розмова з ботом (демо)">
 {{MESSAGES}}
   </main>
   <footer>
@@ -239,7 +253,12 @@ TEMPLATE = """<!DOCTYPE html>
 
 def main() -> None:
     out = Path(__file__).resolve().parent / "chat.html"
-    out.write_text(render_page(build_messages()), encoding="utf-8")
+    # newline="\n": файл виходить однаковим у Windows і Linux.
+    out.write_text(render_page(build_messages()), encoding="utf-8", newline="\n")
+    if hasattr(sys.stdout, "reconfigure"):
+        # У Windows вивід у файл чи конвеєр іде в кодуванні консолі (cp1251, cp866),
+        # де може не бути якоїсь літери зі шляху. Тоді замість помилки буде «?».
+        sys.stdout.reconfigure(errors="replace")
     print(f"Записано {out}")
 
 

@@ -1,11 +1,10 @@
 """Чиста логіка розкладу: без Telegram і без бази даних."""
 
-from datetime import datetime, timedelta
+from datetime import date, timedelta
 
 import pytest
 
 from barbershop.booking import (
-    Booking,
     free_slots,
     is_working_day,
     needs_reminder,
@@ -14,7 +13,7 @@ from barbershop.booking import (
     upcoming_days,
     working_window,
 )
-from conftest import SATURDAY, SUNDAY, TUESDAY, at
+from conftest import SATURDAY, SUNDAY, TUESDAY, at, make_booking
 
 YESTERDAY_EVENING = at(TUESDAY - timedelta(days=1), "21:00")
 
@@ -122,24 +121,17 @@ def test_no_slots_after_closing_time():
     assert free_slots(TUESDAY, 30, busy=[], now=at(TUESDAY, "19:50")) == []
 
 
+def test_schedule_does_not_shift_when_clocks_change():
+    # 29 березня 2026 року годинники переводять на літній час. Розклад зберігається
+    # як місцевий час барбершопу, тому в понеділок після цього слоти ті самі.
+    saturday, monday = date(2026, 3, 28), date(2026, 3, 30)
+    days = upcoming_days(saturday)
+    assert [d.day for d in days] == [28, 29, 30, 31, 1, 2, 3]
+    slots = times(free_slots(monday, 45, busy=[], now=at(saturday, "21:00")))
+    assert (slots[0], slots[-1], len(slots)) == ("10:00", "19:00", 19)
+
+
 # --- вибір нагадувань ----------------------------------------------------------------------
-
-
-def make_booking(start: datetime, **kw) -> Booking:
-    defaults = dict(
-        id=1,
-        user_id=100,
-        user_name="Клієнт",
-        service_code="haircut",
-        master_code="andrii",
-        start=start,
-        end=start + timedelta(minutes=45),
-        status="active",
-        reminded=False,
-        created_at=start - timedelta(days=1),
-    )
-    defaults.update(kw)
-    return Booking(**defaults)
 
 
 START = at(TUESDAY, "14:30")
@@ -177,3 +169,9 @@ def test_select_due_reminders_picks_only_due():
     later = make_booking(at(TUESDAY, "17:00"), id=2)
     cancelled = make_booking(at(TUESDAY, "14:00"), id=3, status="cancelled")
     assert [b.id for b in select_due_reminders([due, later, cancelled], now)] == [1]
+
+
+def test_booking_survives_removal_from_catalog():
+    # Власник прибрав майстра й послугу з catalog.py, а старий запис лишився в базі.
+    old = make_booking(START, service_code="perm", master_code="taras")
+    assert (old.service.title, old.master.name) == ("perm", "taras")

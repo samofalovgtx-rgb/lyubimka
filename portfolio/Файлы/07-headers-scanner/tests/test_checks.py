@@ -6,11 +6,11 @@ import pytest
 from hdrscan.checks import (FAIL, INFO, PASS, WARN, Check, check_cookies, check_csp, check_disclosure,
                             check_frame, check_hsts, check_https, check_permissions, check_referrer,
                             check_xcto, check_xxss, csp_weaknesses, grade, mask_cookie, parse_cookie,
-                            parse_csp, run_checks, score)
+                            parse_csp, run_checks, score, split_policies)
 from hdrscan.fetch import FetchResult, Hop, normalize_url
 from hdrscan.i18n import STRINGS, T
 from hdrscan.render_terminal import safe
-from hdrscan.snippets import build
+from hdrscan.snippets import build, config_host
 
 STRICT_CSP = ("default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; "
               "frame-ancestors 'none'")
@@ -30,11 +30,25 @@ def keys(check: Check) -> list[str]:
 
 
 # ------------------------------------------------------------------ CSP parsing
-def test_parse_csp_first_directive_wins_and_policies_merge():
-    d = parse_csp("default-src 'self'; script-src a.test b.test; script-src evil.test, img-src *")
-    assert d["default-src"] == ["'self'"]
-    assert d["script-src"] == ["a.test", "b.test"]
-    assert d["img-src"] == ["*"]
+def test_parse_csp_first_directive_wins():
+    d = parse_csp("default-src 'self'; script-src a.test b.test; script-src evil.test; ; IMG-SRC *")
+    assert d == {"default-src": ["'self'"], "script-src": ["a.test", "b.test"], "img-src": ["*"]}
+
+
+def test_several_policies_are_kept_apart():
+    assert split_policies("script-src 'self', object-src 'none',") == [{"script-src": ["'self'"]},
+                                                                      {"object-src": ["'none'"]}]
+
+
+def test_with_several_policies_only_shared_weaknesses_count():
+    # the browser applies both policies, so the strict one decides about scripts
+    major, minor = csp_weaknesses("default-src * 'unsafe-inline' 'unsafe-eval', " + STRICT_CSP)
+    assert major == [] and minor == []
+    major, _ = csp_weaknesses("script-src 'self' 'unsafe-eval', default-src 'self' 'unsafe-eval'")
+    assert [k for k, _ in major] == ["csp_unsafe_eval"]
+    # one policy adds what the other lacks
+    _, minor = csp_weaknesses("script-src 'self', object-src 'none'; base-uri 'none'")
+    assert minor == []
 
 
 def test_csp_strict_policy_has_no_issues():
@@ -61,6 +75,24 @@ def test_csp_inline_with_nonce_is_only_minor():
     assert [k for k, _ in minor] == ["csp_inline_ignored"]
 
 
+def test_csp_strict_dynamic_makes_scheme_fallbacks_harmless():
+    # the pattern recommended for a nonce-based policy: old browsers use https: and 'unsafe-inline', new ones ignore them
+    tail = "; object-src 'none'; base-uri 'none'"
+    major, _ = csp_weaknesses("script-src 'nonce-r4nd0m' 'strict-dynamic' https: 'unsafe-inline'" + tail)
+    assert major == []
+    major, _ = csp_weaknesses("script-src 'sha256-AbCd' 'strict-dynamic' https:" + tail)
+    assert major == []
+    major, _ = csp_weaknesses("script-src 'strict-dynamic' https:" + tail)          # no nonce: https: still counts
+    assert [k for k, _ in major] == ["csp_wildcard"]
+    major, _ = csp_weaknesses("script-src 'nonce-r4nd0m' 'strict-dynamic' 'unsafe-eval'" + tail)
+    assert [k for k, _ in major] == ["csp_unsafe_eval"]
+
+
+def test_csp_blob_is_not_reported_as_any_source():
+    major, _ = csp_weaknesses("script-src 'self' blob:; object-src 'none'; base-uri 'none'")
+    assert major == []
+
+
 def test_check_csp_scores():
     assert check_csp(res({})).status == FAIL
     ok = check_csp(res({"Content-Security-Policy": STRICT_CSP}))
@@ -81,6 +113,17 @@ def test_https_redirect_permanent_and_temporary():
     assert (c.status, c.points) == (WARN, 10)
 
 
+def test_https_redirect_is_judged_by_the_hop_that_leaves_http():
+    chain = [Hop("http://site.test/", 302, "http://www.site.test/"),
+             Hop("http://www.site.test/", 301, "https://www.site.test/"), Hop("https://www.site.test/", 200)]
+    c = check_https(res(url="http://site.test/", final="https://www.site.test/", chain=chain))
+    assert (c.status, c.points) == (PASS, 15) and c.notes[0][1] == {"code": 301}
+    chain[0], chain[1] = (Hop("http://site.test/", 301, "http://www.site.test/"),
+                          Hop("http://www.site.test/", 307, "https://www.site.test/"))
+    c = check_https(res(url="http://site.test/", final="https://www.site.test/", chain=chain))
+    assert (c.status, c.points) == (WARN, 10) and c.notes[0][1] == {"code": 307}
+
+
 def test_https_missing_and_downgrade():
     c = check_https(res(url="http://site.test/"))
     assert c.status == FAIL and keys(c) == ["https_none"]
@@ -93,8 +136,12 @@ def test_https_missing_and_downgrade():
     ("", FAIL, 0, "hsts_missing"),
     ("max-age=0", FAIL, 0, "hsts_zero"),
     ("max-age=86400", WARN, 8, "hsts_short"),
+    ("max-age=15552000", PASS, 15, "hsts_ok"),              # 180 days is the threshold
+    ("max-age=15551999", WARN, 8, "hsts_short"),
     ("max-age=31536000; includeSubDomains", PASS, 15, "hsts_ok"),
-    ("includeSubDomains", WARN, 5, "hsts_bad"),
+    ('max-age="31536000"; includeSubDomains; preload', PASS, 15, "hsts_ok"),
+    ("includeSubDomains", FAIL, 0, "hsts_bad"),             # no max-age: browsers ignore the whole header
+    ("max-age=-1", FAIL, 0, "hsts_bad"),
 ])
 def test_hsts(value, status, points, key):
     c = check_hsts(res({"Strict-Transport-Security": value} if value else {}))
@@ -112,6 +159,7 @@ def test_hsts_without_subdomains_is_noted_and_ignored_over_http():
 # ------------------------------------------------------------------ other headers
 def test_xcto():
     assert check_xcto(res({"X-Content-Type-Options": "nosniff"})).status == PASS
+    assert check_xcto(res({"X-Content-Type-Options": "nosniff, nosniff"})).status == PASS   # header sent twice
     assert check_xcto(res({"X-Content-Type-Options": "sniff"})).status == WARN
     assert check_xcto(res({})).status == FAIL
 
@@ -125,6 +173,16 @@ def test_frame_protection():
     assert c.status == WARN and keys(c) == ["frame_any"]
     c = check_frame(res({"Content-Security-Policy": "frame-ancestors 'self'"}))
     assert c.status == PASS and c.value == "frame-ancestors 'self'"
+    # with two policies the stricter frame-ancestors is the one that holds
+    c = check_frame(res({"Content-Security-Policy": "frame-ancestors *, frame-ancestors 'none'"}))
+    assert c.status == PASS and c.value == "frame-ancestors 'none'"
+    assert check_frame(res({"Content-Security-Policy": "frame-ancestors https://*"})).status == WARN
+
+
+def test_frame_options_sent_twice_or_in_conflict():
+    assert check_frame(res({"X-Frame-Options": "SAMEORIGIN, sameorigin"})).status == PASS
+    c = check_frame(res({"X-Frame-Options": "DENY, SAMEORIGIN"}))
+    assert c.status == WARN and keys(c) == ["frame_conflict"]
 
 
 @pytest.mark.parametrize("value,status", [
@@ -170,6 +228,17 @@ def test_cookies_scoring():
     assert "t=…" in bad.value and "t=2" not in bad.value
 
 
+def test_cookie_name_prefixes():
+    flags = "; Secure; HttpOnly; SameSite=Lax"
+    assert check_cookies(res(cookies=["__Host-sid=1; Path=/" + flags, "__Secure-id=1" + flags])).status == PASS
+    c = check_cookies(res(cookies=["__Host-sid=1; Path=/; Domain=site.test" + flags]))
+    assert c.status == WARN and keys(c) == ["cookie_prefix_host"]
+    c = check_cookies(res(cookies=["__Host-sid=1; Path=/app" + flags]))
+    assert keys(c) == ["cookie_prefix_host"]
+    c = check_cookies(res(cookies=["__Secure-id=1; HttpOnly; SameSite=Lax"]))
+    assert keys(c) == ["cookie_missing", "cookie_prefix_secure"]
+
+
 # ------------------------------------------------------------------ disclosure, legacy
 def test_disclosure():
     assert check_disclosure(res({"Server": "nginx"})).status == PASS
@@ -178,6 +247,8 @@ def test_disclosure():
     assert c.value.splitlines() == ["Server: Apache/2.4.29 (Ubuntu)", "X-Powered-By: PHP/7.4.3"]
     c = check_disclosure(res({"Server": "nginx/1.25.3"}))
     assert (c.status, c.points) == (WARN, 5)
+    c = check_disclosure(res({"X-AspNet-Version": "4.0.30319", "X-AspNetMvc-Version": "5.2"}))
+    assert c.value.splitlines() == ["X-AspNet-Version: 4.0.30319", "X-AspNetMvc-Version: 5.2"]
 
 
 def test_xxss_is_informational_only():
@@ -220,6 +291,51 @@ def test_snippets_only_for_what_is_missing():
     assert "return 301 https://$host$request_uri;" in nginx
     assert "X-Content-Type-Options" not in nginx      # already passing, not repeated
     assert "shop.test" in nginx
+    assert "X-Powered-By" not in nginx                # only headers the site really sends are mentioned
+
+
+def syntax_lines(text):
+    return [line for line in text.splitlines() if line and not line.startswith("#")]
+
+
+def test_snippets_are_safe_to_paste():
+    checks = run_checks(res({"Server": "Apache/2.4.29", "X-Powered-By": "PHP/7.4", "X-Generator": "Drupal 9"},
+                            url="http://shop.test/", cookies=["a=1"]))
+    nginx, apache = build(checks, "http://shop.test/", "uk")
+    # the strict starter policy must not be enforced straight away: it would break inline scripts and CDNs
+    assert 'add_header Content-Security-Policy-Report-Only "default-src' in nginx
+    assert 'Header always set Content-Security-Policy-Report-Only "default-src' in apache
+    assert "add_header Content-Security-Policy " not in nginx and "set Content-Security-Policy " not in apache
+    assert "preload" not in nginx + apache
+    for name in ("X-Powered-By", "X-Generator"):
+        assert f"proxy_hide_header {name};" in nginx and f"Header always unset {name}" in apache
+    body = nginx.split("server {")[0]
+    assert all(line.endswith(";") for line in syntax_lines(body)), body
+    assert all(line.endswith(" always;") for line in syntax_lines(body) if line.startswith("add_header"))
+    assert all(line.split()[0] in ("Header", "ServerTokens", "ServerSignature", "<VirtualHost", "ServerName",
+                                   "Redirect", "</VirtualHost>") for line in syntax_lines(apache))
+    assert nginx.count("{") == nginx.count("}")
+    # every risky line has its warning right above it
+    lines = nginx.splitlines()
+    for marker in ("Strict-Transport-Security", "Content-Security-Policy-Report-Only", "proxy_cookie_flags", "server {"):
+        i = next(n for n, line in enumerate(lines) if line.startswith(("add_header " + marker, marker)))
+        assert lines[i - 1].startswith("#"), marker
+
+
+def test_snippets_for_a_site_that_is_already_in_report_only():
+    checks = [check_csp(res({"Content-Security-Policy-Report-Only": STRICT_CSP}))]
+    nginx, apache = build(checks, "https://site.test/", "en")
+    assert "add_header" not in nginx and "Header" not in apache.replace("mod_headers", "")
+    assert "rename it to Content-Security-Policy" in nginx
+
+
+def test_snippet_host_is_punycode_and_never_hostile():
+    assert config_host("https://мій-сайт.укр/шлях") == "xn----8sbzcl6aj8m.xn--j1amh"
+    assert config_host("https://Shop.Test:8443/") == "shop.test"
+    assert config_host("https://a;b{c}/") == "example.com"
+    nginx, apache = build([Check("https", FAIL, 0, 15)], "http://мій-сайт.укр/", "uk")
+    assert "server_name xn----8sbzcl6aj8m.xn--j1amh;" in nginx
+    assert "ServerName xn----8sbzcl6aj8m.xn--j1amh" in apache
 
 
 def test_snippets_when_everything_passes():

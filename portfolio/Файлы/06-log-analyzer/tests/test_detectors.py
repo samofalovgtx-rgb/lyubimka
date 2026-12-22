@@ -12,8 +12,8 @@ def req(ip, sec, path="/", status=200, method="GET", ua="Mozilla/5.0", size=1000
                        protocol="HTTP/1.1", status=status, size=size, referer="-", ua=ua, source="t")
 
 
-def auth(ip, sec, kind="failed", user="root", port=None):
-    return AuthEvent(time=T0 + timedelta(seconds=sec), ip=ip, kind=kind, user=user, method="password",
+def auth(ip, sec, kind="failed", user="root", port=None, method="password"):
+    return AuthEvent(time=T0 + timedelta(seconds=sec), ip=ip, kind=kind, user=user, method=method,
                      port=str(port if port is not None else 40000 + sec), source="t")
 
 
@@ -51,6 +51,20 @@ def test_success_after_bruteforce_is_critical():
     events = [auth("203.0.113.66", i) for i in range(12)] + [auth("203.0.113.66", 60, kind="accepted", user="deploy")]
     [inc] = d.detect_ssh_bruteforce(events, TH)
     assert inc.severity == "critical" and inc.details["success"][0][1] == "deploy"
+
+
+def test_failed_publickey_is_not_password_guessing():
+    # a git host: every developer's agent offers a wrong key first, then logs in
+    events = []
+    for i in range(40):
+        events += [auth("198.51.100.10", i * 10, user="git", method="publickey", port=5000 + i),
+                   auth("198.51.100.10", i * 10, kind="accepted", user="git", method="publickey", port=5000 + i)]
+    assert d.detect_ssh_bruteforce(events, TH) == []
+    # an unknown user is still a guess, whatever the method
+    probes = [auth("192.0.2.8", i, kind="invalid_user", user="oracle", port=7000 + i) for i in range(12)]
+    probes += [auth("192.0.2.8", i, user="oracle", method="publickey", port=7000 + i) for i in range(12)]
+    [inc] = d.detect_ssh_bruteforce(probes, TH)
+    assert inc.count == 12
 
 
 def test_allowlist_cidr_excludes_ip():
@@ -96,6 +110,21 @@ def test_sensitive_matching_is_case_insensitive_and_supports_extras():
     assert d.is_sensitive("/internal/metrics", extra=["/internal"])
 
 
+def test_sensitive_prefix_stops_at_a_word_boundary():
+    for path in ("/admin", "/admin/", "/admin.php", "/admin2/", "/backup-2024.zip", "/backup_1.tar", "/phpMyAdmin-5.2.1/",
+                 "/.envrc", "/.git-credentials", "/wp-config.php.bak", "/shell.php", "/HNAP1/"):
+        assert d.is_sensitive(path), path
+    for path in ("/administration-fees/", "/telescope-accessories/mount", "/console-tables", "/backup-power-banks",
+                 "/shellfish", "/owasp-top-10", "/admin-news"):
+        assert not d.is_sensitive(path), path
+
+
+def test_crawler_on_removed_pages_is_not_a_scanner():
+    paths = ["/telescope-accessories/", "/console-tables/", "/backup-power/", "/administration-fees/", "/shellfish/"]
+    entries = [req("192.0.2.80", i, paths[i % 5] + f"item-{i}", 404, ua="Mozilla/5.0 (compatible; Googlebot/2.1)") for i in range(60)]
+    assert d.detect_path_scans(entries, TH) == []
+
+
 # ---------- scanner user agents ----------
 def test_scanner_user_agents_grouped_by_tool():
     entries = [req("192.0.2.1", i, ua="sqlmap/1.8#stable (https://sqlmap.org)") for i in range(3)]
@@ -125,6 +154,15 @@ def test_spike_detected_against_rolling_baseline():
     assert inc.start.minute == 0 and inc.start.hour == 5
 
 
+def test_short_burst_is_medium_and_a_sustained_spike_is_high():
+    one = lambda m, k: "198.51.100.77" if m == 90 else f"203.0.113.{k % 50 + 1}"
+    [burst] = d.detect_spikes(_traffic([4] * 90 + [150] + [4] * 30, one), TH)     # one visitor opens a page with 150 images
+    assert burst.severity == "medium" and burst.ips == ["198.51.100.77"]
+    bots = lambda m, k: "198.51.100.23" if 90 <= m < 95 else f"203.0.113.{k % 50 + 1}"
+    [flood] = d.detect_spikes(_traffic([4] * 90 + [300] * 5 + [4] * 30, bots), TH)
+    assert flood.severity == "high" and flood.details["minutes"] == 5
+
+
 def test_no_spike_in_steady_or_small_traffic():
     assert d.detect_spikes(_traffic([50] * 200), TH) == []
     assert d.detect_spikes(_traffic([2] * 100 + [60] + [2] * 50), TH) == []  # 30x, but below spike_min
@@ -152,3 +190,10 @@ def test_flag_ips_merges_reasons_and_keeps_highest_severity():
     assert set(f.reasons) == {"ssh_bruteforce", "path_scan", "scanner_ua"}
     assert f.requests == 13 and f.ssh_failures == 15 and f.sensitive_404 == 10
     assert incidents[0].rank >= incidents[-1].rank
+
+
+def test_sample_data_is_recognised_by_documentation_ranges():
+    doc = [req("192.0.2.1", 0), req("2001:db8::7", 1)]
+    assert d.is_sample_data(doc, [auth("203.0.113.66", 0)])
+    assert not d.is_sample_data(doc + [req("10.1.2.3", 2)])     # one address outside the ranges: not a sample
+    assert not d.is_sample_data([])

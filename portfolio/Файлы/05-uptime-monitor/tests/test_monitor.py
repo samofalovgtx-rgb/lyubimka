@@ -131,11 +131,51 @@ def test_load_config_examples():
         ([{"name": "A", "url": "http://x"}, {"name": "A", "url": "http://y"}], "назви мають бути різні"),
         ([{"name": "A", "url": "http://x", "timeout": 0}], "timeout"),
         ([{"name": "A", "url": "http://x", "expected_status": "abc"}], "expected_status"),
+        ([{"name": "A", "url": "http://"}], "немає адреси сайту"),
+        ([{"name": "A", "url": "http://x", "interval": "nan"}], "interval"),
+        ([{"name": "A", "url": "http://x", "fail_threshold": 0.5}], "fail_threshold має бути цілим"),
+        ([{"name": "A", "url": "http://x", "cert_warn_days": "скоро"}], "cert_warn_days має бути цілим"),
     ],
 )
 def test_config_errors(services, message, tmp_path):
     with pytest.raises(ConfigError, match=message):
         parse_config({"services": services}, tmp_path)
+
+
+@pytest.mark.parametrize(
+    "extra, message",
+    [
+        ({"defaults": "60"}, "defaults"),
+        ({"page": "Обжар"}, "page"),
+        ({"lang": "de"}, "lang"),
+        ({"timezone": "Europe/Kiyv"}, "невідомий часовий пояс"),
+    ],
+)
+def test_config_errors_outside_services(extra, message, tmp_path):
+    with pytest.raises(ConfigError, match=message):
+        parse_config({"services": [{"name": "A", "url": "http://x"}], **extra}, tmp_path)
+
+
+def test_config_file_with_bom_or_wrong_encoding(tmp_path):
+    """Notepad on Windows can save UTF-8 with a BOM, or the old ANSI code page."""
+    text = json.dumps({"services": [{"name": "Сайт", "url": "https://shop.example.com/"}]}, ensure_ascii=False)
+    with_bom = tmp_path / "bom.json"
+    with_bom.write_bytes(b"\xef\xbb\xbf" + text.encode("utf-8"))
+    assert load_config(with_bom).services[0].name == "Сайт"
+    ansi = tmp_path / "ansi.json"
+    ansi.write_bytes(text.encode("cp1251"))
+    with pytest.raises(ConfigError, match="UTF-8"):
+        load_config(ansi)
+
+
+def test_page_write_error_does_not_stop_the_monitor(tmp_path, server):
+    server.routes["/"] = (200, "ok", 0)
+    monitor, storage, _, console = make_monitor(tmp_path, [make_service(url=server.url("/"))])
+    monitor.status_page = tmp_path / "status.html"
+    monitor.status_page.mkdir()  # a folder in place of the file: the write fails
+    results = asyncio.run(monitor.run_once())
+    assert results[0].ok and monitor.page_written is False
+    assert "Не вдалося записати сторінку статусу" in console.stream.getvalue()
 
 
 def test_yaml_config(tmp_path):

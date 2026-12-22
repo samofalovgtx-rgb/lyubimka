@@ -13,13 +13,16 @@ from __future__ import annotations
 
 import argparse
 import ipaddress
+import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-CERT_DIR = Path(__file__).resolve().parent / ".certs"
+HERE = Path(__file__).resolve().parent
+CERT_DIR = HERE / ".certs"
+DEMO_DAYS = 9  # the demo certificate "expires soon", so the monitor has something to warn about
 
 
-def make_ca_and_leaf(days_left: int = 9, now: datetime | None = None) -> dict[str, bytes]:
+def make_ca_and_leaf(days_left: int = DEMO_DAYS, now: datetime | None = None) -> dict[str, bytes]:
     """Return PEM bytes: ca (certificate), cert and key for localhost / 127.0.0.1."""
     from cryptography import x509
     from cryptography.hazmat.primitives import hashes, serialization
@@ -92,7 +95,15 @@ def make_ca_and_leaf(days_left: int = 9, now: datetime | None = None) -> dict[st
     }
 
 
-def write_certs(target: Path = CERT_DIR, days_left: int = 9) -> Path:
+def days_until_expiry(cert_file: Path, now: datetime | None = None) -> float:
+    """Days until the certificate in ``cert_file`` expires (negative once it has)."""
+    from cryptography import x509
+
+    cert = x509.load_pem_x509_certificate(cert_file.read_bytes())
+    return (cert.not_valid_after_utc - (now or datetime.now(timezone.utc))).total_seconds() / 86400
+
+
+def write_certs(target: Path = CERT_DIR, days_left: int = DEMO_DAYS) -> Path:
     target.mkdir(parents=True, exist_ok=True)
     pems = make_ca_and_leaf(days_left)
     (target / "demo-ca.pem").write_bytes(pems["ca"])
@@ -102,8 +113,12 @@ def write_certs(target: Path = CERT_DIR, days_left: int = 9) -> Path:
 
 
 def main() -> None:
+    sys.path.insert(0, str(HERE.parent))
+    from uptime import utf8_output
+
+    utf8_output()
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--days", type=int, default=9, help="days until the localhost certificate expires")
+    p.add_argument("--days", type=int, default=DEMO_DAYS, help="days until the localhost certificate expires")
     args = p.parse_args()
     target = write_certs(days_left=args.days)
     print(f"Сертифікати збережено в {target} (спливає через {args.days} дн.)")

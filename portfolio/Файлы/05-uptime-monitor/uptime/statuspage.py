@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 
 from .checks import cert_days_left
 from .config import Config, Service
-from .i18n import TZ_NAMES, tr
+from .i18n import TZ_NAMES, count, tr
 from .state import DOWN, UP
 from .stats import (
     BAD,
@@ -225,7 +225,7 @@ def _overall(views: list[ServiceView], cfg: Config, now: datetime) -> str:
             when = v.cert_expires.astimezone(tz).strftime("%d.%m.%Y")
             key = "page_cert_expired" if days_left < 0 else "page_cert_soon"
             notices.append(tr(lang, key, name=v.service.name, days=days_left, date=when))
-    facts = [tr(lang, "page_online", up=up_count, total=len(views))]
+    facts = [count(lang, "page_online", up_count, total=len(views))]
     if avg90 is not None:
         facts.append(tr(lang, "page_90d", pct=format_percent(avg90, lang)))
     notice_html = "".join(
@@ -390,6 +390,7 @@ def render_status_page(cfg: Config, storage: Storage, now: datetime, db_label: s
         "{{updated_iso}}": now.isoformat(timespec="seconds"),
         "{{updated}}": e(local_now.strftime("%d.%m.%Y, %H:%M")),
         "{{tz}}": e(TZ_NAMES.get(tz_name, {}).get(lang) or tr(lang, "page_tz", tz=tz_name)),
+        "{{note}}": f'<p class="banner">{e(cfg.note)}</p>' if cfg.note else "",
         "{{overall}}": _overall(views, cfg, now),
         "{{legend}}": _legend(lang),
         "{{services}}": "".join(blocks),

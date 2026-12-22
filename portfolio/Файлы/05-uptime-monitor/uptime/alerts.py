@@ -6,7 +6,7 @@ import sys
 from datetime import tzinfo
 from typing import Any, Awaitable, Callable, Protocol, TextIO
 
-from .i18n import tr
+from .i18n import count, tr
 from .state import CertEvent, DownEvent, Event, RecoveryEvent
 from .stats import format_dt, format_duration
 
@@ -22,7 +22,7 @@ def format_down(event: DownEvent, tz: tzinfo, lang: str = "uk") -> str:
         [
             tr(lang, "alert_down_title", name=event.service),
             tr(lang, "alert_down_error", error=event.error),
-            tr(lang, "alert_down_since", since=format_dt(event.since, tz), failures=event.failures),
+            tr(lang, "alert_down_since", since=format_dt(event.since, tz), failures=count(lang, "n_checks", event.failures)),
             tr(lang, "alert_url", url=event.url),
         ]
     )
@@ -120,14 +120,19 @@ class TelegramNotifier:
             text = text[: TELEGRAM_LIMIT - 1] + "…"
         return {"chat_id": self.chat_id, "text": text, "disable_web_page_preview": True}
 
+    def _safe(self, text: str) -> str:
+        """The token is part of the request URL; keep it out of anything that gets printed."""
+        text = text.replace(f"bot{self.token}", "bot***")
+        return text.replace(self.token, "***") if len(self.token) >= 10 else text
+
     async def send(self, text: str) -> bool:
         try:
             status, body = await self._post(self.url, self.payload(text), self.timeout)
         except Exception as exc:  # network down, DNS, timeout...
-            self._on_error(f"Telegram: {exc.__class__.__name__}: {exc}")
+            self._on_error(self._safe(f"Telegram: {exc.__class__.__name__}: {exc}"))
             return False
         if status != 200:
-            self._on_error(f"Telegram: HTTP {status}: {body[:200]}")
+            self._on_error(self._safe(f"Telegram: HTTP {status}: {body[:200]}"))
             return False
         return True
 

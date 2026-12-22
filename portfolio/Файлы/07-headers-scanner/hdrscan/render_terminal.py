@@ -79,11 +79,13 @@ def terminal_width() -> int:
 
 
 def render(reports: Sequence[UrlReport], outputs: Sequence[tuple[str, str]], t: T, color: bool,
-           width: int | None = None) -> str:
+           width: int | None = None, demo: bool = False) -> str:
     width = width or terminal_width()
     p = Painter(color)
     out = ["", f"  {p('hdrscan', 'bmagenta', 'bold')} {p(__version__, 'grey')}  {t('tagline')}",
            "  " + p(t("consent"), "grey")]
+    if demo:
+        out.append(f"  {p(t('demo_tag'), 'yellow')}  " + p(t("demo_note"), "grey"))
     name_w, st_w = 30, 7
     note_col = 2 + (st_w + 2) + 1 + name_w + 1 + 6 + 2     # where the notes column starts
     for r in reports:
@@ -91,7 +93,8 @@ def render(reports: Sequence[UrlReport], outputs: Sequence[tuple[str, str]], t: 
         url = safe(r.url, 70)
         if not r.ok:
             out.append(f"  {p(url, 'white', 'bold')}")
-            out.append("  " + p(t("error", err=safe(r.result.error, 160)), "bred"))
+            for line in _wrap(t("error", err=safe(t.note(r.result.error_note), 300)), width - 2):
+                out.append("  " + p(line, "bred"))
             continue
         g = p(f" {r.grade} ", *GRADE_STYLE[r.grade])
         sc = f"{r.score:>3}/100"

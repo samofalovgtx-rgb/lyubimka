@@ -67,7 +67,7 @@ def sparkline(values: Sequence[int], width: int = 48) -> str:
 
 def render(stats: TrafficStats, pstats: ParseStats, astats: ParseStats | None, incidents: Sequence[Incident],
            flagged: Sequence[FlaggedIP], outputs: Sequence[tuple[str, str]], t: T, color: bool,
-           width: int = 92) -> str:
+           width: int = 92, sample: bool = False, kept_out: Sequence[str] = ()) -> str:
     p = Painter(color)
     out: list[str] = []
     rule = p("─" * width, "grey")
@@ -79,6 +79,8 @@ def render(stats: TrafficStats, pstats: ParseStats, astats: ParseStats | None, i
     out.append("")
     out.append(f"  {p('logsift', 'bcyan', 'bold')} {p(__version__, 'grey')}  {t('tool_tagline')}")
     out.append(rule)
+    if sample:
+        row(t("demo"), p(t("demo_val"), "yellow"))
     files = [os.path.basename(f) for f in pstats.files] + ([os.path.basename(f) for f in astats.files] if astats else [])
     row(t("files"), join(files, 6, 32))
     if stats.start:
@@ -87,6 +89,8 @@ def render(stats: TrafficStats, pstats: ParseStats, astats: ParseStats | None, i
     row(t("lines"), t("lines_val", parsed=t.num(pstats.parsed), bad=bad))
     if astats and astats.files:
         row("", p(t("auth_lines_val", parsed=t.num(astats.parsed), bad=t.num(astats.malformed)), "grey"))
+    for name, n in pstats.damaged + (astats.damaged if astats else []):
+        row("", p(t("damaged_val", file=safe(name, 40), n=t.num(n)), "yellow"))
     row(t("traffic"), t("traffic_val", req=t.num(stats.total), ips=t.num(stats.unique_ips),
                         bytes=t.bytes(stats.bytes), err=t.pct(stats.error_share)))
     row(t("per_hour"), p(sparkline(stats.hourly, width - label_w - 6), "cyan"))
@@ -96,6 +100,8 @@ def render(stats: TrafficStats, pstats: ParseStats, astats: ParseStats | None, i
 
     if incidents:
         out.append("  " + p(t("found", n=len(incidents)), "bold"))
+    elif not stats.total and not (astats and astats.parsed):
+        out.append("  " + p(t("no_data"), "yellow"))  # an empty or foreign file is not a clean bill of health
     else:
         out.append("  " + p(t("none_found"), "green"))
     title_w = 34
@@ -123,6 +129,8 @@ def render(stats: TrafficStats, pstats: ParseStats, astats: ParseStats | None, i
         out.append(f"  {p('→', 'cyan')} {label.ljust(14)} {path}")
     if flagged:
         out.append("  " + p(t("review"), "yellow"))
+    if kept_out:
+        out.extend("  " + p(chunk, "yellow") for chunk in _wrap(t("block_internal", ips=join(kept_out, 4, 40)), width - 2))
     out.append("")
     return "\n".join(out)
 

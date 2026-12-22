@@ -11,7 +11,9 @@
 
 Запуск:
   python make_report.py orders_raw.csv report.xlsx
+  python make_report.py orders_raw.csv report.xlsx --theme light   (білий аркуш для друку)
 """
+import argparse
 import csv
 import re
 import sys
@@ -20,7 +22,11 @@ from datetime import date, datetime
 
 from openpyxl import Workbook
 from openpyxl.chart import BarChart, Reference
+from openpyxl.chart.shapes import GraphicalProperties
+from openpyxl.chart.text import RichText
+from openpyxl.drawing.text import CharacterProperties, Paragraph, ParagraphProperties
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from openpyxl.worksheet.dimensions import ColumnDimension
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.table import Table, TableStyleInfo
 
@@ -30,10 +36,49 @@ MONTHS_UK = ["Січень", "Лютий", "Березень", "Квітень",
              "Липень", "Серпень", "Вересень", "Жовтень", "Листопад", "Грудень"]
 
 FONT = "Arial"
-INK = "1F2A44"
-ACCENT = "2F5D8C"
-LIGHT = "EEF3F8"
-thin = Side(style="thin", color="C9D3DF")
+LAST_COLUMN = 16384
+THEMES = {
+    "dark": {  # за замовчуванням: темний аркуш, фон зафарбовано на всіх стовпцях
+        "bg": "0F141C", "ink": "E6EBF2", "title": "FFFFFF", "muted": "93A0B4",
+        "head": ("16352A", "5BD38E"), "line": "263042", "stripe": "141B26", "bar": "3DD68C",
+    },
+    "light": {  # білий аркуш для друку
+        "bg": None, "ink": None, "title": "1F2A44", "muted": "5A6577",
+        "head": ("1F2A44", "FFFFFF"), "line": "C9D3DF", "stripe": None, "bar": "2F5D8C",
+    },
+}
+T = dict(THEMES["dark"])
+
+
+def font(**kw):
+    kw.setdefault("color", T["ink"])
+    return Font(name=FONT, **kw)
+
+
+def solid(color):
+    return PatternFill("solid", fgColor=color) if color else PatternFill()
+
+
+def paint_sheet(ws):
+    """Темна тема: фон на кожній клітинці й на всіх стовпцях, щоб довкола таблиць не було білого."""
+    if not T["bg"]:
+        return
+    ws.sheet_view.showGridLines = False
+    for row in ws.iter_rows():
+        for c in row:
+            if c.fill.fill_type is None:
+                c.fill = solid(T["bg"])
+    last = ws.max_column
+    for i in range(1, last + 1):
+        ws.column_dimensions[get_column_letter(i)].fill = solid(T["bg"])
+    rest = get_column_letter(last + 1)
+    ws.column_dimensions[rest] = ColumnDimension(ws, index=rest, min=last + 1, max=LAST_COLUMN, width=9)
+    ws.column_dimensions[rest].fill = solid(T["bg"])
+
+
+def chart_text(color, size=900, bold=False):
+    cp = CharacterProperties(sz=size, b=bold, solidFill=color)
+    return RichText(p=[Paragraph(pPr=ParagraphProperties(defRPr=cp), endParaRPr=cp)])
 
 
 def parse_date(text):
@@ -120,8 +165,8 @@ def clean(rows):
 
 def style_header(cells):
     for c in cells:
-        c.font = Font(name=FONT, bold=True, color="FFFFFF")
-        c.fill = PatternFill("solid", fgColor=INK)
+        c.font = font(bold=True, color=T["head"][1])
+        c.fill = solid(T["head"][0])
         c.alignment = Alignment(vertical="center", wrap_text=True)
 
 
@@ -138,12 +183,19 @@ def write_report(orders, issues, stats, path):
     n = len(orders) + 1
     for row in ws.iter_rows(min_row=2, max_row=n):
         for c in row:
-            c.font = Font(name=FONT)
+            c.font = font()
         row[1].number_format = "DD.MM.YYYY"
         row[5].number_format = "#,##0.00"
     style_header(ws[1])
     table = Table(displayName="Orders", ref=f"A1:H{n}")
-    table.tableStyleInfo = TableStyleInfo(name="TableStyleLight9", showRowStripes=True)
+    if T["bg"]:
+        table.tableStyleInfo = TableStyleInfo(name="TableStyleDark1", showRowStripes=False)
+        for row in ws.iter_rows(min_row=3, max_row=n):  # смуги через рядок
+            if row[0].row % 2:
+                for c in row:
+                    c.fill = solid(T["stripe"])
+    else:
+        table.tableStyleInfo = TableStyleInfo(name="TableStyleLight9", showRowStripes=True)
     ws.add_table(table)
     ws.freeze_panes = "A2"
     for col, width in zip("ABCDEFGH", (15, 12, 26, 14, 11, 13, 12, 13)):
@@ -159,10 +211,10 @@ def write_report(orders, issues, stats, path):
     for col in "BCDE":
         s.column_dimensions[col].width = 16
     s["A1"] = "Звіт про продажі"
-    s["A1"].font = Font(name=FONT, size=18, bold=True, color=INK)
+    s["A1"].font = font(size=18, bold=True, color=T["title"])
     first, last = orders[0][1], orders[-1][1]
     s["A2"] = f"Період: {first:%d.%m.%Y} – {last:%d.%m.%Y}. Виручка рахується лише за виконаними замовленнями."
-    s["A2"].font = Font(name=FONT, color="5A6577")
+    s["A2"].font = font(color=T["muted"])
 
     kpis = [
         ("Виручка, грн", f'=SUMIFS({SUM},{STATUS},"Виконано")', "#,##0"),
@@ -173,12 +225,12 @@ def write_report(orders, issues, stats, path):
     for i, (label, formula, fmt) in enumerate(kpis, start=4):
         s[f"A{i}"] = label
         s[f"B{i}"] = formula
-        s[f"A{i}"].font = Font(name=FONT, color="5A6577")
-        s[f"B{i}"].font = Font(name=FONT, size=14, bold=True, color=INK)
+        s[f"A{i}"].font = font(color=T["muted"])
+        s[f"B{i}"].font = font(size=14, bold=True, color=T["title"])
         s[f"B{i}"].number_format = fmt
 
     def block(top, title, headers):
-        s.cell(row=top, column=1, value=title).font = Font(name=FONT, size=13, bold=True, color=INK)
+        s.cell(row=top, column=1, value=title).font = font(size=13, bold=True, color=T["title"])
         for j, h in enumerate(headers, start=1):
             s.cell(row=top + 1, column=j, value=h)
         style_header([s.cell(row=top + 1, column=j) for j in range(1, len(headers) + 1)])
@@ -187,8 +239,8 @@ def write_report(orders, issues, stats, path):
     def body_style(r, fmts):
         for j, fmt in enumerate(fmts, start=1):
             c = s.cell(row=r, column=j)
-            c.font = Font(name=FONT)
-            c.border = Border(bottom=thin)
+            c.font = font()
+            c.border = Border(bottom=Side(style="thin", color=T["line"]))
             if fmt:
                 c.number_format = fmt
 
@@ -213,7 +265,7 @@ def write_report(orders, issues, stats, path):
     s[f"D{r}"] = f"=IFERROR(B{r}/C{r},0)"
     body_style(r, [None, "#,##0", "#,##0", "#,##0"])
     for j in range(1, 5):
-        s.cell(row=r, column=j).font = Font(name=FONT, bold=True)
+        s.cell(row=r, column=j).font = font(bold=True)
 
     # По категоріях (відсортовано за виручкою в Python, значення рахують формули)
     rev = Counter()
@@ -259,8 +311,21 @@ def write_report(orders, issues, stats, path):
         ch.y_axis.delete = False
         ch.y_axis.majorGridlines = None
         ch.y_axis.numFmt = "#,##0"
-        ch.series[0].graphicalProperties.solidFill = ACCENT
-        ch.series[0].graphicalProperties.line.solidFill = ACCENT
+        ch.series[0].graphicalProperties.solidFill = T["bar"]
+        ch.series[0].graphicalProperties.line.solidFill = T["bar"]
+        if T["bg"]:  # темна діаграма: фон, осі й підписи в кольорах теми
+            ch.graphical_properties = GraphicalProperties(solidFill=T["bg"])
+            ch.graphical_properties.line.solidFill = T["line"]
+            ch.plot_area.graphicalProperties = GraphicalProperties(solidFill=T["bg"])
+            ch.plot_area.graphicalProperties.line.noFill = True
+            para = ch.title.tx.rich.p[0]
+            para.pPr = ParagraphProperties(defRPr=CharacterProperties(sz=1200, b=True, solidFill=T["title"]))
+            for run in para.r:
+                run.rPr = CharacterProperties(sz=1200, b=True, solidFill=T["title"])
+            for axis in (ch.x_axis, ch.y_axis):
+                axis.txPr = chart_text(T["muted"])
+                axis.graphicalProperties = GraphicalProperties()
+                axis.graphicalProperties.line.solidFill = T["line"]
         ch.gapWidth = 60
         if horizontal:
             ch.x_axis.scaling.orientation = "maxMin"  # найбільша категорія зверху
@@ -280,7 +345,7 @@ def write_report(orders, issues, stats, path):
     q.column_dimensions["B"].width = 14
     q.column_dimensions["C"].width = 44
     q["A1"] = "Що змінено у вихідних даних"
-    q["A1"].font = Font(name=FONT, size=14, bold=True, color=INK)
+    q["A1"].font = font(size=14, bold=True, color=T["title"])
     summary = [
         ("Порожніх рядків прибрано", stats["empty"]),
         ("Дублікатів замовлень прибрано", stats["duplicates"]),
@@ -293,17 +358,17 @@ def write_report(orders, issues, stats, path):
     for i, (label, value) in enumerate(summary, start=3):
         q[f"A{i}"] = label
         q[f"B{i}"] = value
-        q[f"A{i}"].font = Font(name=FONT)
-        q[f"B{i}"].font = Font(name=FONT, bold=True)
+        q[f"A{i}"].font = font()
+        q[f"B{i}"].font = font(bold=True)
     top = len(summary) + 5
     q[f"A{top - 1}"] = "Рядки, які не вдалося прочитати (не увійшли у звіт)"
-    q[f"A{top - 1}"].font = Font(name=FONT, size=12, bold=True, color=INK)
+    q[f"A{top - 1}"].font = font(size=12, bold=True, color=T["title"])
     for j, h in enumerate(["Рядок у CSV", "ID замовлення", "Причина"], start=1):
         q.cell(row=top, column=j, value=h)
     style_header([q.cell(row=top, column=j) for j in range(1, 4)])
     for k, (line_no, oid, reason) in enumerate(issues, start=top + 1):
         for j, v in enumerate((line_no, oid, reason), start=1):
-            q.cell(row=k, column=j, value=v).font = Font(name=FONT)
+            q.cell(row=k, column=j, value=v).font = font()
 
     # Друк і PDF: зведення на одній сторінці альбомом
     s.page_setup.orientation = "landscape"
@@ -311,19 +376,28 @@ def write_report(orders, issues, stats, path):
     s.page_setup.fitToWidth = 1
     s.page_setup.fitToHeight = 1
 
+    for sheet in (ws, s, q):
+        paint_sheet(sheet)
+
     wb.move_sheet("Зведення", offset=-1)
     wb.active = 0
     wb.save(path)
 
 
 def main():
-    if len(sys.argv) != 3:
-        sys.exit("Використання: python make_report.py <вхідний.csv> <звіт.xlsx>")
-    _, rows = read_orders(sys.argv[1])
+    ap = argparse.ArgumentParser(description="Звіт Excel з «брудної» вигрузки замовлень (CSV).")
+    ap.add_argument("source", help="вхідний CSV")
+    ap.add_argument("out", help="куди зберегти звіт .xlsx")
+    ap.add_argument("--theme", choices=list(THEMES), default="dark",
+                    help="dark (за замовчуванням) або light: білий аркуш для друку")
+    args = ap.parse_args()
+    T.clear()
+    T.update(THEMES[args.theme])
+    _, rows = read_orders(args.source)
     orders, issues, stats = clean(rows)
-    write_report(orders, issues, stats, sys.argv[2])
+    write_report(orders, issues, stats, args.out)
     print(f"Готово. Замовлень у звіті: {len(orders)}. Дублікатів прибрано: {stats['duplicates']}. "
-          f"Не вдалося прочитати рядків: {len(issues)}. Звіт: {sys.argv[2]}")
+          f"Не вдалося прочитати рядків: {len(issues)}. Звіт: {args.out}")
 
 
 if __name__ == "__main__":

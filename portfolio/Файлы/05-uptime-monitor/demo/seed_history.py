@@ -21,6 +21,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 
+from uptime import utf8_output  # noqa: E402
 from uptime.checks import CheckResult  # noqa: E402
 from uptime.config import load_config  # noqa: E402
 from uptime.i18n import tr  # noqa: E402
@@ -70,8 +71,10 @@ def seed(config_path: Path, db_path: Path, rng_seed: int = 42, now: datetime | N
     end = now - timedelta(minutes=1)
     today = now.astimezone(tz).date()
 
-    if db_path.exists():
-        db_path.unlink()
+    try:
+        db_path.unlink(missing_ok=True)
+    except PermissionError:  # Windows does not delete a file that another program has open
+        raise SystemExit(f"{db_path.name} зайнята: зупиніть monitor.py, який з нею працює (Ctrl+C), і повторіть.")
     counts: dict[str, int] = {}
     with Storage(db_path) as storage:
         for service in cfg.services:
@@ -126,6 +129,7 @@ def seed(config_path: Path, db_path: Path, rng_seed: int = 42, now: datetime | N
 
 
 def main() -> None:
+    utf8_output()
     p = argparse.ArgumentParser(description="Seed demo history into SQLite")
     p.add_argument("--config", default=str(HERE / "sites.demo.json"))
     p.add_argument("--db", default=str(HERE / "demo.db"))

@@ -16,6 +16,7 @@ from .config import Service
 from .i18n import tr
 
 MAX_BODY_BYTES = 2_000_000
+MAX_REDIRECTS = 10
 USER_AGENT = "uptime-monitor/1.0 (portfolio demo)"
 
 
@@ -53,8 +54,19 @@ def ssl_context_for(service: Service) -> ssl.SSLContext | bool:
     if not service.ca_file:
         return True
     if service.ca_file not in _ssl_contexts:
-        _ssl_contexts[service.ca_file] = ssl.create_default_context(cafile=service.ca_file)
+        try:
+            _ssl_contexts[service.ca_file] = ssl.create_default_context(cafile=service.ca_file)
+        except OSError as exc:  # no such file, or it is not a PEM certificate
+            raise ValueError(f"ca_file {service.ca_file}: {exc.strerror or exc}") from exc
     return _ssl_contexts[service.ca_file]
+
+
+def decode_body(raw: bytes, charset: str | None) -> str:
+    """Text of the response; a charset Python does not know is read as UTF-8."""
+    try:
+        return raw.decode(charset or "utf-8", errors="replace")
+    except LookupError:
+        return raw.decode("utf-8", errors="replace")
 
 
 def _short(exc: BaseException) -> str:
@@ -78,11 +90,12 @@ async def check_service(
             timeout=aiohttp.ClientTimeout(total=service.timeout),
             ssl=ssl_context_for(service),
             allow_redirects=True,
+            max_redirects=MAX_REDIRECTS,
             headers={"User-Agent": USER_AGENT},
         ) as resp:
             raw = await resp.content.read(MAX_BODY_BYTES)
             elapsed = (time.perf_counter() - started) * 1000
-            body = raw.decode(resp.charset or "utf-8", errors="replace") if service.keyword else None
+            body = decode_body(raw, resp.charset) if service.keyword else None
             ok, error = evaluate_response(resp.status, body, service, lang)
             return CheckResult(service.name, checked_at, ok, resp.status, round(elapsed, 1), error)
     except asyncio.TimeoutError:
@@ -91,6 +104,8 @@ async def check_service(
         error = tr(lang, "err_tls", detail=_short(getattr(exc, "certificate_error", exc)))
     except aiohttp.ClientConnectorError as exc:
         error = tr(lang, "err_connect", detail=_short(exc.os_error or exc))
+    except aiohttp.TooManyRedirects:
+        error = tr(lang, "err_redirects", limit=MAX_REDIRECTS)
     except (aiohttp.ClientError, OSError, ValueError) as exc:
         error = tr(lang, "err_other", detail=_short(exc))
     return CheckResult(service.name, checked_at, False, None, None, error)

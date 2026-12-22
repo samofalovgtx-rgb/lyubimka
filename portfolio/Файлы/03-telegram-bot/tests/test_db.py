@@ -1,11 +1,12 @@
 """Робота із SQLite: створення, конфлікти, скасування, вибірки."""
 
+import threading
 from datetime import timedelta
 
 import pytest
 
 from barbershop.booking import free_slots
-from barbershop.db import SlotTakenError
+from barbershop.db import Database, SlotTakenError
 from conftest import TUESDAY, at
 
 NOW = at(TUESDAY - timedelta(days=1), "18:00")
@@ -46,6 +47,28 @@ def test_overlapping_booking_is_rejected(db):
         book(db, at(TUESDAY, "14:00"), user_id=200)  # 14:00–14:45 налазить на 14:30
     with pytest.raises(SlotTakenError):
         book(db, at(TUESDAY, "14:30"), user_id=200)
+
+
+def test_parallel_requests_for_one_slot_give_one_booking(db):
+    # Вісім потоків одночасно записуються до Андрія на 14:30, кожен зі своїм з'єднанням із базою.
+    results = []
+    barrier = threading.Barrier(8)
+
+    def worker(user_id):
+        barrier.wait()
+        try:
+            book(db, at(TUESDAY, "14:30"), user_id=user_id)
+            results.append("ok")
+        except SlotTakenError:
+            results.append("taken")
+
+    threads = [threading.Thread(target=worker, args=(100 + i,)) for i in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert sorted(results) == ["ok"] + ["taken"] * 7
+    assert len(db.busy_intervals("andrii", TUESDAY)) == 1
 
 
 def test_other_master_can_take_the_same_time(db):
@@ -103,3 +126,9 @@ def test_due_reminders_and_mark_reminded(db):
     assert [b.id for b in db.due_reminders(now)] == [soon.id]
     db.mark_reminded(soon.id)
     assert db.due_reminders(now) == []
+
+
+def test_init_creates_missing_folder(tmp_path):
+    database = Database(str(tmp_path / "data" / "bookings.db"))  # наприклад, DB_PATH=data/bookings.db
+    database.init()
+    assert book(database, at(TUESDAY, "14:30")).id == 1

@@ -24,7 +24,9 @@ async def send_due_reminders(bot: Bot, db: Database, now: datetime) -> int:
     for booking in db.due_reminders(now):
         try:
             await bot.send_message(
-                booking.user_id, texts.reminder(booking), reply_markup=keyboards.reminder(booking.id)
+                booking.user_id,
+                texts.reminder(booking, now.date()),
+                reply_markup=keyboards.reminder(booking.id),
             )
             sent += 1
         except TelegramForbiddenError:

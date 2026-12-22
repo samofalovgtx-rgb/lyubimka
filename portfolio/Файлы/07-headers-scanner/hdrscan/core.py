@@ -47,10 +47,11 @@ def scan_url(url: str, timeout: float = 10.0, verify: bool | str = True, lang: s
     return rep
 
 
-def to_json(reports: Sequence[UrlReport], t: T, now: datetime) -> str:
+def to_json(reports: Sequence[UrlReport], t: T, now: datetime, demo: bool = False) -> str:
     data = {
         "tool": f"hdrscan {__version__}",
         "generated": now.isoformat(timespec="seconds"),
+        "demo": demo,
         "results": [],
     }
     for r in reports:
@@ -58,7 +59,8 @@ def to_json(reports: Sequence[UrlReport], t: T, now: datetime) -> str:
             "url": r.url,
             "final_url": r.result.final_url,
             "status": r.result.status,
-            "error": r.result.error or None,
+            "error": t.note(r.result.error_note) if r.result.error_note else None,
+            "error_kind": r.result.error_note[0].removeprefix("err_") if r.result.error_note else None,
             "redirects": [{"url": h.url, "status": h.status, "location": h.location} for h in r.result.chain],
             "score": r.score if r.ok else None,
             "grade": r.grade if r.ok else None,

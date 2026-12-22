@@ -9,6 +9,7 @@ from __future__ import annotations
 import sqlite3
 from contextlib import closing
 from datetime import date, datetime, timedelta
+from pathlib import Path
 
 from . import catalog
 from .booking import Booking, Interval, is_slot_free, select_due_reminders
@@ -71,6 +72,7 @@ class Database:
         return conn
 
     def init(self) -> None:
+        Path(self.path).parent.mkdir(parents=True, exist_ok=True)  # наприклад, DB_PATH=data/bookings.db
         with closing(self._connect()) as conn:
             conn.executescript(SCHEMA)
 

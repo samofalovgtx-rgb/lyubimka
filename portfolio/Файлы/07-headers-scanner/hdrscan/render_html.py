@@ -55,7 +55,7 @@ def _section(i: int, r: UrlReport, t: T) -> str:
     head = f'<h2 id="{_slug(i)}-h"><span class="h-url">{e(r.url)}</span></h2>'
     if not r.ok:
         return (f'<section class="target" id="{_slug(i)}" aria-labelledby="{_slug(i)}-h">{head}'
-                f'<p class="err">{e(t("error", err=r.result.error))}</p></section>')
+                f'<p class="err">{e(t("error", err=t.note(r.result.error_note)))}</p></section>')
     chain = []
     for h in r.result.chain:
         chain.append(f'<li><code>{e(h.url)}</code><span class="code c{str(h.status)[0]}">{h.status}</span></li>')
@@ -96,10 +96,11 @@ def _section(i: int, r: UrlReport, t: T) -> str:
         f'<ol class="rows">{"".join(rows)}</ol>{fix}</section>')
 
 
-def render(reports: Sequence[UrlReport], t: T, now: datetime, command: str = "") -> str:
+def render(reports: Sequence[UrlReport], t: T, now: datetime, command: str = "", demo: bool = False) -> str:
     overview = "".join(_overview(i, r, t) for i, r in enumerate(reports))
     sections = "".join(_section(i, r, t) for i, r in enumerate(reports))
     cmd = command or "python scan.py " + " ".join(r.url for r in reports)
+    demo_note = f'<p class="demo"><span class="tag">{e(t("demo_tag"))}</span>{e(t("demo_note"))}</p>' if demo else ""
     return f"""<!doctype html>
 <html lang="{t.lang}">
 <head>
@@ -126,6 +127,7 @@ def render(reports: Sequence[UrlReport], t: T, now: datetime, command: str = "")
   <div class="intro">
     <h1>{e(t("html_title"))}</h1>
     <p class="lead">{e(t("html_lead", n=len(reports)))}</p>
+    {demo_note}
     <p class="consent"><svg viewBox="0 0 12 12" aria-hidden="true">{ICONS["warn"]}</svg>{e(t("consent"))}</p>
   </div>
   <nav class="overview" aria-label="{e(t("nav"))}">{overview}</nav>
@@ -172,6 +174,9 @@ h1{margin:0;font:600 34px/1.1 var(--mono);letter-spacing:-.03em}
 .lead{margin:12px 0 0;color:var(--ink-2);font-size:16px}
 .consent{display:flex;gap:10px;align-items:baseline;margin:14px 0 0;font-size:14px;color:var(--ink)}
 .consent svg{flex:none;width:12px;height:12px;color:var(--warn);transform:translateY(1px)}
+.demo{display:flex;gap:10px;align-items:baseline;margin:14px 0 0;font-size:14px;color:var(--ink-2)}
+.tag{flex:none;font:600 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--warn);
+  border:1px solid rgba(242,184,75,.5);border-radius:3px;padding:4px 7px}
 
 .overview{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;margin-top:26px}
 .ov{display:flex;gap:20px;align-items:center;padding:18px 20px;background:var(--panel);border:1px solid var(--line);
@@ -201,7 +206,7 @@ h1{margin:0;font:600 34px/1.1 var(--mono);letter-spacing:-.03em}
 h2{margin:0;font:600 20px/1.3 var(--mono);letter-spacing:-.02em;overflow-wrap:anywhere}
 .t-meta{display:flex;flex-wrap:wrap;gap:6px 20px;margin:6px 0 0;font:400 13px var(--mono);color:var(--ink-2)}
 .t-meta b{color:var(--ink);font-weight:600}
-.err{color:var(--fail);font-family:var(--mono);margin:12px 0 0}
+.err{color:var(--fail);font-family:var(--mono);margin:12px 0 0;overflow-wrap:anywhere}
 h3{margin:0}
 .chain{margin-top:20px}
 .chain h3,.checks-h,.fix-h{font:600 13px var(--sans);color:var(--ink-2);letter-spacing:.01em}

@@ -3,7 +3,8 @@
   "timezone": "Europe/Kyiv",
   "page": {
     "brand": "Обжар",
-    "title": "Стан сервісів"
+    "title": "Стан сервісів",
+    "note": "Приклад. Сервіси вигадані, адрес на example.com не існує: впишіть у sites.json свої сайти."
   },
   "defaults": {
     "interval": 60,

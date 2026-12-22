@@ -8,9 +8,10 @@ import logging
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
-from aiogram.exceptions import TelegramAPIError
-from aiogram.fsm.storage.memory import MemoryStorage
+from aiogram.exceptions import TelegramAPIError, TelegramNetworkError, TelegramUnauthorizedError
+from aiogram.fsm.storage.memory import MemoryStorage, SimpleEventIsolation
 from aiogram.types import BotCommand, BotCommandScopeChat, BotCommandScopeDefault
+from aiogram.utils.token import TokenValidationError
 
 from barbershop.config import Config, load_config
 from barbershop.db import Database
@@ -40,19 +41,39 @@ async def main() -> None:
     db = Database(config.db_path)
     db.init()
 
-    bot = Bot(config.bot_token, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
+    try:
+        bot = Bot(config.bot_token, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
+    except TokenValidationError:
+        raise SystemExit(
+            "BOT_TOKEN має неправильний формат. Скопіюйте токен від @BotFather повністю (вигляд: 1234567890:AA...)."
+        ) from None
     # db і config потраплять в обробники як аргументи з такими самими назвами.
-    dp = Dispatcher(storage=MemoryStorage(), db=db, config=config)
+    # SimpleEventIsolation: натискання одного користувача обробляються по черзі,
+    # тому подвійний клік не запускає один крок двічі.
+    dp = Dispatcher(storage=MemoryStorage(), events_isolation=SimpleEventIsolation(), db=db, config=config)
     dp.include_router(router)
 
-    reminders = asyncio.create_task(reminder_loop(bot, db, config))
+    reminders = None
     try:
+        await bot.me()  # перевіряємо токен і зв'язок, перш ніж запускати все інше
+        log.info("Часовий пояс %s, зараз у барбершопі %s", config.tz, f"{config.now():%d.%m.%Y %H:%M}")
+        reminders = asyncio.create_task(reminder_loop(bot, db, config))
         await set_commands(bot, config)
         await dp.start_polling(bot)
+    except TelegramUnauthorizedError:
+        raise SystemExit(
+            "Telegram не прийняв BOT_TOKEN. Перевірте токен у .env або отримайте новий у @BotFather."
+        ) from None
+    except TelegramNetworkError as e:
+        raise SystemExit(f"Немає зв'язку з Telegram, перевірте інтернет. Подробиці: {e}") from None
     finally:
-        reminders.cancel()
+        if reminders:
+            reminders.cancel()
         await bot.session.close()
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        pass  # Ctrl+C у Windows: зупиняємося без трасування на пів екрана

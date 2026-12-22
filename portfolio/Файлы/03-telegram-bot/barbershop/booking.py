@@ -28,13 +28,18 @@ class Booking:
     reminded: bool
     created_at: datetime
 
+    # Послугу чи майстра могли прибрати з довідника вже після запису.
+    # Тоді показуємо збережений код, щоб «Мої записи» й нагадування не падали.
+
     @property
     def service(self) -> catalog.Service:
-        return catalog.SERVICES[self.service_code]
+        code = self.service_code
+        return catalog.SERVICES.get(code) or catalog.Service(code, code, 0, 0)
 
     @property
     def master(self) -> catalog.Master:
-        return catalog.MASTERS[self.master_code]
+        code = self.master_code
+        return catalog.MASTERS.get(code) or catalog.Master(code, code, "")
 
 
 def is_working_day(day: date) -> bool:
@@ -69,6 +74,11 @@ def is_slot_free(start: datetime, duration_min: int, busy: Iterable[Interval]) -
     return not any(overlaps(start, end, b_start, b_end) for b_start, b_end in busy)
 
 
+def starts_too_soon(start: datetime, now: datetime, lead_min: int = catalog.MIN_LEAD_MINUTES) -> bool:
+    """Час уже минув або до нього лишилося менше `lead_min` хвилин."""
+    return start < now + timedelta(minutes=lead_min)
+
+
 def free_slots(
     day: date,
     duration_min: int,
@@ -89,12 +99,11 @@ def free_slots(
         return []
     opens, closes = window
     duration = timedelta(minutes=duration_min)
-    earliest = now + timedelta(minutes=lead_min)
 
     slots = []
     start = opens
     while start + duration <= closes:
-        if start >= earliest and is_slot_free(start, duration_min, busy):
+        if not starts_too_soon(start, now, lead_min) and is_slot_free(start, duration_min, busy):
             slots.append(start)
         start += timedelta(minutes=step_min)
     return slots

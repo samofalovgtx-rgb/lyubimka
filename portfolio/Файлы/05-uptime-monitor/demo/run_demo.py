@@ -27,8 +27,12 @@ ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT))
 
-import demo_server  # noqa: E402
-from seed_history import seed  # noqa: E402
+try:
+    import demo_server  # noqa: E402
+    from seed_history import seed  # noqa: E402
+    from uptime import utf8_output  # noqa: E402
+except ModuleNotFoundError as exc:
+    sys.exit(f"Не знайдено модуль {exc.name}. Спершу встановіть залежності: pip install -r requirements-dev.txt")
 
 # seconds after the monitor starts -> (service, mode)
 SCENARIO = [
@@ -41,17 +45,18 @@ RUN_FOR = 34
 
 
 def flip(service: str, mode: str) -> None:
-    with urlopen(f"http://localhost:8765/_demo/set?service={service}&mode={mode}", timeout=5):
+    with urlopen(f"http://127.0.0.1:8765/_demo/set?service={service}&mode={mode}", timeout=5):
         pass
 
 
 def main() -> int:
+    utf8_output()
     p = argparse.ArgumentParser(description="Run the full uptime demo")
     p.add_argument("--color", choices=["auto", "always", "never"], default="auto")
     args = p.parse_args()
 
     servers = demo_server.serve()
-    print(f"[demo] сервіси Обжар запущено на localhost:8765 і :8766", flush=True)
+    print("[demo] сервіси Обжар запущено на localhost:8765 і :8766", flush=True)
     counts = seed(HERE / "sites.demo.json", HERE / "demo.db")
     print(f"[demo] історія за 90 днів: {sum(counts.values())} перевірок у demo/demo.db", flush=True)
 
@@ -77,18 +82,24 @@ def main() -> int:
             time.sleep(max(0.0, at - (time.monotonic() - started)))
             flip(service, mode)
         proc.wait(timeout=RUN_FOR + 30)
+    except KeyboardInterrupt:
+        print("[demo] зупинено.", flush=True)
+        return 130
     finally:
         if proc.poll() is None:
             proc.terminate()
         for srv in servers:
             srv.shutdown()
+    if proc.returncode:
+        print(f"[demo] монітор завершився з помилкою (код {proc.returncode}), дивіться повідомлення вище.", flush=True)
+        return proc.returncode
     page = HERE / "status.html"
     try:
         shown = page.relative_to(Path.cwd().resolve())
     except ValueError:
         shown = page
     print(f"[demo] готово. Відкрийте {shown} у браузері.", flush=True)
-    return proc.returncode or 0
+    return 0
 
 
 if __name__ == "__main__":

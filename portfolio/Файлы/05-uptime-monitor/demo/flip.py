@@ -12,14 +12,20 @@ from __future__ import annotations
 
 import json
 import sys
+from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
-BASE = "http://localhost:8765/_demo"
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from uptime import utf8_output  # noqa: E402
+
+BASE = "http://127.0.0.1:8765/_demo"
 
 
 def main(argv: list[str]) -> int:
+    utf8_output()
     if len(argv) == 2:
         url = f"{BASE}/set?{urlencode({'service': argv[0], 'mode': argv[1]})}"
     elif not argv:

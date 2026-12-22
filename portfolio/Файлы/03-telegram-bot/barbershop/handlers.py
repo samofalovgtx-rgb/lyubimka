@@ -12,7 +12,8 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, InlineKeyboardMarkup, Message, User
 
-from . import flow, keyboards, texts
+from . import catalog, flow, keyboards, texts
+from .booking import starts_too_soon, upcoming_days
 from .config import Config
 from .db import Database, SlotTakenError
 from .keyboards import CancelCb, DayCb, MasterCb, MenuCb, NavCb, NoopCb, ServiceCb, TimeCb
@@ -95,6 +96,13 @@ def _message(callback: CallbackQuery) -> Message | None:
     return callback.message if isinstance(callback.message, Message) else None
 
 
+def _unavailable(start: datetime | None, now: datetime) -> str:
+    """Що сказати людині, якщо обраний час уже не можна взяти."""
+    if start is not None and starts_too_soon(start, now):
+        return texts.SLOT_TOO_LATE
+    return texts.SLOT_TAKEN
+
+
 # --- старт і меню ---------------------------------------------------------------------
 
 
@@ -134,9 +142,10 @@ async def on_service(
     callback: CallbackQuery, callback_data: ServiceCb, state: FSMContext, db: Database, config: Config
 ) -> None:
     message = _message(callback)
-    await callback.answer()
-    if message is None:
+    if message is None or callback_data.code not in catalog.SERVICES:
+        await callback.answer(texts.STALE_BUTTON, show_alert=True)
         return
+    await callback.answer()
     await state.update_data(service=callback_data.code)
     await lock_step(callback)
     await show_step("master", message, state, db, config, edit=False)
@@ -147,9 +156,10 @@ async def on_master(
     callback: CallbackQuery, callback_data: MasterCb, state: FSMContext, db: Database, config: Config
 ) -> None:
     message = _message(callback)
-    await callback.answer()
-    if message is None:
+    if message is None or callback_data.code not in catalog.MASTERS:
+        await callback.answer(texts.STALE_BUTTON, show_alert=True)
         return
+    await callback.answer()
     await state.update_data(master=callback_data.code)
     await lock_step(callback)
     await show_step("day", message, state, db, config, edit=False)
@@ -164,8 +174,13 @@ async def on_day(
         await callback.answer()
         return
     data = await state.get_data()
-    day = date.fromisoformat(callback_data.day)
-    if not flow.slots_for(data, day, db, config.now()):
+    now = config.now()
+    try:
+        day = date.fromisoformat(callback_data.day)
+    except ValueError:
+        day = None
+    # Приймаємо лише дні, які бот справді пропонує: кнопка могла застаріти.
+    if day not in upcoming_days(now.date()) or not flow.slots_for(data, day, db, now):
         await callback.answer(texts.DAY_FULL, show_alert=True)
         await show_step("day", message, state, db, config, edit=True)
         return
@@ -184,10 +199,14 @@ async def on_time(
         await callback.answer()
         return
     data = await state.get_data()
+    now = config.now()
     day = date.fromisoformat(data["day"])
-    start = datetime.combine(day, time(int(callback_data.hhmm[:2]), int(callback_data.hhmm[2:])))
-    if start not in flow.slots_for(data, day, db, config.now()):
-        await callback.answer(texts.SLOT_TAKEN, show_alert=True)
+    try:
+        start = datetime.combine(day, time(int(callback_data.hhmm[:2]), int(callback_data.hhmm[2:])))
+    except ValueError:
+        start = None
+    if start not in flow.slots_for(data, day, db, now):
+        await callback.answer(_unavailable(start, now), show_alert=True)
         await show_step("time", message, state, db, config, edit=True)
         return
     await callback.answer()
@@ -205,17 +224,22 @@ async def on_confirm(
         await callback.answer()
         return
     data = await state.get_data()
+    now = config.now()
+    start = datetime.fromisoformat(data["start"])
     try:
+        # Поки людина дивилася на екран підтвердження, час міг минути або його могли зайняти.
+        if start not in flow.slots_for(data, start.date(), db, now):
+            raise SlotTakenError
         booking = db.create_booking(
             user_id=callback.from_user.id,
             user_name=display_name(callback.from_user),
             service_code=data["service"],
             master_code=data["master"],
-            start=datetime.fromisoformat(data["start"]),
-            now=config.now(),
+            start=start,
+            now=now,
         )
     except SlotTakenError:
-        await callback.answer(texts.SLOT_TAKEN, show_alert=True)
+        await callback.answer(_unavailable(start, now), show_alert=True)
         await show_step("time", message, state, db, config, edit=True)
         return
     await callback.answer()
@@ -246,9 +270,14 @@ async def on_cancel_flow(callback: CallbackQuery, state: FSMContext) -> None:
 
 
 @router.callback_query(or_f(ServiceCb.filter(), MasterCb.filter(), DayCb.filter(), TimeCb.filter(), NavCb.filter()))
-async def on_stale(callback: CallbackQuery) -> None:
-    """Кнопка зі старого повідомлення, коли запис уже завершено або скасовано."""
-    await callback.answer(texts.STALE_BUTTON, show_alert=True)
+async def on_stale(callback: CallbackQuery, state: FSMContext) -> None:
+    """Кнопка, яка вже нічого не робить."""
+    if await state.get_state() is None:
+        # запис уже завершено чи скасовано або бота перезапустили
+        await callback.answer(texts.STALE_BUTTON, show_alert=True)
+    else:
+        # запис триває: це кнопка вже пройденого кроку (наприклад, подвійне натискання)
+        await callback.answer(texts.STEP_DONE)
 
 
 @router.callback_query(NoopCb.filter())

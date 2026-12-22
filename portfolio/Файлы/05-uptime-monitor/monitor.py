@@ -15,9 +15,10 @@ import os
 import sys
 from pathlib import Path
 
+from uptime import utf8_output
 from uptime.alerts import ConsoleNotifier, MultiNotifier, Notifier, TelegramNotifier
 from uptime.config import ConfigError, load_config
-from uptime.i18n import tr
+from uptime.i18n import count, tr
 from uptime.runner import Console, Monitor
 from uptime.storage import Storage
 
@@ -43,12 +44,19 @@ def load_env(path: Path) -> None:
         return
     except ImportError:
         pass
-    for raw in path.read_text(encoding="utf-8").splitlines():
+    for raw in path.read_text(encoding="utf-8-sig").splitlines():  # -sig: Notepad may put a BOM first
         line = raw.strip()
         if not line or line.startswith("#") or "=" not in line:
             continue
         key, value = line.split("=", 1)
         os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
+def seconds(text: str) -> float:
+    value = float(text)
+    if not value > 0:
+        raise argparse.ArgumentTypeError("must be greater than 0")
+    return value
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -59,10 +67,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--once", action="store_true", help="check every service once and exit")
     p.add_argument("--no-telegram", action="store_true", help="print alerts only, do not send them")
     p.add_argument("--status-page", metavar="FILE", help="also write a static status page to FILE")
-    p.add_argument("--page-every", type=float, default=60, help="seconds between status page rebuilds (loop mode)")
+    p.add_argument("--page-every", type=seconds, default=60, help="seconds between status page rebuilds (loop mode)")
     p.add_argument("--color", choices=["auto", "always", "never"], default="auto")
     p.add_argument("--quiet", action="store_true", help="print alerts only, not every check")
-    p.add_argument("--run-for", type=float, metavar="SECONDS", help="stop the loop after SECONDS (demos, tests)")
+    p.add_argument("--run-for", type=seconds, metavar="SECONDS", help="stop the loop after SECONDS (demos, tests)")
     return p.parse_args(argv)
 
 
@@ -106,29 +114,27 @@ async def main_async(args: argparse.Namespace) -> int:
     color = use_color(args.color)
     console = Console(cfg, color=color, quiet=args.quiet)
     db_path = Path(args.db)
-    console.line(console.paint(tr(cfg.lang, "con_start", count=len(cfg.services), db=db_path.name), "dim"))
+    services = count(cfg.lang, "n_services", len(cfg.services))
+    console.line(console.paint(tr(cfg.lang, "con_start", count=services, db=db_path.name), "dim"))
     notifier = build_notifier(cfg.lang, console, args.no_telegram, color)
     page = Path(args.status_page) if args.status_page else None
     with Storage(db_path) as storage:
         monitor = Monitor(cfg, storage, notifier, console, status_page=page)
         if args.once:
             results = await monitor.run_once()
-            if page:
+            if monitor.page_written:
                 console.line(tr(cfg.lang, "con_page", path=shown_path(page)))
             return 0 if all(r.ok for r in results) else 1
         try:
             await asyncio.wait_for(monitor.run_forever(page_every=args.page_every), timeout=args.run_for)
         except asyncio.TimeoutError:
-            monitor.write_page()
-            if page:
+            if monitor.write_page():
                 console.line(tr(cfg.lang, "con_page", path=shown_path(page)))
     return 0
 
 
 def main(argv: list[str] | None = None) -> int:
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
-        sys.stderr.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
+    utf8_output()
     args = parse_args(argv)
     try:
         return asyncio.run(main_async(args))

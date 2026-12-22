@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass, field
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -14,7 +15,7 @@ from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.client.session.base import BaseSession
 from aiogram.enums import ParseMode
-from aiogram.fsm.storage.memory import MemoryStorage
+from aiogram.fsm.storage.memory import MemoryStorage, SimpleEventIsolation
 from aiogram.methods import (
     AnswerCallbackQuery,
     EditMessageReplyMarkup,
@@ -74,6 +75,9 @@ class RecordingSession(BaseSession):
 
     async def make_request(self, bot, method, timeout=None):
         fake = self.fake
+        # Як справжній запит у мережу: дає попрацювати іншим завданням
+        # (потрібно для тесту з двома натисканнями одночасно).
+        await asyncio.sleep(0)
         if isinstance(method, SendMessage):
             msg = fake._add(int(method.chat_id), "bot", method.text, method.reply_markup)
             return fake._as_message(msg, bot)
@@ -109,7 +113,7 @@ def _get_dispatcher() -> Dispatcher:
     # а сховище станів і залежності оновлюються для кожного FakeTelegram.
     global _dispatcher
     if _dispatcher is None:
-        _dispatcher = Dispatcher(storage=MemoryStorage())
+        _dispatcher = Dispatcher(storage=MemoryStorage(), events_isolation=SimpleEventIsolation())
         _dispatcher.include_router(handlers.router)
     return _dispatcher
 
@@ -193,12 +197,17 @@ class FakeTelegram:
             button = next(b for b in buttons if b.text == button_text)
         except StopIteration:
             raise AssertionError(f"Кнопки «{button_text}» немає. Є: {[b.text for b in buttons]}") from None
+        await self.callback(user_id, button.callback_data, msg)
+
+    async def callback(self, user_id: int, data: str, message: ChatMessage | None = None) -> None:
+        """Надіслати довільні дані кнопки: так тести перевіряють застарілі й підроблені натискання."""
+        msg = message or self.last_bot_message(user_id)
         await self._feed({
             "callback_query": {
                 "id": str(self._next_update),
                 "from": self._user(user_id),
                 "chat_instance": "test",
-                "data": button.callback_data,
+                "data": data,
                 "message": self._message_dict(msg),
             }
         })

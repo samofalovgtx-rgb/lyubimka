@@ -1,5 +1,77 @@
 [
  {
+  "id": 1,
+  "slug": "crm",
+  "accent": "#FF9F1C",
+  "hl": "#FF9F1C",
+  "frames": [
+   {
+    "type": "browser",
+    "src": "01-crm/crm-deals.png",
+    "addr": "vuzol-demo / index.html",
+    "x": 64,
+    "y": 486,
+    "w": 1130,
+    "h": 622
+   },
+   {
+    "type": "phone",
+    "src": "01-crm/crm-mobile.png",
+    "x": 1226,
+    "y": 500,
+    "w": 310,
+    "h": 660,
+    "z": 2
+   }
+  ],
+  "uk": {
+   "labels": [
+    "Демо-проєкт",
+    "HTML · CSS · JavaScript",
+    "UA / EN · адаптив"
+   ],
+   "kicker": "CRM · відділ продажів",
+   "title": "CRM-система під ключ",
+   "lead": "Демо CRM для відділу продажів IT-компанії: угоди, клієнти, задачі й звіти в одному файлі, який відкривається в браузері без встановлення.",
+   "category": "Веб-застосунки",
+   "body": [
+    "CRM «Вузол» для відділу продажів вигаданої IT-компанії «Тихий порт». Демо-проєкт: компанія, клієнти, менеджери й суми вигадані, а дані зберігаються лише у браузері.",
+    "Канбан угод з перетягуванням мишею, пальцем і з клавіатури, суми етапів перераховуються одразу. Картка клієнта з контактами, угодами, задачами та історією дзвінків і зустрічей. Задачі з термінами й фільтрами «Сьогодні» та «Прострочені», звіти по менеджерах: виграні угоди, виручка, конверсія, середня угода.",
+    "Експорт клієнтів і угод у CSV для Excel та імпорт клієнтів з перевіркою кожного рядка. Ролі «Адміністратор» і «Менеджер», українська й англійська мови, працює на телефоні від 360 px. Один HTML-файл без бібліотек; у робочій версії додаються сервер, база даних і справжня авторизація."
+   ],
+   "tags": [
+    "crm",
+    "javascript",
+    "html",
+    "css",
+    "вебзастосунок"
+   ]
+  },
+  "en": {
+   "labels": [
+    "Demo project",
+    "HTML · CSS · JavaScript",
+    "UA / EN · responsive"
+   ],
+   "kicker": "CRM · sales team",
+   "title": "Turnkey CRM system",
+   "lead": "A demo CRM for an IT company's sales team: deals, clients, tasks and reports in a single file that runs in the browser with nothing to install.",
+   "category": "Web applications",
+   "body": [
+    "Vuzol, a CRM for the sales team of the fictional IT company Tykhyi Port. Demo project: the company, clients, managers and amounts are made up, and the data stays in the browser.",
+    "A deal board with mouse and touch drag-and-drop plus keyboard moves; stage totals update instantly. A client profile with contacts, deals, tasks and a history of calls and meetings. Tasks with due dates and Today and Overdue filters, and per-manager reports: deals won, revenue, win rate, average deal.",
+    "CSV export of clients and deals for Excel, and client import that checks every row. Admin and manager roles, Ukrainian and English, works on phones from 360 px. A single HTML file with no libraries; a production version would add a server, a database and real sign-in."
+   ],
+   "tags": [
+    "crm",
+    "javascript",
+    "html",
+    "css",
+    "webapp"
+   ]
+  }
+ },
+ {
   "id": 2,
   "slug": "security-landing",
   "accent": "#F5B83D",
@@ -85,8 +157,8 @@
     "w": 780,
     "h": 400,
     "text": {
-     "uk": "<span class=\"dim\">$</span> python -m pytest\n<span class=\"ok\">✓</span> test_busy_time_removes_conflicting_slots\n<span class=\"ok\">✓</span> test_past_slots_are_hidden_today\n<span class=\"ok\">✓</span> test_overlapping_booking_is_rejected\n<span class=\"ok\">✓</span> test_user_cannot_cancel_someone_elses_booking\n<span class=\"ok\">✓</span> test_reminder_window[exactly-2h-before]\n<span class=\"ok\">✓</span> test_missing_token_stops_with_clear_message\n<span class=\"dim\">  …ще 51 тест</span>\n<span class=\"ok\">57 passed</span> in 0.35s",
-     "en": "<span class=\"dim\">$</span> python -m pytest\n<span class=\"ok\">✓</span> test_busy_time_removes_conflicting_slots\n<span class=\"ok\">✓</span> test_past_slots_are_hidden_today\n<span class=\"ok\">✓</span> test_overlapping_booking_is_rejected\n<span class=\"ok\">✓</span> test_user_cannot_cancel_someone_elses_booking\n<span class=\"ok\">✓</span> test_reminder_window[exactly-2h-before]\n<span class=\"ok\">✓</span> test_missing_token_stops_with_clear_message\n<span class=\"dim\">  …51 more</span>\n<span class=\"ok\">57 passed</span> in 0.35s"
+     "uk": "<span class=\"dim\">$</span> python -m pytest\n<span class=\"ok\">✓</span> test_busy_time_removes_conflicting_slots\n<span class=\"ok\">✓</span> test_past_slots_are_hidden_today\n<span class=\"ok\">✓</span> test_overlapping_booking_is_rejected\n<span class=\"ok\">✓</span> test_user_cannot_cancel_someone_elses_booking\n<span class=\"ok\">✓</span> test_reminder_window[exactly-2h-before]\n<span class=\"ok\">✓</span> test_missing_token_stops_with_clear_message\n<span class=\"dim\">  …ще 70 тестів</span>\n<span class=\"ok\">76 passed</span> in 0.85s",
+     "en": "<span class=\"dim\">$</span> python -m pytest\n<span class=\"ok\">✓</span> test_busy_time_removes_conflicting_slots\n<span class=\"ok\">✓</span> test_past_slots_are_hidden_today\n<span class=\"ok\">✓</span> test_overlapping_booking_is_rejected\n<span class=\"ok\">✓</span> test_user_cannot_cancel_someone_elses_booking\n<span class=\"ok\">✓</span> test_reminder_window[exactly-2h-before]\n<span class=\"ok\">✓</span> test_missing_token_stops_with_clear_message\n<span class=\"dim\">  …70 more</span>\n<span class=\"ok\">76 passed</span> in 0.85s"
     }
    },
    {
@@ -122,7 +194,7 @@
    "labels": [
     "Демо-проєкт",
     "Python · aiogram 3 · SQLite",
-    "57 автотестів"
+    "76 автотестів"
    ],
    "kicker": "Telegram-бот · запис клієнтів",
    "title": "Бот запису до барбершопу",
@@ -131,7 +203,7 @@
    "body": [
     "Telegram-бот для запису до вигаданого барбершопу «Гострий кут». Демо-проєкт: заклад, майстри й адреса вигадані.",
     "Запис у кілька кроків на кнопках: послуга з ціною й тривалістю, майстер, дата, вільний час і підтвердження. На кожному кроці є «Назад» і «Скасувати». Вільний час рахується з графіка роботи, тривалості послуги й зайнятих записів, а перед збереженням бот ще раз перевіряє слот, тож двоє клієнтів не запишуться на той самий час.",
-    "Є «Мої записи» зі скасуванням, нагадування за 2 години до візиту, повідомлення власнику про нові й скасовані записи та команда /today. 57 автотестів, серед них повний сценарій запису з імітацією Telegram."
+    "Є «Мої записи» зі скасуванням, нагадування за 2 години до візиту, повідомлення власнику про нові й скасовані записи та команда /today. 76 автотестів, серед них повний сценарій запису з імітацією Telegram."
    ],
    "tags": [
     "telegrambot",
@@ -145,7 +217,7 @@
    "labels": [
     "Demo project",
     "Python · aiogram 3 · SQLite",
-    "57 automated tests"
+    "76 automated tests"
    ],
    "kicker": "Telegram bot · bookings",
    "title": "Barbershop booking bot",
@@ -154,7 +226,7 @@
    "body": [
     "A Telegram bot for booking at a fictional barbershop. Demo project: the shop, barbers and address are made up.",
     "Booking takes a few button steps: service with price and duration, barber, date, free time and confirmation, with Back and Cancel on every step. Free times come from opening hours, service length and existing bookings, and the slot is checked again before saving, so two clients can't book the same time.",
-    "It has \"My bookings\" with cancellation, a reminder 2 hours before the visit, owner notifications for new and cancelled bookings, and a /today command. 57 automated tests, including the full booking flow against a fake Telegram API."
+    "It has \"My bookings\" with cancellation, a reminder 2 hours before the visit, owner notifications for new and cancelled bookings, and a /today command. 76 automated tests, including the full booking flow against a fake Telegram API."
    ],
    "tags": [
     "telegrambot",
@@ -168,8 +240,8 @@
  {
   "id": 4,
   "slug": "price-scraper",
-  "accent": "#F2B84B",
-  "hl": "#F2B84B",
+  "accent": "#B4E34B",
+  "hl": "#B4E34B",
   "frames": [
    {
     "type": "window",
@@ -249,6 +321,312 @@
     "beautifulsoup",
     "excel",
     "pricemonitoring"
+   ]
+  }
+ },
+ {
+  "id": 5,
+  "slug": "uptime-monitor",
+  "accent": "#2DD4BF",
+  "hl": "#2DD4BF",
+  "frames": [
+   {
+    "type": "browser",
+    "src": "05-uptime-monitor/uptime-status.png",
+    "addr": "obzhar-demo / status.html",
+    "x": 64,
+    "y": 486,
+    "w": 1000,
+    "h": 600
+   },
+   {
+    "type": "plain",
+    "src": "05-uptime-monitor/uptime-alert.png",
+    "x": 1100,
+    "y": 500,
+    "w": 436,
+    "h": 512,
+    "z": 2
+   },
+   {
+    "type": "window",
+    "title": "monitor — demo",
+    "x": 330,
+    "y": 880,
+    "w": 740,
+    "h": 290,
+    "z": 3,
+    "text": "<span class=\"dim\">$</span> python demo/run_demo.py\n02:26:27  <span class=\"y\">FAIL</span>  Сторінка оплати  503  HTTP 503  <span class=\"dim\">[1/2]</span>\n02:26:32  <span class=\"r\">DOWN</span>  Сторінка оплати  503  HTTP 503\n<span class=\"r\">🔴 НЕ ПРАЦЮЄ: Сторінка оплати</span>\n02:26:42  <span class=\"ok\">ok  </span>  Сторінка оплати  200     9 мс\n<span class=\"ok\">🟢 ЗНОВУ ПРАЦЮЄ</span>: простій 15 с\n02:26:42  <span class=\"ok\">ok  </span>  API каталогу     200  <span class=\"y\">TLS: 9 дн.</span>"
+   }
+  ],
+  "uk": {
+   "labels": [
+    "Демо-проєкт",
+    "Python · asyncio · SQLite",
+    "Алерти в Telegram"
+   ],
+   "kicker": "Моніторинг · аптайм",
+   "title": "Моніторинг сайтів з алертами",
+   "lead": "Python-скрипт перевіряє сайти й API, зберігає історію в SQLite, повідомляє в Telegram про падіння та відновлення і збирає сторінку статусу.",
+   "category": "Моніторинг і автоматизація",
+   "body": [
+    "Скрипт на Python стежить за сайтами й API вигаданого сервісу «Обжар». Демо-проєкт: сервіси запускаються локально, історія за 90 днів згенерована, а в тестах Telegram підмінено.",
+    "Паралельні перевірки: код відповіді, час відповіді, потрібний текст на сторінці, строк дії TLS-сертифіката. Сервіс вважається недоступним після кількох невдач поспіль; коли він знову працює, приходить друге повідомлення з тривалістю простою.",
+    "Сторінка статусу показує аптайм за 24 години, 7 і 90 днів, графік часу відповіді та список інцидентів. Скрипт працює постійно або за розкладом (Планувальник завдань, systemd, cron). 81 автотест."
+   ],
+   "tags": [
+    "моніторинг",
+    "python",
+    "telegram",
+    "sqlite",
+    "аптайм"
+   ]
+  },
+  "en": {
+   "labels": [
+    "Demo project",
+    "Python · asyncio · SQLite",
+    "Telegram alerts"
+   ],
+   "kicker": "Monitoring · uptime",
+   "title": "Uptime monitor with alerts",
+   "lead": "A Python script that checks websites and APIs, keeps the history in SQLite, sends Telegram alerts when a service goes down and when it recovers, and builds a status page.",
+   "category": "Monitoring & automation",
+   "body": [
+    "A Python script that watches the websites and APIs of the fictional service Obzhar. Demo project: the services run locally, the 90-day history is generated, and Telegram is mocked in the tests.",
+    "Concurrent checks: status code, response time, required text on the page, TLS certificate expiry. A service is marked down after several failures in a row; when it recovers, a second message gives the downtime.",
+    "The status page shows uptime for 24 hours, 7 and 90 days, a response-time chart and an incident list. The script runs as a loop or on a schedule (Task Scheduler, systemd, cron). 81 automated tests."
+   ],
+   "tags": [
+    "monitoring",
+    "python",
+    "telegram",
+    "sqlite",
+    "uptime"
+   ]
+  }
+ },
+ {
+  "id": 6,
+  "slug": "log-analyzer",
+  "accent": "#38BDF8",
+  "hl": "#38BDF8",
+  "frames": [
+   {
+    "type": "browser",
+    "src": "06-log-analyzer/logs-report.png",
+    "addr": "logsift / report.html",
+    "x": 64,
+    "y": 486,
+    "w": 1130,
+    "h": 622
+   },
+   {
+    "type": "window",
+    "title": "logsift",
+    "x": 656,
+    "y": 770,
+    "w": 880,
+    "h": 400,
+    "z": 2,
+    "text": {
+     "uk": "<span class=\"dim\">$</span> python analyze.py sample_logs/access.log* --auth sample_logs/auth.log\nЗнайдено інцидентів: <span class=\"c\">5</span>\n<span class=\"r\">[!!!] критичний</span>  Сканування службових шляхів  <span class=\"dim\">2001:db8:bad:7::17</span>\n                 <span class=\"r\">Відповідь 200 на: /.git/HEAD, /.git/config</span>\n<span class=\"y\">[!! ] високий  </span>  Сканування службових шляхів  <span class=\"dim\">192.0.2.147</span>\n<span class=\"y\">[!! ] високий  </span>  Підбір пароля SSH            <span class=\"dim\">203.0.113.66</span>\n                 невдалих входів: 1 079, максимум 319 за 10 хв\n<span class=\"y\">[!! ] високий  </span>  Сплеск запитів               <span class=\"dim\">198.51.100.23</span>\n                 пік: 843/хв, зазвичай 14/хв (×58)\n<span class=\"dim\">[!  ] середній </span>  Відомий сканер у User-Agent  <span class=\"dim\">«nuclei»</span>",
+     "en": "<span class=\"dim\">$</span> python analyze.py sample_logs/access.log* --auth sample_logs/auth.log\nIncidents found: <span class=\"c\">5</span>\n<span class=\"r\">[!!!] critical</span>  Sensitive path scanning    <span class=\"dim\">2001:db8:bad:7::17</span>\n                <span class=\"r\">Answered 200 on: /.git/HEAD, /.git/config</span>\n<span class=\"y\">[!! ] high    </span>  Sensitive path scanning    <span class=\"dim\">192.0.2.147</span>\n<span class=\"y\">[!! ] high    </span>  SSH password brute force   <span class=\"dim\">203.0.113.66</span>\n<span class=\"y\">[!! ] high    </span>  Request spike              <span class=\"dim\">198.51.100.23</span>\n                peak 843 req/min against a usual 14 (×58)\n<span class=\"dim\">[!  ] medium  </span>  Known scanner user agent   <span class=\"dim\">2001:db8:bad:7::17</span>\nIPs to review: <span class=\"c\">5</span>  critical 1, high 4"
+    }
+   }
+  ],
+  "uk": {
+   "labels": [
+    "Демо-проєкт",
+    "Python · без залежностей",
+    "HTML-звіт і блок-лист"
+   ],
+   "kicker": "Безпека · аналіз логів",
+   "title": "Аналізатор логів веб-сервера",
+   "lead": "Скрипт на Python читає логи nginx/Apache і журнал SSH, знаходить підбір паролів, сканування та сплески трафіку й збирає все в один зрозумілий звіт.",
+   "category": "Безпека й адміністрування",
+   "body": [
+    "logsift читає логи nginx і Apache, зокрема архіви .gz, і журнал SSH auth.log. Демо-проєкт: логи згенеровані, усі IP взято з діапазонів для документації, сайт вигаданий.",
+    "Знаходить підбір паролів SSH і форм входу, сканування службових шляхів (/.env, /.git, /wp-login.php), відомі сканери за User-Agent і сплески запитів відносно звичного рівня. Інцидент стає критичним, якщо сканер отримав відповідь 200 на /.git чи /.env, тобто файл справді відкритий.",
+    "На виході підсумок у терміналі, HTML-звіт із графіками, CSV зі списком IP і чорновик блок-листа для nginx та ipset з нагадуванням перевірити його перед блокуванням. Працює без сторонніх бібліотек на Windows і Linux, 56 автотестів."
+   ],
+   "tags": [
+    "логи",
+    "python",
+    "безпека",
+    "nginx",
+    "ssh"
+   ]
+  },
+  "en": {
+   "labels": [
+    "Demo project",
+    "Python · no dependencies",
+    "HTML report & blocklist"
+   ],
+   "kicker": "Security · log analysis",
+   "title": "Web server log analyzer",
+   "lead": "A Python script that reads nginx/Apache and SSH logs, finds password guessing, scans and traffic spikes, and puts it all into one clear report.",
+   "category": "Security & administration",
+   "body": [
+    "logsift reads nginx and Apache logs, including rotated .gz files, plus the SSH auth.log. Demo project: the logs are generated, every IP comes from documentation ranges, and the site is fictional.",
+    "It detects SSH and login-form password guessing, probes for sensitive paths (/.env, /.git, /wp-login.php), known scanner user agents and request spikes against the normal level. An incident becomes critical when a scanner got a 200 on /.git or /.env, meaning the file is actually exposed.",
+    "The output is a terminal summary, an HTML report with charts, a CSV of IPs and a draft nginx/ipset blocklist with a reminder to review it before blocking. No third-party libraries, runs on Windows and Linux, 56 automated tests."
+   ],
+   "tags": [
+    "logs",
+    "python",
+    "security",
+    "nginx",
+    "ssh"
+   ]
+  }
+ },
+ {
+  "id": 7,
+  "slug": "headers-scanner",
+  "accent": "#FF5C7A",
+  "hl": "#FF5C7A",
+  "frames": [
+   {
+    "type": "browser",
+    "src": "07-headers-scanner/headers-report.png",
+    "addr": "hdrscan / report.html",
+    "x": 406,
+    "y": 486,
+    "w": 1130,
+    "h": 622
+   },
+   {
+    "type": "window",
+    "title": "hdrscan",
+    "x": 64,
+    "y": 700,
+    "w": 660,
+    "h": 470,
+    "z": 2,
+    "text": {
+     "uk": "<span class=\"dim\">$</span> python demo_server.py --scan\nhttp://127.0.0.1:8080/                  <span class=\"r\">F    8/100</span>\n<span class=\"r\">✕ погано</span>  HTTPS і перенаправлення           0/15\n<span class=\"r\">✕ погано</span>  Strict-Transport-Security         0/15\n<span class=\"y\">! увага </span>  Content-Security-Policy           4/20\n<span class=\"r\">✕ погано</span>  X-Content-Type-Options            0/10\n<span class=\"y\">! увага </span>  Захист від clickjacking           4/10\n<span class=\"r\">✕ погано</span>  Прапорці кукі                     0/10\n<span class=\"r\">✕ погано</span>  Розкриття версій ПЗ               0/10\nhttp://127.0.0.1:8081/                  <span class=\"ok\">A  100/100</span>\n<span class=\"ok\">✓ добре </span>  HTTPS і перенаправлення          15/15\n<span class=\"ok\">✓ добре </span>  Content-Security-Policy          20/20",
+     "en": "<span class=\"dim\">$</span> python demo_server.py --scan --lang en\nhttp://127.0.0.1:8080/                  <span class=\"r\">F    8/100</span>\n<span class=\"r\">✕ fail</span>  HTTPS and redirect                0/15\n<span class=\"r\">✕ fail</span>  Strict-Transport-Security         0/15\n<span class=\"y\">! warn</span>  Content-Security-Policy           4/20\n<span class=\"r\">✕ fail</span>  X-Content-Type-Options            0/10\n<span class=\"y\">! warn</span>  Clickjacking protection           4/10\n<span class=\"r\">✕ fail</span>  Cookie flags                      0/10\n<span class=\"r\">✕ fail</span>  Software version disclosure       0/10\nhttp://127.0.0.1:8081/                  <span class=\"ok\">A  100/100</span>\n<span class=\"ok\">✓ pass</span>  HTTPS and redirect               15/15\n<span class=\"ok\">✓ pass</span>  Content-Security-Policy          20/20"
+    }
+   }
+  ],
+  "uk": {
+   "labels": [
+    "Демо-проєкт",
+    "Python · requests",
+    "Оцінка від A до F"
+   ],
+   "kicker": "Безпека · аудит сайту",
+   "title": "Сканер заголовків безпеки",
+   "lead": "Скрипт перевіряє, чи налаштовано на сайті базовий захист у браузері, ставить оцінку від A до F і дає готові рядки конфігурації для виправлення.",
+   "category": "Безпека й адміністрування",
+   "body": [
+    "hdrscan перевіряє HTTPS і редирект з HTTP, HSTS, Content-Security-Policy, захист від clickjacking, X-Content-Type-Options, Referrer-Policy, Permissions-Policy, прапорці кукі та розкриття версій ПЗ. Демо-проєкт: у прикладі скануються два локальні тестові сайти, з поганою і з хорошою конфігурацією.",
+    "Кожна перевірка отримує бали, а сайт загальну оцінку від A до F. CSP розбирається по директивах, слабкі місця пояснено простими словами. Для кожного недоліку є готовий фрагмент для nginx і Apache.",
+    "Результат: таблиця в терміналі, HTML-звіт і JSON для CI; параметр --fail-under зупиняє збірку, якщо оцінка впала. Інструмент робить лише звичайні запити й призначений для сайтів, якими ви володієте або які вам дозволили перевірити. 90 автотестів на локальних серверах."
+   ],
+   "tags": [
+    "безпека",
+    "python",
+    "аудитсайту",
+    "nginx",
+    "csp"
+   ]
+  },
+  "en": {
+   "labels": [
+    "Demo project",
+    "Python · requests",
+    "Grades A to F"
+   ],
+   "kicker": "Security · site audit",
+   "title": "Security headers scanner",
+   "lead": "A Python script that checks whether a site has basic browser-side protection in place, grades it A to F and gives ready-to-paste config lines to fix what is missing.",
+   "category": "Security & administration",
+   "body": [
+    "hdrscan checks HTTPS and the HTTP-to-HTTPS redirect, HSTS, Content-Security-Policy, clickjacking protection, X-Content-Type-Options, Referrer-Policy, Permissions-Policy, cookie flags and version disclosure. Demo project: the example scans two local test sites, one with a bad and one with a good configuration.",
+    "Each check gets points and the site gets a grade from A to F. The CSP is parsed directive by directive and weak spots are explained in plain words. Every problem comes with a ready snippet for nginx and Apache.",
+    "The output is a terminal table, an HTML report and JSON for CI; --fail-under fails the build when the grade drops. The tool only makes ordinary requests and is meant for sites you own or are allowed to test. 90 automated tests against local servers."
+   ],
+   "tags": [
+    "security",
+    "python",
+    "siteaudit",
+    "nginx",
+    "csp"
+   ]
+  }
+ },
+ {
+  "id": 8,
+  "slug": "vault",
+  "accent": "#A78BFA",
+  "hl": "#A78BFA",
+  "frames": [
+   {
+    "type": "browser",
+    "src": "08-vault/vault-notes.png",
+    "addr": "vault / index.html",
+    "x": 64,
+    "y": 486,
+    "w": 1130,
+    "h": 622
+   },
+   {
+    "type": "phone",
+    "src": "08-vault/vault-mobile.png",
+    "x": 1226,
+    "y": 500,
+    "w": 310,
+    "h": 660,
+    "z": 2
+   }
+  ],
+  "uk": {
+   "labels": [
+    "Демо-проєкт",
+    "JavaScript · Web Crypto",
+    "AES-GCM · PBKDF2"
+   ],
+   "kicker": "Безпека · шифрування",
+   "title": "Зашифровані нотатки в браузері",
+   "lead": "Один HTML-файл: нотатки шифруються прямо в браузері через WebCrypto, а в localStorage лежить лише шифротекст.",
+   "category": "Веб-застосунки",
+   "body": [
+    "Сховище нотаток в одному HTML-файлі: усе шифрується в браузері, на сервер нічого не надсилається. Демо-проєкт: нотатки в прикладі вигадані.",
+    "Ключ виводиться з майстер-пароля через PBKDF2-SHA-256 (600 000 ітерацій, випадкова сіль), нотатки шифруються AES-GCM 256 з новим IV на кожне збереження. Є автоблокування після бездіяльності, ручне блокування, зашифрований експорт та імпорт.",
+    "Нотатки з тегами, пошуком і закріпленням, видалення можна скасувати. Генератор паролів і парольних фраз показує ентропію. Сховище захищає від того, хто скопіює дані браузера; воно не захищає від шкідливих програм на комп'ютері, а забутий майстер-пароль відновити неможливо."
+   ],
+   "tags": [
+    "шифрування",
+    "javascript",
+    "webcrypto",
+    "безпека",
+    "html"
+   ]
+  },
+  "en": {
+   "labels": [
+    "Demo project",
+    "JavaScript · Web Crypto",
+    "AES-GCM · PBKDF2"
+   ],
+   "kicker": "Security · encryption",
+   "title": "Encrypted notes in the browser",
+   "lead": "A single HTML file that encrypts notes in the browser with WebCrypto and keeps only ciphertext in localStorage.",
+   "category": "Web applications",
+   "body": [
+    "A notes vault in a single HTML file: everything is encrypted in the browser and nothing is sent to a server. Demo project: the sample notes are made up.",
+    "The key is derived from the master password with PBKDF2-SHA-256 (600,000 iterations, random salt), and notes are encrypted with AES-GCM 256 with a new IV on every save. It has auto-lock after inactivity, manual lock, and encrypted export and import.",
+    "Notes have tags, search and pinning, and a delete can be undone. The password and passphrase generator shows entropy. The vault protects against someone who copies the browser data; it does not protect against malware on the computer, and a forgotten master password cannot be recovered."
+   ],
+   "tags": [
+    "encryption",
+    "javascript",
+    "webcrypto",
+    "security",
+    "html"
    ]
   }
  },

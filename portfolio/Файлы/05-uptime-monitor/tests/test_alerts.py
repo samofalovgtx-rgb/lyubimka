@@ -44,6 +44,21 @@ def test_recovery_over_midnight_shows_both_dates():
 def test_english_alerts():
     event = DownEvent("Checkout", URL, utc(2026, 12, 21, 12, 0), "HTTP 500 (expected 200)", 2)
     assert format_down(event, KYIV, "en").startswith("🔴 DOWN: Checkout\nWhat failed: HTTP 500 (expected 200)")
+    assert "(2 checks in a row)" in format_down(event, KYIV, "en")
+
+
+def test_number_of_checks_is_declined():
+    texts = {
+        n: format_down(DownEvent("Сайт", URL, utc(2026, 12, 21, 12, 0), "HTTP 500", n), KYIV).splitlines()[2]
+        for n in (1, 2, 5, 11, 21)
+    }
+    assert texts[1].endswith("(1 перевірка поспіль)")
+    assert texts[2].endswith("(2 перевірки поспіль)")
+    assert texts[5].endswith("(5 перевірок поспіль)")
+    assert texts[11].endswith("(11 перевірок поспіль)")
+    assert texts[21].endswith("(21 перевірка поспіль)")
+    one = DownEvent("Site", URL, utc(2026, 12, 21, 12, 0), "HTTP 500", 1)
+    assert "(1 check in a row)" in format_down(one, KYIV, "en")
 
 
 def test_cert_alert_text():
@@ -94,6 +109,24 @@ def test_telegram_network_exception_is_caught(no_network):
     notifier = TelegramNotifier("t", "1", post=broken_post, on_error=errors.append)
     assert asyncio.run(notifier.send("x")) is False
     assert "network is unreachable" in errors[0]
+
+
+def test_telegram_token_never_reaches_the_error_text(no_network):
+    """The token is in the request URL, and some errors quote the URL."""
+    token = "1234567890:AAH-not-a-real-token"
+    errors = []
+
+    async def post_that_quotes_the_url(url, payload, timeout):
+        raise ValueError(f"cannot open {url}")
+
+    async def proxy_page(url, payload, timeout):
+        return 502, f"<html>The requested URL {url} could not be retrieved</html>"
+
+    for post in (post_that_quotes_the_url, proxy_page):
+        notifier = TelegramNotifier(token, "1", post=post, on_error=errors.append)
+        assert asyncio.run(notifier.send("x")) is False
+    assert len(errors) == 2
+    assert all(token not in text and "bot***" in text for text in errors)
 
 
 def test_telegram_long_message_is_cut_to_limit():

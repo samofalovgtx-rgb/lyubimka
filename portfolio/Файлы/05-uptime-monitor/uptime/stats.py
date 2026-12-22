@@ -11,7 +11,7 @@ from .i18n import MONTHS, tr
 from .storage import CheckRow, Incident
 
 # Colour classes of a day in the 90-day strip.
-GOOD, MINOR, MAJOR, BAD, NODATA = "good", "minor", "major", "bad", "none"
+GOOD, MINOR, BAD, NODATA = "good", "minor", "bad", "none"
 
 
 def uptime_percent(ok: int, total: int) -> float | None:
@@ -25,18 +25,6 @@ def window_uptime(rows: Sequence[CheckRow], now: datetime, window: timedelta) ->
     start = now - window
     selected = [r for r in rows if start <= r.checked_at <= now]
     return uptime_percent(sum(r.ok for r in selected), len(selected))
-
-
-def day_class(uptime: float | None) -> str:
-    if uptime is None:
-        return NODATA
-    if uptime >= 99.9:
-        return GOOD
-    if uptime >= 99.0:
-        return MINOR
-    if uptime >= 95.0:
-        return MAJOR
-    return BAD
 
 
 def format_percent(value: float | None, lang: str = "uk") -> str:

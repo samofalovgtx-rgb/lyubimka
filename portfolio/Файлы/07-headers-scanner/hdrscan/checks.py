@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from urllib.parse import urlsplit
 
 from .fetch import FetchResult
 
@@ -31,10 +32,10 @@ class Check:
 
 # ---------------------------------------------------------------- CSP parsing
 def parse_csp(policy: str) -> dict[str, list[str]]:
-    """'default-src 'self'; script-src a b' -> {'default-src': ["'self'"], 'script-src': ['a', 'b']}.
-    Several policies (repeated headers joined with ', ') are merged; the first directive wins, as in browsers."""
+    """One policy: 'default-src 'self'; script-src a b' -> {'default-src': ["'self'"], 'script-src': ['a', 'b']}.
+    A directive that is repeated inside the policy is ignored, as in browsers: the first one wins."""
     out: dict[str, list[str]] = {}
-    for chunk in re.split(r"[;,]", policy):
+    for chunk in policy.split(";"):
         parts = chunk.strip().split()
         if not parts:
             continue
@@ -44,9 +45,13 @@ def parse_csp(policy: str) -> dict[str, list[str]]:
     return out
 
 
-def csp_weaknesses(policy: str) -> tuple[list[tuple[str, dict]], list[tuple[str, dict]]]:
-    """Return (major, minor) issues as i18n notes."""
-    d = parse_csp(policy)
+def split_policies(header: str) -> list[dict[str, list[str]]]:
+    """Several policies come as repeated headers (fetch joins them with ', ') or comma-separated in one header.
+    A browser enforces every one of them, so a thing is allowed only if each policy allows it."""
+    return [d for d in (parse_csp(part) for part in header.split(",")) if d]
+
+
+def _policy_weaknesses(d: dict[str, list[str]]) -> tuple[list[tuple[str, dict]], list[tuple[str, dict]]]:
     major: list[tuple[str, dict]] = []
     minor: list[tuple[str, dict]] = []
     script_dir = "script-src" if "script-src" in d else ("default-src" if "default-src" in d else None)
@@ -62,8 +67,9 @@ def csp_weaknesses(policy: str) -> tuple[list[tuple[str, dict]], list[tuple[str,
                 major.append(("csp_unsafe_inline", {"dir": script_dir}))
         if "'unsafe-eval'" in src:
             major.append(("csp_unsafe_eval", {"dir": script_dir}))
-        wild = [s for s in src if s in ("*", "http:", "https:", "data:", "blob:") or s.startswith("http://")]
-        if wild:
+        wild = [s for s in src if s in ("*", "http:", "https:", "data:") or s.startswith("http://")]
+        # with 'strict-dynamic' next to a nonce or hash, CSP3 browsers ignore host and scheme sources
+        if wild and not (has_nonce_or_hash and "'strict-dynamic'" in src):
             major.append(("csp_wildcard", {"dir": script_dir, "src": " ".join(wild)}))
     default_none = d.get("default-src", []) == ["'none'"]
     if "object-src" not in d and not default_none:
@@ -73,8 +79,21 @@ def csp_weaknesses(policy: str) -> tuple[list[tuple[str, dict]], list[tuple[str,
     if "base-uri" not in d:
         minor.append(("csp_base_uri", {}))
     style = d.get("style-src", d.get("default-src", []))
-    if "'unsafe-inline'" in [s.lower() for s in style] and not any(n[0] == "csp_unsafe_inline" for n in major):
+    if "'unsafe-inline'" in [s.lower() for s in style]:
         minor.append(("csp_style_inline", {}))
+    return major, minor
+
+
+def csp_weaknesses(header: str) -> tuple[list[tuple[str, dict]], list[tuple[str, dict]]]:
+    """Return (major, minor) issues as i18n notes. With several policies only the issues that every policy
+    has are real: one strict policy is enough for the browser to block."""
+    found = [_policy_weaknesses(d) for d in split_policies(header)] or [_policy_weaknesses({})]
+    major, minor = found[0]
+    for other_major, other_minor in found[1:]:
+        major = [n for n in major if n[0] in {k for k, _ in other_major}]
+        minor = [n for n in minor if n[0] in {k for k, _ in other_minor}]
+    if any(k == "csp_unsafe_inline" for k, _ in major):      # already said once, no need to repeat it for styles
+        minor = [n for n in minor if n[0] != "csp_style_inline"]
     return major, minor
 
 
@@ -82,15 +101,18 @@ def csp_weaknesses(policy: str) -> tuple[list[tuple[str, dict]], list[tuple[str,
 def check_https(r: FetchResult) -> Check:
     c = Check("https", FAIL, 0, 15)
     if r.scheme_in == "http":
-        first = r.chain[0] if r.chain else None
         if r.scheme_final == "https":
-            c.value = f"{first.status} → {r.final_url}" if first else r.final_url
-            if first and first.status in (301, 308):
+            # the hop that leaves HTTP decides: a chain may first go to another HTTP address
+            hop = next((a for a, b in zip(r.chain, r.chain[1:])
+                        if urlsplit(a.url).scheme == "http" and urlsplit(b.url).scheme == "https"),
+                       r.chain[0] if r.chain else None)
+            c.value = f"{hop.status} → {r.final_url}" if hop else r.final_url
+            if hop and hop.status in (301, 308):
                 c.status, c.points = PASS, 15
-                c.note("https_redirect_ok", code=first.status)
+                c.note("https_redirect_ok", code=hop.status)
             else:
                 c.status, c.points = WARN, 10
-                c.note("https_redirect_temp", code=first.status if first else "?")
+                c.note("https_redirect_temp", code=hop.status if hop else "?")
         else:
             c.value = r.final_url
             c.note("https_none")
@@ -115,8 +137,7 @@ def check_hsts(r: FetchResult) -> Check:
         return c.note("hsts_missing")
     m = re.search(r"max-age\s*=\s*\"?(\d+)", value, re.I)
     if not m:
-        c.status, c.points = WARN, 5
-        return c.note("hsts_bad")
+        return c.note("hsts_bad")              # RFC 6797: without a valid max-age the header has no effect
     age = int(m.group(1))
     if age == 0:
         return c.note("hsts_zero")
@@ -156,21 +177,26 @@ def check_xcto(r: FetchResult) -> Check:
     c.value = value
     if not value:
         return c.note("missing")
-    if value.strip().lower() == "nosniff":
+    if value.split(",")[0].strip().lower() == "nosniff":    # a repeated header arrives as 'nosniff, nosniff'
         c.status, c.points = PASS, 10
         return c.note("xcto_ok")
     c.status, c.points = WARN, 3
     return c.note("xcto_bad")
 
 
+def _any_site(sources: list[str]) -> bool:
+    return any(s.lower() in ("*", "http:", "https:", "http://*", "https://*") for s in sources)
+
+
 def check_frame(r: FetchResult) -> Check:
     c = Check("frame", FAIL, 0, 10)
-    csp = parse_csp(r.headers.get("content-security-policy", ""))
+    lists = [d["frame-ancestors"] for d in split_policies(r.headers.get("content-security-policy", ""))
+             if "frame-ancestors" in d]
     xfo = r.headers.get("x-frame-options", "")
-    if "frame-ancestors" in csp:
-        src = csp["frame-ancestors"]
-        c.value = "frame-ancestors " + " ".join(src)
-        if "*" in src or "https:" in src or "http:" in src:
+    if lists:                                  # frame-ancestors takes precedence over X-Frame-Options
+        strict = [src for src in lists if not _any_site(src)]
+        c.value = "frame-ancestors " + " ".join((strict or lists)[0])
+        if not strict:
             c.status, c.points = WARN, 3
             return c.note("frame_any")
         c.status, c.points = PASS, 10
@@ -178,7 +204,11 @@ def check_frame(r: FetchResult) -> Check:
     c.value = xfo
     if not xfo:
         return c.note("frame_missing")
-    v = xfo.strip().upper()
+    values = {v.strip().upper() for v in xfo.split(",") if v.strip()}     # a repeated header arrives as 'DENY, DENY'
+    if len(values) > 1:
+        c.status, c.points = WARN, 4
+        return c.note("frame_conflict")
+    v = values.pop() if values else ""
     if v in ("DENY", "SAMEORIGIN"):
         c.status, c.points = PASS, 10
         return c.note("frame_xfo_ok")
@@ -234,6 +264,8 @@ class Cookie:
     secure: bool
     httponly: bool
     samesite: str
+    prefix: str = ""           # "secure" / "host" when the name starts with __Secure- / __Host-
+    prefix_ok: bool = True     # browsers drop a prefixed cookie that breaks the rules of its prefix
 
 
 def mask_cookie(header: str) -> str:
@@ -250,8 +282,13 @@ def parse_cookie(header: str) -> Cookie:
     for p in parts[1:]:
         k, _, v = p.partition("=")
         attrs[k.strip().lower()] = v.strip()
-    return Cookie(name=name[:60], secure="secure" in attrs, httponly="httponly" in attrs,
-                  samesite=attrs.get("samesite", "").lower())
+    ck = Cookie(name=name[:60], secure="secure" in attrs, httponly="httponly" in attrs,
+                samesite=attrs.get("samesite", "").lower())
+    if name.lower().startswith("__secure-"):
+        ck.prefix, ck.prefix_ok = "secure", ck.secure
+    elif name.lower().startswith("__host-"):
+        ck.prefix, ck.prefix_ok = "host", ck.secure and "domain" not in attrs and attrs.get("path") == "/"
+    return ck
 
 
 def check_cookies(r: FetchResult) -> Check:
@@ -263,13 +300,15 @@ def check_cookies(r: FetchResult) -> Check:
     for ck in cookies:
         samesite_ok = ck.samesite in ("lax", "strict") or (ck.samesite == "none" and ck.secure)
         flags = [("Secure", ck.secure), ("HttpOnly", ck.httponly), ("SameSite", samesite_ok)]
-        expected += len(flags)
-        present += sum(ok for _, ok in flags)
+        expected += len(flags) + bool(ck.prefix)
+        present += sum(ok for _, ok in flags) + (bool(ck.prefix) and ck.prefix_ok)
         missing = [f for f, ok in flags if not ok]
         if missing:
             c.note("cookie_missing", name=ck.name, flags=", ".join(missing))
         if ck.samesite == "none" and not ck.secure:
             c.note("cookie_none_insecure", name=ck.name)
+        if not ck.prefix_ok:
+            c.note("cookie_prefix_" + ck.prefix, name=ck.name)
     ratio = present / expected
     c.points = round(10 * ratio)
     c.status = PASS if ratio == 1 else (WARN if ratio >= 0.5 else FAIL)
@@ -296,7 +335,7 @@ def check_disclosure(r: FetchResult) -> Check:
     for h in LEAKY:
         if h in r.headers:
             penalty += 5
-            name = "-".join(p.capitalize() for p in h.split("-")).replace("Aspnet", "AspNet").replace("Aspnetmvc", "AspNetMvc")
+            name = "-".join(p.capitalize() for p in h.split("-")).replace("Aspnetmvc", "AspNetMvc").replace("Aspnet", "AspNet")
             shown.append(f"{name}: {r.headers[h]}")
             c.note("disc_header", name=name, value=r.headers[h])
     c.points = max(0, 10 - penalty)

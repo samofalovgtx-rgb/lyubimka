@@ -6,6 +6,7 @@ from datetime import timedelta
 import pytest
 
 from barbershop import texts
+from barbershop.keyboards import CancelCb, DayCb, NavCb, ServiceCb, TimeCb
 from barbershop.reminders import send_due_reminders
 from conftest import TUESDAY, at
 from fake_telegram import FakeTelegram
@@ -119,6 +120,75 @@ def test_slot_taken_while_confirming(tg, db):
     assert len(db.user_upcoming(USER, tg.config.now())) == 0
 
 
+def test_confirm_is_rejected_when_the_time_has_passed(tg, db):
+    async def scenario():
+        await tg.send(USER, "/start")
+        await tg.press(USER, texts.BTN_BOOK)
+        await tg.press(USER, "Чоловіча стрижка · 450 грн · 45 хв")
+        await tg.press(USER, "Олег — борода й короткі стрижки")
+        await tg.press(USER, "Сьогодні, 21.12")
+        await tg.press(USER, "12:00")
+        # екран підтвердження лишився відкритим, людина повернулася о 11:45
+        tg.config.set_now(at(MONDAY, "11:45"))
+        await tg.press(USER, texts.BTN_CONFIRM)
+
+    run(scenario())
+    assert tg.alerts[-1].text == texts.SLOT_TOO_LATE
+    step = tg.last_bot_message(USER)
+    assert "Крок 4 з 4" in step.text
+    assert "12:00" not in step.buttons() and "12:30" in step.buttons()
+    assert db.bookings_on_day(MONDAY) == []
+
+
+def test_double_press_on_confirm_creates_one_booking(tg, db):
+    async def scenario():
+        await tg.send(USER, "/start")
+        await tg.press(USER, texts.BTN_BOOK)
+        await tg.press(USER, "Стрижка + борода · 650 грн · 75 хв")
+        await tg.press(USER, "Андрій — класичні стрижки й фейди")
+        await tg.press(USER, "Завтра, 22.12")
+        await tg.press(USER, "13:30")
+        screen = tg.last_bot_message(USER)
+        confirm = NavCb(action="confirm").pack()
+        await asyncio.gather(tg.callback(USER, confirm, screen), tg.callback(USER, confirm, screen))
+
+    run(scenario())
+    assert len(db.user_upcoming(USER, tg.config.now())) == 1
+    assert "Готово, ви записані!" in tg.last_bot_message(USER).text
+    assert texts.SLOT_TAKEN not in [a.text for a in tg.alerts]
+    assert len(tg.chat(ADMIN)) == 1
+
+
+def test_forged_day_and_time_are_not_accepted(tg, db):
+    async def scenario():
+        await tg.send(USER, "/start")
+        await tg.press(USER, texts.BTN_BOOK)
+        await tg.press(USER, "Оформлення бороди · 300 грн · 30 хв")
+        await tg.press(USER, "Марта — дитячі стрижки")
+        for day in ("2030-01-07", "2026-12-19", "не дата"):  # через три роки, позавчора, сміття
+            await tg.callback(USER, DayCb(day=day).pack())
+            assert tg.alerts[-1].text == texts.DAY_FULL
+            assert "Крок 3 з 4" in tg.last_bot_message(USER).text
+        await tg.press(USER, "Завтра, 22.12")
+        for hhmm in ("1015", "2330", "25xx"):  # поза сіткою, після закриття, сміття
+            await tg.callback(USER, TimeCb(hhmm=hhmm).pack())
+            assert "Крок 4 з 4" in tg.last_bot_message(USER).text
+
+    run(scenario())
+    assert db.user_upcoming(USER, tg.config.now()) == []
+
+
+def test_repeated_press_on_passed_step_gives_quiet_hint(tg):
+    run(tg.send(USER, "/start"))
+    run(tg.press(USER, texts.BTN_BOOK))
+    service_step = tg.last_bot_message(USER)
+    run(tg.press(USER, "Дитяча стрижка · 350 грн · 30 хв"))
+    # запізніле друге натискання: бот уже на кроці «майстер»
+    run(tg.callback(USER, ServiceCb(code="kids").pack(), service_step))
+    assert (tg.alerts[-1].text, tg.alerts[-1].show_alert) == (texts.STEP_DONE, False)
+    assert len([m for m in tg.chat(USER) if "Крок 2 з 4" in m.text]) == 1
+
+
 def test_my_bookings_and_cancel(tg, db):
     run(book_combo_with_andrii(tg))
     run(tg.press(USER, texts.BTN_MY))
@@ -129,6 +199,18 @@ def test_my_bookings_and_cancel(tg, db):
     assert tg.last_bot_message(USER).text == texts.CANCELLED
     assert db.user_upcoming(USER, tg.config.now()) == []
     assert "Скасовано запис" in tg.chat(ADMIN)[-1].text
+
+
+def test_nobody_can_cancel_someone_elses_booking(tg, db):
+    run(book_combo_with_andrii(tg))
+    booking = db.user_upcoming(USER, tg.config.now())[0]
+    stranger = 777
+    run(tg.send(stranger, "/start"))
+    # сторонній користувач надсилає дані кнопки «Так, скасувати» з номером чужого запису
+    run(tg.callback(stranger, CancelCb(booking_id=booking.id, step="yes").pack()))
+    assert tg.alerts[-1].text == texts.CANCEL_NOT_FOUND
+    assert db.get(booking.id).status == "active"
+    assert len(tg.chat(ADMIN)) == 1  # адміну пішло лише сповіщення про новий запис
 
 
 def test_reminder_arrives_and_can_cancel(tg, db):

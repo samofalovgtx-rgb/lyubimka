@@ -39,7 +39,7 @@ def serve():
         srv.daemon_threads = True
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         started.append(srv)
-        return f"http://localhost:{srv.server_address[1]}/"
+        return f"http://127.0.0.1:{srv.server_address[1]}/"
 
     yield _serve
     for srv in started:

@@ -99,6 +99,30 @@ def test_check_timeout(server):
     assert result.error == "Тайм-аут: немає відповіді за 0.3 с"
 
 
+def test_check_unknown_charset_does_not_crash(server):
+    server.routes["/"] = (200, "Оплатити", 0)
+    server.content_type = "text/html; charset=no-such-charset"
+    result = run_check(make_service(url=server.url("/"), keyword="Оплатити"))
+    assert result.ok
+
+
+def test_check_follows_redirect_and_reports_a_loop(server):
+    server.routes["/old"] = (301, "/new", 0)
+    server.routes["/new"] = (200, "ok", 0)
+    server.routes["/loop"] = (302, "/loop", 0)
+    assert run_check(make_service(url=server.url("/old"))).ok
+    result = run_check(make_service(url=server.url("/loop")))
+    assert not result.ok
+    assert result.error == "Забагато перенаправлень (більше 10)"
+
+
+def test_check_missing_ca_file_is_an_error_not_a_crash(server):
+    server.routes["/"] = (200, "ok", 0)
+    result = run_check(make_service(url=server.url("/"), ca_file="/no/such/ca.pem"))
+    assert not result.ok
+    assert "ca_file /no/such/ca.pem" in result.error
+
+
 def test_check_connection_refused():
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))

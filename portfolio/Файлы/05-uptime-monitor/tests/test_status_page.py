@@ -52,6 +52,24 @@ def test_no_external_resources_except_google_fonts(tmp_path):
     assert "<script src" not in html
 
 
+def test_note_from_config_is_shown_and_escaped(tmp_path):
+    svc = make_service(name="Сайт", url="https://x.example.com/")
+    cfg = make_config([svc])
+    storage = Storage(tmp_path / "n.db")
+    assert 'class="banner"' not in render_status_page(cfg, storage, NOW)
+    cfg.note = "Демо. Сервіси <вигадані>"
+    html = render_status_page(cfg, storage, NOW)
+    assert '<p class="banner">Демо. Сервіси &lt;вигадані&gt;</p>' in html
+
+
+def test_one_service_is_singular(tmp_path):
+    svc = make_service(name="Сайт", url="https://x.example.com/")
+    storage = Storage(tmp_path / "one.db")
+    storage.add_check(CheckResult(svc.name, NOW, True, 200, 10.0))
+    storage.save_state(svc.name, ServiceState(UP))
+    assert "1 з 1 працює<" in render_status_page(make_config([svc]), storage, NOW)
+
+
 def test_untrusted_names_are_escaped(tmp_path):
     svc = make_service(name="<script>alert(1)</script>", url="https://x.example.com/")
     storage = Storage(tmp_path / "x.db")

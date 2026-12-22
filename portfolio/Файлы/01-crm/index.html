@@ -43,7 +43,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-bottom: calc(var(--status-h) + 16px); }
 body {
   margin: 0;
   min-height: 100vh;
@@ -359,7 +359,8 @@ input[type="date"].input { padding-right: 6px; }
 .bar-name > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bar-meta { color: var(--ink-3); font-size: 12px; white-space: nowrap; }
 .bar-track { display: flex; align-items: center; gap: 8px; height: 16px; }
-.bar-fill { height: 14px; border-radius: 0 4px 4px 0; background: var(--accent); min-width: 2px; flex: none; }
+/* --v is the share of the longest bar; 100px is kept free for the value next to it */
+.bar-fill { height: 14px; border-radius: 0 4px 4px 0; background: var(--accent); width: calc(min(76%, 100% - 100px) * var(--v, 0)); min-width: 2px; flex: none; }
 .bar-row:hover .bar-fill, .bar-row:focus .bar-fill { background: var(--accent-2); }
 .bar-val { font-family: var(--font-mono); font-stretch: 87.5%; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
 .pips { display: inline-flex; gap: 2px; }
@@ -702,7 +703,7 @@ dialog.drawer {
 .term-body .gap { height: 10px; }
 .term-preview { margin-top: 14px; padding: 12px 2ch 2px; border-top: 1px dashed var(--line-2); }
 .mini-bars { display: flex; flex-direction: column; gap: 7px; }
-.mini-bar { display: grid; grid-template-columns: 13ch minmax(0, 1fr) 8ch; align-items: center; gap: 10px; font-size: 11.5px; }
+.mini-bar { display: grid; grid-template-columns: 13ch minmax(0, 1fr) 10ch; align-items: center; gap: 10px; font-size: 11.5px; }
 .mini-bar i { display: block; height: 8px; border-radius: 0 3px 3px 0; background: var(--accent); }
 .mini-bar span:last-child { text-align: right; color: var(--ink); }
 
@@ -718,6 +719,7 @@ dialog.drawer {
   .client-hero { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 899px) {
+  html { scroll-padding: 66px 0 76px; }
   .app { grid-template-columns: minmax(0, 1fr); }
   .sidebar, .statusbar { display: none; }
   .mobilebar {
@@ -744,6 +746,7 @@ dialog.drawer {
   .toasts { bottom: 76px; right: 12px; left: 12px; align-items: stretch; }
   .toast { max-width: none; }
   .board { grid-auto-columns: calc(100% - 34px); scroll-snap-type: x mandatory; margin: 0 -16px; padding: 0 16px 10px; scroll-padding: 0 16px; gap: 10px; }
+  .board.is-dragging { scroll-snap-type: none; }
   .col { scroll-snap-align: start; }
   .stage-tabs { display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px 12px; padding: 0 16px 2px; scrollbar-width: none; }
   .stage-tabs::-webkit-scrollbar { display: none; }
@@ -766,7 +769,7 @@ dialog.drawer {
   .toolbar .search, .filters .search { width: 100%; }
   .filters .select { flex: 1 1 140px; max-width: none; }
   .mobile-sort { display: inline-flex; }
-  .tbl-clients thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .tbl-clients thead { display: none; }
   .tbl-clients, .tbl-clients tbody { display: block; }
   .tbl-clients tr {
     display: grid; grid-template-columns: minmax(0, 1fr) auto;
@@ -781,8 +784,8 @@ dialog.drawer {
   .tbl-clients td.c-tags { grid-area: tags; }
   .tbl-clients td.c-last { grid-area: last; text-align: right; }
   .tbl-clients td[data-label]::before { content: attr(data-label); display: block; font-family: var(--font-ui); font-size: 11.5px; color: var(--ink-3); font-weight: 400; }
-  .client-stats { flex-wrap: wrap; }
-  .client-stats div { flex: 1 1 33%; }
+  .client-stats { flex-wrap: wrap; gap: 1px; background: var(--line); }
+  .client-stats div { flex: 1 1 auto; border-right: 0; background: var(--surface); }
   .form-grid { grid-template-columns: minmax(0, 1fr); }
   .kpi { padding: 13px 14px 12px; }
   .kpi-value { font-size: 20px; }
@@ -804,6 +807,9 @@ dialog.drawer {
   .client-stats div { padding: 8px 12px; }
   .trow { grid-template-columns: auto minmax(0, 1fr); }
   .trow .t-side { grid-column: 2; }
+}
+@media (max-width: 389px) {
+  .kpi-value { font-size: 18px; font-stretch: 75%; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
@@ -850,7 +856,7 @@ const D = {
   'path.dashboard': ['огляд', 'dashboard'], 'path.deals': ['угоди', 'deals'], 'path.clients': ['клієнти', 'clients'],
   'path.tasks': ['задачі', 'tasks'], 'path.reports': ['звіти', 'reports'],
   'role.admin': ['Адміністратор', 'Administrator'], 'role.manager': ['Менеджер', 'Sales manager'],
-  'demo.badge': ['Демо-проєкт', 'Demo project'],
+  'demo.badge': ['Демо-проєкт', 'Demo project'], 'demo.short': ['демо', 'demo'],
   'demo.note': ['Компанія, клієнти й угоди вигадані. Дані зберігаються лише у вашому браузері.', 'The company, clients and deals are fictional. Data stays in this browser.'],
   'reset': ['Скинути демо-дані', 'Reset demo data'],
   'logout': ['Вийти', 'Log out'],
@@ -1057,7 +1063,7 @@ const D = {
   'rp.th.rev': ['Виручка', 'Revenue'], 'rp.th.conv': ['Конверсія', 'Win rate'], 'rp.th.avg': ['Середня угода', 'Avg deal'],
   'rp.total': ['Разом', 'Total'],
   'rp.foot': ['Конверсія = виграні / (виграні + програні) угоди, закриті за період. Виручка рахується за датою закриття.', 'Win rate = won / (won + lost) deals closed in the period. Revenue is counted by close date.'],
-  'rp.tip': ['{w} виграно, конверсія {c}', '{w} won, win rate {c}'],
+  'rp.tip': ['{w}, конверсія {c}', '{w}, win rate {c}'],
   'rp.exportDeals': ['Експорт угод CSV', 'Export deals CSV'],
 
   /* csv */
@@ -1104,6 +1110,7 @@ const P = {
   'n.openTasks': [{ one: '{n} відкрита задача', few: '{n} відкриті задачі', many: '{n} відкритих задач', other: '{n} відкритої задачі' }, { one: '{n} open task', other: '{n} open tasks' }],
   'n.days': [{ one: '{n} день', few: '{n} дні', many: '{n} днів', other: '{n} дня' }, { one: '{n} day', other: '{n} days' }],
   'n.dealsWon': [{ one: '{n} угода виграна', few: '{n} угоди виграно', many: '{n} угод виграно', other: '{n} угоди виграно' }, { one: '{n} deal won', other: '{n} deals won' }],
+  'n.dealsClosed': [{ one: '{n} угода закрита', few: '{n} угоди закрито', many: '{n} угод закрито', other: '{n} угоди закрито' }, { one: '{n} deal closed', other: '{n} deals closed' }],
 };
 
 const S = { data: null, session: null, lang: 'uk', savedAt: null };
@@ -1264,7 +1271,15 @@ function generate() {
   const pick = (a) => a[Math.floor(R() * a.length)];
   const now = new Date();
   const today = startOfDay(now);
-  const at = (d, h1 = 9, h2 = 18) => { const x = new Date(d); x.setHours(ri(h1, h2), ri(0, 59), 0, 0); return x > now ? new Date(now - ri(5, 90) * 60000) : x; };
+  // A moment on day d, never in the future and never before today's midnight (on the 1st that
+  // would be last month). "Later today" falls back to a time derived from the drawn one instead
+  // of one more random number, so the data set doesn't depend on the time of day.
+  const at = (d, h1 = 9, h2 = 18) => {
+    const x = new Date(d); x.setHours(ri(h1, h2), ri(0, 59), 0, 0);
+    if (x <= now) return x;
+    const back = startOfDay(x) > today ? ri(5, 90) : 5 + (x.getHours() * 60 + x.getMinutes()) % 86;
+    return new Date(Math.max(today, now - back * 60000));
+  };
 
   const managers = [
     { id: 'm1', first: 'Олена', last: 'Коваль', email: 'olena.koval@example.com', role: 'admin' },
@@ -1481,9 +1496,8 @@ function generate() {
     if (kind === 'over') due = addDays(today, -ri(1, 9));
     else if (kind === 'today') due = today;
     else if (kind === 'future') due = addDays(today, ri(1, 20));
-    else { due = addDays(today, -ri(1, 40)); done = true; doneAt = at(addDays(due, ri(-1, 3))); if (doneAt > now) doneAt = new Date(now - ri(30, 600) * 60000); }
+    else { due = addDays(today, -ri(1, 40)); done = true; doneAt = at(addDays(due, ri(-1, 3))); }
     createdAt = at(addDays(due, -ri(2, 12)));
-    if (createdAt > now) createdAt = new Date(now - ri(60, 2000) * 60000);
     return { id: '', title: nextTitle(type), type, clientId: c.id, dealId: od.length ? pick(od).id : null, managerId: mid, due: isoDate(due), done, doneAt: doneAt ? doneAt.toISOString() : null, createdAt: createdAt.toISOString() };
   };
   for (let i = 0; i < 7; i++) tasks.push(mkTask('over', i));
@@ -1530,20 +1544,38 @@ function generate() {
   // a few fresh entries today so the feed looks alive
   const human = acts.filter((a) => HTYPES.includes(a.type));
   for (let i = 0; i < 6; i++) { const a = human[(i * 7 + 3) % human.length]; a.at = new Date(now - ri(12, 330) * 60000 - i * 1800000).toISOString(); }
+  // nothing in a client's history may be older than the client record itself
+  acts.forEach((a) => { const c = clients.find((x) => x.id === a.clientId); if (c && a.at < c.createdAt) c.createdAt = addDays(new Date(a.at), -2).toISOString(); });
   acts.sort((a, b) => new Date(a.at) - new Date(b.at)).forEach((a, i) => { a.id = 'A-' + String(i + 1).padStart(5, '0'); });
 
   return { v: 1, seededOn: isoDate(today), dirty: false, managers, clients, deals, tasks, activities: acts, tags: ['офіс', 'склад', 'медицина', 'HoReCa', 'рітейл', 'виробництво', 'освіта', 'сервіс'] };
 }
 
 /* ---------- persistence ---------- */
+// localStorage can hold anything: an old format, a cut-off write, hand-edited JSON.
+// The views read these fields without further checks, so a wrong shape means "start over".
+function validData(d) {
+  const str = (v) => typeof v === 'string' && v !== '';
+  const when = (v) => str(v) && !Number.isNaN(new Date(v).getTime());
+  const day = (v) => str(v) && !Number.isNaN(parseISODate(v).getTime());
+  const rows = (a, ok) => Array.isArray(a) && a.every((x) => x && typeof x === 'object' && str(x.id) && ok(x));
+  return !!d && d.v === 1 && Array.isArray(d.tags)
+    && rows(d.managers, (m) => str(m.first) && str(m.last) && str(m.email))
+    && ['admin', 'manager'].every((r) => d.managers.some((m) => m.role === r))
+    && rows(d.clients, (c) => str(c.name) && when(c.createdAt) && Array.isArray(c.tags) && Array.isArray(c.contacts) && c.contacts.every((p) => p && typeof p.phone === 'string'))
+    && rows(d.deals, (x) => str(x.title) && STAGES.includes(x.stage) && Number.isFinite(x.amount) && Number.isFinite(x.probability) && day(x.closeDate) && when(x.createdAt) && when(x.updatedAt) && (isOpen(x) || when(x.closedAt)))
+    && rows(d.tasks, (x) => str(x.title) && day(x.due) && (!x.done || when(x.doneAt)))
+    && rows(d.activities, (a) => when(a.at));
+}
 function load() {
   let data = null;
   try { data = JSON.parse(store.get(KEYS.data) || 'null'); } catch (e) { data = null; }
-  if (!data || data.v !== 1 || !Array.isArray(data.deals)) data = generate();
+  if (!validData(data)) data = generate();
   else if (!data.dirty && data.seededOn !== isoDate(new Date())) data = generate();
   S.data = data;
   try { S.session = JSON.parse(store.get(KEYS.session) || 'null'); } catch (e) { S.session = null; }
-  if (S.session && !S.data.managers.some((m) => m.id === S.session.userId)) S.session = null;
+  const user = S.session && S.data.managers.find((m) => m.id === S.session.userId);
+  if (!user || user.role !== S.session.role) S.session = null;
   const lg = store.get(KEYS.lang);
   S.lang = lg === 'en' ? 'en' : 'uk';
   persist(false);
@@ -1645,7 +1677,9 @@ document.addEventListener('pointerdown', (e) => { if (!(e.target.closest && e.ta
 /* ---------- routing ---------- */
 function parseRoute() {
   const h = (location.hash || '').replace(/^#\/?/, '');
-  const parts = h.split('/').filter(Boolean).map(decodeURIComponent);
+  // a stray "%" in a hand-typed address must not break the page
+  const decode = (x) => { try { return decodeURIComponent(x); } catch (e) { return x; } };
+  const parts = h.split('/').filter(Boolean).map(decode);
   const name = parts[0] || 'dashboard';
   return { name, id: parts[1] || null };
 }
@@ -1719,7 +1753,7 @@ function renderShell() {
     </div>
   </aside>
   <header class="mobilebar">
-    ${brand}<span class="grow"></span>${langSwitch()}
+    ${brand}<span class="chip st-lead">${t('demo.short')}</span><span class="grow"></span>${langSwitch()}
     <button type="button" class="btn btn-ghost btn-icon" data-action="drawer" aria-label="${t('menu')}">${icon('menu')}</button>
   </header>
   <main id="main" class="main" tabindex="-1"></main>
@@ -1989,7 +2023,7 @@ function funnelHtml(sc) {
     const tip = regTip(`<b>${esc(money(r.amount))}</b><span>${esc(stageName(r.s))}: ${esc(t('funnel.tip', { n: tp('n.deals', r.n), w: money(r.w) }))}</span>`);
     return `<li class="bar-row" tabindex="0" data-tip="${tip}" aria-label="${esc(stageName(r.s))}: ${esc(tp('n.deals', r.n))}, ${esc(money(r.amount))}">
       <div class="bar-top"><span class="bar-name">${pips(r.s)}<span>${esc(stageName(r.s))}</span></span><span class="bar-meta">${esc(tp('n.deals', r.n))}</span></div>
-      <div class="bar-track" aria-hidden="true"><span class="bar-fill" style="width:${(r.amount / max * 76).toFixed(2)}%"></span><span class="bar-val">${esc(moneyC(r.amount))}</span></div></li>`;
+      <div class="bar-track" aria-hidden="true"><span class="bar-fill" style="--v:${(r.amount / max).toFixed(4)}"></span><span class="bar-val">${esc(moneyC(r.amount))}</span></div></li>`;
   }).join('');
   const table = UI.tables.funnel ? `<div class="table-wrap data-table" id="tbl-funnel"><table class="tbl"><thead><tr><th>${t('th.stage')}</th><th class="num">${t('th.deals')}</th><th class="num">${t('th.amount')}</th><th class="num">${t('funnel.weighted')}</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${esc(stageName(r.s))}</td><td class="num">${r.n}</td><td class="num">${esc(money(r.amount))}</td><td class="num">${esc(money(r.w))}</td></tr>`).join('')}</tbody></table></div>` : '';
   return `<ol class="bars">${list}</ol>
@@ -2201,6 +2235,7 @@ function startDrag() {
   drag.ghost = ghost;
   drag.active = true;
   card.classList.add('is-dragging');
+  card.closest('.board').classList.add('is-dragging'); // scroll snapping off, or it undoes the auto-scroll
   document.body.style.cursor = 'grabbing';
   if (navigator.vibrate && drag.type === 'touch') { try { navigator.vibrate(12); } catch (err) { /* ignore */ } }
   autoScrollLoop();
@@ -2260,6 +2295,7 @@ function endDrag(commit) {
   document.body.style.cursor = '';
   d.ghost.remove();
   d.card.classList.remove('is-dragging');
+  $$('.board.is-dragging').forEach((b) => b.classList.remove('is-dragging'));
   $$('.col.is-over').forEach((c) => c.classList.remove('is-over'));
   $$('.drop-line').forEach((l) => l.remove());
   suppressClick = true;
@@ -2554,7 +2590,7 @@ function viewReports() {
   const tile = (label, v, vs, sub) => `<div class="kpi"><span class="kpi-label">${label}</span><span class="kpi-value"><span class="v-full">${v}</span><span class="v-compact">${vs}</span></span><span class="kpi-sub">${sub}</span></div>`;
   const tiles = [
     tile(t('rp.revenue'), esc(money(tot.rev)), esc(moneyC(tot.rev)), esc(rangeTxt)),
-    tile(t('rp.won'), fmtInt(tot.won), fmtInt(tot.won), esc(tp('n.deals', tot.closed)) + ' ' + (S.lang === 'uk' ? 'закрито' : 'closed')),
+    tile(t('rp.won'), fmtInt(tot.won), fmtInt(tot.won), esc(tp('n.dealsClosed', tot.closed))),
     tile(t('rp.conv'), tot.conv == null ? '—' : esc(pct(tot.conv)), tot.conv == null ? '—' : esc(pct(tot.conv)), esc(t('rp.convSub', { n: tot.closed }))),
     tile(t('rp.avg'), tot.avg == null ? '—' : esc(money(tot.avg)), tot.avg == null ? '—' : esc(moneyC(tot.avg)), esc(t('rp.avgSub'))),
   ].join('');
@@ -2563,10 +2599,10 @@ function viewReports() {
     const sorted = rows.slice().sort((x, y) => y.rev - x.rev);
     const max = Math.max(1, ...sorted.map((r) => r.rev));
     chart = `<ol class="bars">${sorted.map((r) => {
-      const tip = regTip(`<b>${esc(money(r.rev))}</b><span>${esc(fullName(r.m))}</span><br><span>${esc(t('rp.tip', { w: tp('n.deals', r.won), c: r.conv == null ? '—' : pct(r.conv) }))}</span>`);
+      const tip = regTip(`<b>${esc(money(r.rev))}</b><span>${esc(fullName(r.m))}</span><br><span>${esc(t('rp.tip', { w: tp('n.dealsWon', r.won), c: r.conv == null ? '—' : pct(r.conv) }))}</span>`);
       return `<li class="bar-row" tabindex="0" data-tip="${tip}" aria-label="${esc(fullName(r.m))}: ${esc(money(r.rev))}">
         <div class="bar-top"><span class="bar-name">${avatar(r.m)}<span>${esc(fullName(r.m))}</span></span><span class="bar-meta">${esc(tp('n.dealsWon', r.won))}</span></div>
-        <div class="bar-track" aria-hidden="true"><span class="bar-fill" style="width:${(r.rev / max * 74).toFixed(2)}%"></span><span class="bar-val">${esc(moneyC(r.rev))}</span></div></li>`;
+        <div class="bar-track" aria-hidden="true"><span class="bar-fill" style="--v:${(r.rev / max).toFixed(4)}"></span><span class="bar-val">${esc(moneyC(r.rev))}</span></div></li>`;
     }).join('')}</ol>`;
   }
   const rev12 = monthlyRevenue(scopeId(), 12, range);
@@ -2635,6 +2671,8 @@ function fieldErr(form, name, msg) {
 function focusFirstError(form) { const el = $('[aria-invalid="true"]', form); if (el) el.focus(); }
 const fld = (id, label, input, cls = '') => `<div class="field ${cls}"><label for="${id}">${label}</label>${input}</div>`;
 const opt = (v, l, sel) => `<option value="${esc(v)}" ${sel ? 'selected' : ''}>${esc(l)}</option>`;
+// "12 500,40" → 12500.4; anything that isn't plain digits (1e5, 0x10, "12abc") → NaN
+const num = (v) => { const x = String(v).replace(/[\s\u00A0\u202F]/g, '').replace(',', '.'); return /^\d+(\.\d+)?$/.test(x) ? Number(x) : NaN; };
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_RE = /^[\d\s+()\-]{5,}$/;
 
@@ -2663,11 +2701,11 @@ function dealModal(id, preset = {}) {
       const title = String(f.title).trim();
       fieldErr(form, 'title', title ? '' : t('v.required')); ok = ok && !!title;
       fieldErr(form, 'clientId', f.clientId ? '' : t('v.required')); ok = ok && !!f.clientId;
-      const amount = Number(String(f.amount).replace(/[\s\u00A0\u202F]/g, '').replace(',', '.'));
-      const amountOk = String(f.amount).trim() !== '' && Number.isFinite(amount) && amount >= 0;
+      const amount = num(f.amount);
+      const amountOk = Number.isFinite(amount);
       fieldErr(form, 'amount', amountOk ? '' : t('v.amount')); ok = ok && amountOk;
-      const prob = Number(f.probability);
-      const probOk = String(f.probability).trim() !== '' && Number.isFinite(prob) && prob >= 0 && prob <= 100;
+      const prob = num(f.probability);
+      const probOk = Number.isFinite(prob) && prob <= 100;
       fieldErr(form, 'probability', probOk ? '' : t('v.prob')); ok = ok && probOk;
       fieldErr(form, 'closeDate', f.closeDate ? '' : t('v.date')); ok = ok && !!f.closeDate;
       if (!ok) { focusFirstError(form); return false; }
@@ -2788,7 +2826,13 @@ function resetModal() {
 }
 
 /* ---------- CSV ---------- */
-function csvCell(v) { const s = v == null ? '' : String(v); return /[;"\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+// Excel runs a cell that starts with = + - @ as a formula, so such text gets a leading apostrophe.
+// Phones and plain numbers stay as they are.
+function csvCell(v) {
+  let s = v == null ? '' : String(v);
+  if (/^[=@\t\r]/.test(s) || (/^[+\-]/.test(s) && !/^[+\-]?[\d\s().,\-]+$/.test(s))) s = "'" + s;
+  return /[;"\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
 function toCSV(rows) { return '\uFEFF' + rows.map((r) => r.map(csvCell).join(';')).join('\r\n') + '\r\n'; }
 function downloadFile(name, text) {
   const blob = new Blob([text], { type: 'text/csv;charset=utf-8' });
@@ -2824,7 +2868,7 @@ function parseCSV(text) {
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
     if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
-    else if (ch === '"') q = true;
+    else if (ch === '"' && cell.trim() === '') q = true; // a quote inside a cell (ТОВ "Назва") is plain text
     else if (ch === delim) { row.push(cell); cell = ''; }
     else if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
     else if (ch !== '\r') cell += ch;
@@ -2860,7 +2904,7 @@ function validateImport(rows) {
   const existing = new Set(S.data.clients.map((c) => c.name.trim().toLowerCase()));
   const seen = new Set();
   const out = rows.slice(1).map((r, n) => {
-    const get = (k) => (idx[k] != null ? String(r[idx[k]] || '').trim() : '');
+    const get = (k) => (idx[k] != null ? String(r[idx[k]] || '').trim().replace(/^'(?=[=+\-@])/, '') : '');
     const rec = { line: n + 2, name: get('name'), statusRaw: get('status'), managerRaw: get('manager'), tags: get('tags').split(/[,|]/).map((x) => x.trim()).filter(Boolean), city: get('city'), contact: get('contact'), position: get('position'), phone: get('phone'), email: get('email'), errors: [] };
     const key = rec.name.toLowerCase();
     if (!rec.name) rec.errors.push(t('imp.e.name'));

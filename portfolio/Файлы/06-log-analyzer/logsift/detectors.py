@@ -61,6 +61,7 @@ class Thresholds:
     spike_min: int = 120              # ... and at least this many requests
     spike_baseline: int = 60          # baseline = median of the previous N minutes
     spike_share: float = 0.25         # flag IPs that sent at least this share of a spike
+    spike_sustain: int = 3            # a shorter burst is "medium" at most (one visitor on a heavy page)
 
 
 @dataclass
@@ -94,7 +95,22 @@ class Allowlist:
             addr = ipaddress.ip_address(ip)
         except ValueError:
             return False
+        addr = getattr(addr, "ipv4_mapped", None) or addr  # ::ffff:10.0.0.5 is 10.0.0.5
         return any(addr.version == n.version and addr in n for n in self.nets)
+
+
+# Reserved for documentation (RFC 5737, RFC 3849): never routed, so a log made only of them is sample data.
+DOC_RANGES = Allowlist(["192.0.2.0/24", "198.51.100.0/24", "203.0.113.0/24", "2001:db8::/32"])
+# Loopback, private and link-local ranges. If one of them looks like an attacker, the real client is hidden
+# behind your own proxy, VPN or load balancer: blocking it would cut off the site itself.
+INTERNAL_RANGES = Allowlist([
+    "0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12", "192.168.0.0/16",
+    "224.0.0.0/3", "::/127", "fc00::/7", "fe80::/10", "ff00::/8"])
+
+
+def is_sample_data(entries: Sequence[AccessEntry], auth: Sequence[AuthEvent] = ()) -> bool:
+    ips = {e.ip for e in entries} | {e.ip for e in auth}
+    return bool(ips) and all(ip in DOC_RANGES for ip in ips)
 
 
 def _match_any(path: str, prefixes: Sequence[str]) -> bool:
@@ -102,10 +118,24 @@ def _match_any(path: str, prefixes: Sequence[str]) -> bool:
     return any(p == pre or p.startswith(pre) for pre in prefixes)
 
 
+def _under(p: str, pre: str) -> bool:
+    """Prefix match that stops at a word boundary: /admin covers /admin/, /admin.php and /admin2,
+    but not /administration-fees; /backup covers /backup-2024.zip, but not /backup-power-banks.
+    Dot paths (/.env, /.git) cover any continuation."""
+    if not p.startswith(pre):
+        return False
+    return pre.startswith("/.") or not p[len(pre):].lstrip("-_")[:1].isalpha()
+
+
+def _match_word(path: str, prefixes: Sequence[str]) -> bool:
+    p = path.lower()
+    return any(_under(p, pre) for pre in prefixes)
+
+
 def _priority(path: str) -> int:
     p = path.lower()
     for i, pre in enumerate(SENSITIVE_PATHS):
-        if p == pre or p.startswith(pre):
+        if _under(p, pre):
             return i
     return len(SENSITIVE_PATHS)
 
@@ -116,7 +146,7 @@ def _variant(path: str) -> bool:
 
 def is_sensitive(path: str, extra: Sequence[str] = ()) -> bool:
     p = path.lower()
-    return _match_any(p, SENSITIVE_PATHS) or _match_any(p, extra) or p.endswith(SENSITIVE_SUFFIXES)
+    return _match_word(p, SENSITIVE_PATHS) or _match_word(p, extra) or p.endswith(SENSITIVE_SUFFIXES)
 
 
 def _peak_window(times: Sequence[datetime], window: int) -> tuple[int, datetime, datetime]:
@@ -135,15 +165,20 @@ def _peak_window(times: Sequence[datetime], window: int) -> tuple[int, datetime,
 def detect_ssh_bruteforce(events: Sequence[AuthEvent], th: Thresholds,
                           allow: Allowlist | None = None) -> list[Incident]:
     allow = allow or Allowlist()
+    # A key the server does not know is not a guessed password: an agent that holds several keys
+    # writes "Failed publickey" on every ordinary login (git hosts are full of such lines).
+    def guess(e: AuthEvent) -> bool:
+        return e.kind == "failed" and e.method != "publickey"
+
     # An "Invalid user" line and the "Failed password for invalid user" line that follows it
     # describe the same attempt. Count Failed lines, plus Invalid-user connections without one.
-    failed_conns = {(e.ip, e.port) for e in events if e.kind == "failed"}
+    failed_conns = {(e.ip, e.port) for e in events if guess(e)}
     per_ip: dict[str, list[AuthEvent]] = defaultdict(list)
     accepted: dict[str, list[AuthEvent]] = defaultdict(list)
     for e in events:
         if e.ip in allow:
             continue
-        if e.kind == "failed" or (e.kind == "invalid_user" and (e.ip, e.port) not in failed_conns):
+        if guess(e) or (e.kind == "invalid_user" and (e.ip, e.port) not in failed_conns):
             per_ip[e.ip].append(e)
         elif e.kind == "accepted":
             accepted[e.ip].append(e)
@@ -199,7 +234,7 @@ def detect_path_scans(entries: Sequence[AccessEntry], th: Thresholds, allow: All
             continue
         if e.status == 404:
             hits[e.ip].append(e)
-        elif 200 <= e.status < 300 and (_match_any(e.path, EXPOSURE_PATHS) or e.path.lower().endswith(SENSITIVE_SUFFIXES)):
+        elif 200 <= e.status < 300 and (_match_word(e.path, EXPOSURE_PATHS) or e.path.lower().endswith(SENSITIVE_SUFFIXES)):
             exposed[e.ip].append(e)
     out = []
     for ip, evs in hits.items():
@@ -306,8 +341,9 @@ def detect_spikes(entries: Sequence[AccessEntry], th: Thresholds, allow: Allowli
         contributors = [(ip, n, n / total) for ip, n in ips.most_common(6)]
         flagged_ips = [ip for ip, n, share in contributors if share >= th.spike_share and ip not in allow]
         ratio = counts[peak_i] / max(baseline, 1.0)
+        sustained = b - a + 1 >= th.spike_sustain
         out.append(Incident(
-            kind="spike", severity="high" if ratio >= th.spike_factor * 4 else "medium",
+            kind="spike", severity="high" if sustained and ratio >= th.spike_factor * 4 else "medium",
             ips=flagged_ips, start=t0, end=t1, count=total,
             details={"peak": counts[peak_i], "peak_at": start + timedelta(minutes=peak_i), "baseline": baseline,
                      "ratio": ratio, "minutes": b - a + 1, "contributors": contributors,

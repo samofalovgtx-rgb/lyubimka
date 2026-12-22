@@ -36,7 +36,8 @@ def set_stock(card, in_stock):
     return re.sub(r'<button type="button" class="product__add"[^>]*>', button, card)
 
 
-def main():
+def build():
+    """Повертає HTML зміненої копії."""
     html = SRC.read_text(encoding="utf-8")
     cards = {m.group("sku"): m.group(0) for m in CARD_RE.finditer(html)}
     missing = [s for s in [*NEW_PRICES, *NEW_STOCK, *REMOVED, NEW_ITEM["from"], NEW_ITEM["after"]] if s not in cards]
@@ -60,8 +61,13 @@ def main():
     after = next(m.group(0) for m in CARD_RE.finditer(html) if m.group("sku") == NEW_ITEM["after"])
     html = html.replace(after, after + item)
 
-    html = html.replace("<title>", "<title>[Demo copy, changed prices] ", 1)
-    OUT.write_text(html, encoding="utf-8")
+    return html.replace("<title>", "<title>[Demo copy, changed prices] ", 1)
+
+
+def main():
+    # newline="\n": на Windows файл виходить таким самим, як на Linux
+    with OUT.open("w", encoding="utf-8", newline="\n") as f:
+        f.write(build())
     print(f"Wrote {OUT.relative_to(HERE.parent)}")
 
 

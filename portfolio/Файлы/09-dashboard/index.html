@@ -41,8 +41,8 @@
   --row-alt: #f7f5f3;
   --btn-hover: #f1eeeb;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
+/* Dark theme is the default; open the page with ?theme=light for the light one. */
+:root:not([data-theme="light"]) {
     color-scheme: dark;
     --plane: #120e0c;
     --surface: #1e1917;
@@ -68,7 +68,6 @@
     --down: #ff8a7a;
     --row-alt: #241e1b;
     --btn-hover: #2a2320;
-  }
 }
 
 * { box-sizing: border-box; }
@@ -258,6 +257,7 @@ footer p { margin: 0; max-width: 72ch; }
   .seg input:checked + span { outline: 2px solid CanvasText; }
 }
 </style>
+<script>if (new URLSearchParams(location.search).get("theme") === "light") document.documentElement.dataset.theme = "light";</script>
 </head>
 <body>
 <header class="band">

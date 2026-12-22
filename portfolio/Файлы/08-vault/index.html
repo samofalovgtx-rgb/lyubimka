@@ -80,6 +80,7 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .logo svg { width: 28px; height: 28px; flex: none; }
 .logo-name { font-weight: 600; font-size: 16px; letter-spacing: 0.01em; }
 .logo-sub { color: var(--ink-2); font-size: 13px; }
+.demo-tag { font-size: 11px; line-height: 1; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brass); border: 1px solid var(--line-2); border-radius: 5px; padding: 4px 6px; white-space: nowrap; }
 
 /* ---------- lock / create view ---------- */
 .lock { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
@@ -162,8 +163,8 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .list-empty { padding: 20px 18px; color: var(--ink-2); font-size: 14px; }
 .mobile-only { display: none; }
 
-.editor-pane { min-height: 0; display: grid; overflow: hidden; }
-.editor { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; min-height: 0; padding: 22px 40px 0; max-width: 980px; width: 100%; }
+.editor-pane { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; }
+.editor { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; min-height: 0; padding: 22px 40px 0; max-width: 980px; width: 100%; }
 .ed-head { display: flex; gap: 12px; align-items: center; }
 .ed-back { display: none; }
 .ed-title { flex: 1; min-width: 0; font-size: 26px; line-height: 1.25; font-weight: 600; letter-spacing: -0.015em; background: transparent; border: 0; border-bottom: 1px solid transparent; padding: 6px 0; border-radius: 0; }
@@ -181,7 +182,7 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .tag-input:focus { outline: none; box-shadow: 0 1px 0 var(--brass); }
 .tag-input::placeholder { color: var(--ink-3); }
 .ed-body { width: 100%; height: 100%; resize: none; border: 0; background: transparent; padding: 18px 0; font-size: 15px; line-height: 1.7; max-width: 76ch; }
-.ed-body:focus { outline: none; }
+.ed-body:focus { outline: none; box-shadow: 0 -1px 0 var(--brass); }
 .ed-body::placeholder { color: var(--ink-3); }
 .ed-foot { display: flex; justify-content: space-between; gap: 8px 20px; flex-wrap: wrap; padding: 12px 0 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-2); }
 .saved::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); margin-right: 8px; vertical-align: 1px; }
@@ -222,14 +223,15 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
 .facts dt { color: var(--ink-2); }
 
 /* toast */
-.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 20; display: flex; align-items: center; gap: 16px; padding: 10px 10px 10px 18px; border-radius: 10px; background: #2e2920; border: 1px solid var(--line-2); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5); font-size: 14px; max-width: calc(100vw - 24px); }
+.toast { position: fixed; left: 12px; right: 12px; bottom: 24px; width: fit-content; max-width: 640px; margin: 0 auto; z-index: 20; display: flex; align-items: center; gap: 16px; padding: 10px 10px 10px 18px; border-radius: 10px; background: #2e2920; border: 1px solid var(--line-2); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5); font-size: 14px; }
 .toast .btn { min-height: 34px; padding: 4px 12px; }
+#toast-text { min-width: 0; overflow-wrap: anywhere; }
 
 @media (prefers-reduced-motion: no-preference) {
   .toast:not([hidden]) { animation: rise 0.18s ease-out; }
   dialog[open] { animation: fade 0.14s ease-out; }
   .btn, .note-item, .tag { transition: background-color 0.12s, border-color 0.12s, color 0.12s; }
-  @keyframes rise { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
   @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 }
 
@@ -239,6 +241,9 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
   .topbar .btn { padding: 8px; width: 40px; }
   .topbar .btn-primary { width: auto; padding: 8px 12px; }
   .topbar .btn-primary .lbl { display: inline; }
+}
+@media (max-width: 900px) {
+  .timer .lbl, .ed-tools .lbl { display: none; }
 }
 @media (max-width: 760px) {
   .lock-bar { padding: 16px 16px; }
@@ -263,7 +268,6 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
   .ed-back { display: inline-flex; }
   .mobile-only { display: block; }
   .ed-title { font-size: 21px; }
-  .ed-tools .lbl { display: none; }
   .gen-checks { grid-template-columns: 1fr; }
   .gen-out { font-size: 17px; }
 }
@@ -401,6 +405,7 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
     <div class="logo">
       <svg aria-hidden="true"><use href="#i-logo"/></svg>
       <span class="logo-name">vault</span>
+      <span class="demo-tag" data-i18n="demoTag"></span>
     </div>
     <div class="search" role="search">
       <svg class="i"><use href="#i-search"/></svg>
@@ -440,7 +445,7 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
           <input class="tag-input" id="tag-input" type="text" autocomplete="off" spellcheck="false" data-i18n-ph="tagPh">
         </div>
         <label for="ed-body" class="sr" data-i18n="bodyLabel"></label>
-        <textarea class="ed-body" id="ed-body" spellcheck="false" data-i18n-ph="bodyPh"></textarea>
+        <textarea class="ed-body" id="ed-body" autocomplete="off" spellcheck="false" data-i18n-ph="bodyPh"></textarea>
         <div class="ed-foot">
           <span class="saved" id="saved" role="status"></span>
           <span id="ed-dates"></span>
@@ -493,8 +498,8 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
     <div id="gen-phrase" hidden>
       <div class="gen-row">
         <label for="gen-words" style="margin:0" data-i18n="words"></label>
-        <input type="range" id="gen-words" min="3" max="12" value="6">
-        <output id="gen-words-out" for="gen-words">6</output>
+        <input type="range" id="gen-words" min="3" max="12" value="8">
+        <output id="gen-words-out" for="gen-words">8</output>
       </div>
       <div class="gen-checks" style="margin-top:14px">
         <div>
@@ -591,6 +596,7 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
   const PREFS_KEY = "vault.prefs";
   const FORMAT = "vault-demo";
   const ITERATIONS = 600000;
+  const MAX_ITERATIONS = 10000000; // a record that asks for more is rejected instead of hanging the unlock
   const AUTOLOCK_OPTIONS = [1, 2, 5, 10, 15, 30];
   const enc = new TextEncoder();
   const dec = new TextDecoder();
@@ -603,6 +609,7 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
     uk: {
       docTitle: "vault: зашифровані нотатки",
       tagline: "зашифровані нотатки в браузері",
+      demoTag: "демо",
       language: "Мова",
       unlockTitle: "Сховище заблоковано",
       unlockLead: "Введіть майстер-пароль, щоб розшифрувати нотатки на цьому пристрої.",
@@ -610,7 +617,8 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
       showPassword: "Показати пароль",
       unlockBtn: "Відкрити",
       unlocking: "Розшифровую…",
-      wrongPassword: "Пароль не підходить. Нічого не розшифровано, спробуйте ще раз.",
+      wrongPassword: "Пароль не підходить або запис пошкоджено. Нічого не розшифровано, спробуйте ще раз.",
+      storedDamaged: "У localStorage є запис vault.v1, але він пошкоджений і не читається. Якщо маєте резервну копію, імпортуйте її. Нове сховище перезапише цей запис.",
       emptyPassword: "Введіть пароль.",
       importBackup: "Імпортувати копію",
       wipeVault: "Стерти сховище",
@@ -666,6 +674,10 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
       savedAt: "Зашифровано і збережено о {time}",
       saving: "Шифрую і зберігаю…",
       saveFailed: "Не вдалося зберегти: {msg}",
+      quotaFull: "у localStorage браузера закінчилося місце (ліміт близько 5 МБ). Скоротіть нотатки або видаліть зайві.",
+      unsavedTitle: "Заблокувати без збереження?",
+      unsavedText: "Останні зміни не збережено: {msg} Якщо заблокувати зараз, вони зникнуть.",
+      unsavedOk: "Заблокувати",
       created: "створено {date}",
       emptyVaultTitle: "Сховище порожнє",
       emptyVaultText: "Створіть першу нотатку або додайте приклади, щоб подивитися, як усе працює.",
@@ -678,6 +690,8 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
       restored: "Нотатку повернуто",
       lockedAuto: "Сховище заблоковано після {min} бездіяльності.",
       lockedManual: "Сховище заблоковано.",
+      lockedExternal: "Сховище змінили в іншій вкладці, тому цю заблоковано. Відкрийте його знову, щоб побачити актуальні нотатки.",
+      lockedUnsaved: "Останні зміни не збереглися: {msg}",
       generatorTitle: "Генератор паролів",
       genMode: "Тип пароля",
       modeChars: "Символи",
@@ -699,6 +713,7 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
       insertIntoNote: "Вставити в нотатку",
       inserted: "Пароль вставлено в нотатку",
       bitsApprox: "≈ {n} біт",
+      bitsUpTo: "до {n} біт",
       level0: "дуже слабкий",
       level1: "слабкий",
       level2: "непоганий",
@@ -712,7 +727,7 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
       hint_digits: "Лише цифри.",
       hint_oneclass: "Лише один тип символів. Найпростіше зробити пароль довшим.",
       hint_ok: "Запишіть пароль у надійному місці: відновити його не вийде.",
-      autolockHelp: "Після цього часу без дій сховище закривається, ключ видаляється з пам'яті.",
+      autolockHelp: "Після цього часу без дій сховище закривається: сторінка забуває ключ і розшифровані нотатки.",
       minutes: "{n} хв",
       seconds: "{n} с",
       backup: "Резервна копія",
@@ -740,11 +755,12 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
       factStorage: "Зберігання",
       factStorageVal: "localStorage цього браузера, лише шифротекст",
       factAutolock: "Пам'ять",
-      factAutolockVal: "ключ і нотатки видаляються при блокуванні",
+      factAutolockVal: "при блокуванні сторінка забуває ключ і нотатки",
     },
     en: {
       docTitle: "vault: encrypted notes",
       tagline: "encrypted notes in your browser",
+      demoTag: "demo",
       language: "Language",
       unlockTitle: "Vault is locked",
       unlockLead: "Enter the master password to decrypt your notes on this device.",
@@ -752,7 +768,8 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
       showPassword: "Show password",
       unlockBtn: "Unlock",
       unlocking: "Decrypting…",
-      wrongPassword: "Wrong password. Nothing was decrypted, try again.",
+      wrongPassword: "Wrong password, or the stored record is damaged. Nothing was decrypted, try again.",
+      storedDamaged: "localStorage holds a vault.v1 record, but it is damaged and can't be read. If you have a backup, import it. A new vault will overwrite this record.",
       emptyPassword: "Enter the password.",
       importBackup: "Import backup",
       wipeVault: "Wipe vault",
@@ -808,6 +825,10 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
       savedAt: "Encrypted and saved at {time}",
       saving: "Encrypting and saving…",
       saveFailed: "Could not save: {msg}",
+      quotaFull: "the browser's localStorage is full (the limit is about 5 MB). Shorten your notes or delete some.",
+      unsavedTitle: "Lock without saving?",
+      unsavedText: "The last changes are not saved: {msg} If you lock now, they will be lost.",
+      unsavedOk: "Lock",
       created: "created {date}",
       emptyVaultTitle: "The vault is empty",
       emptyVaultText: "Create your first note or add a few examples to see how it works.",
@@ -820,6 +841,8 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
       restored: "Note restored",
       lockedAuto: "Vault locked after {min} of inactivity.",
       lockedManual: "Vault locked.",
+      lockedExternal: "The vault was changed in another tab, so this one was locked. Unlock it again to see the current notes.",
+      lockedUnsaved: "The last changes were not saved: {msg}",
       generatorTitle: "Password generator",
       genMode: "Password type",
       modeChars: "Characters",
@@ -841,6 +864,7 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
       insertIntoNote: "Insert into note",
       inserted: "Password inserted into the note",
       bitsApprox: "≈ {n} bits",
+      bitsUpTo: "up to {n} bits",
       level0: "very weak",
       level1: "weak",
       level2: "fair",
@@ -854,7 +878,7 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
       hint_digits: "Digits only.",
       hint_oneclass: "Only one kind of character. Making it longer helps most.",
       hint_ok: "Write it down somewhere safe: it can't be recovered.",
-      autolockHelp: "After this much idle time the vault closes and the key is dropped from memory.",
+      autolockHelp: "After this much idle time the vault closes: the page drops the key and the decrypted notes.",
       minutes: "{n} min",
       seconds: "{n} s",
       backup: "Backup",
@@ -882,7 +906,7 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
       factStorage: "Storage",
       factStorageVal: "this browser's localStorage, ciphertext only",
       factAutolock: "Memory",
-      factAutolockVal: "key and notes are dropped on lock",
+      factAutolockVal: "the page drops the key and the notes on lock",
     },
   };
 
@@ -892,8 +916,8 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
         body: "Хост: staging.example.com\nКористувач: deploy\nКлюч: ~/.ssh/client_staging (пароль до ключа нижче)\nПароль до ключа: Rv7#mQ2!tz9Lw\n\nПрод не чіпати без письмового погодження." },
       { title: "Резервні коди 2FA для пошти", tags: ["2fa", "пошта"], pinned: true,
         body: "7364-0912\n5581-2203\n9020-4417\n1176-8845\nвикористано: 3308-5590" },
-      { title: "Wi-Fi у коворкінгу «Друкарня»", tags: ["місця"], pinned: false,
-        body: "Мережа: Drukarnia_Guest\nПароль: tykha-kava-2026\nДіє до кінця місяця, потім спитати на рецепції." },
+      { title: "Wi-Fi у коворкінгу", tags: ["місця"], pinned: false,
+        body: "Мережа: Cowork_Guest\nПароль: tykha-kava-2026\nДіє до кінця місяця, потім спитати на рецепції." },
       { title: "Ліцензія на шрифти", tags: ["ліцензії", "робота"], pinned: false,
         body: "Ключ: DEMO-7F3A-22KD-91QX\nКуплено 12.03.2026 на одне робоче місце." },
       { title: "Картка для оплати сервісів", tags: ["фінанси"], pinned: false,
@@ -907,7 +931,7 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
       { title: "Email 2FA backup codes", tags: ["2fa", "email"], pinned: true,
         body: "7364-0912\n5581-2203\n9020-4417\n1176-8845\nused: 3308-5590" },
       { title: "Coworking Wi-Fi", tags: ["places"], pinned: false,
-        body: "Network: Drukarnia_Guest\nPassword: tykha-kava-2026\nValid until the end of the month, then ask at the front desk." },
+        body: "Network: Cowork_Guest\nPassword: tykha-kava-2026\nValid until the end of the month, then ask at the front desk." },
       { title: "Font licence", tags: ["licences", "work"], pinned: false,
         body: "Key: DEMO-7F3A-22KD-91QX\nBought 12.03.2026 for one workstation." },
       { title: "Card for online services", tags: ["money"], pinned: false,
@@ -941,11 +965,13 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
     const navLang = (navigator.language || "uk").toLowerCase().startsWith("uk") ? "uk" : "en";
     return {
       lang: p.lang === "uk" || p.lang === "en" ? p.lang : navLang,
-      autoLockMin: typeof p.autoLockMin === "number" && p.autoLockMin > 0 ? p.autoLockMin : 5,
+      autoLockMin: typeof p.autoLockMin === "number" && p.autoLockMin > 0 && p.autoLockMin <= 30 ? p.autoLockMin : 5,
     };
   }
   let prefs = loadPrefs();
-  function savePrefs() { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); }
+  function savePrefs() {
+    try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (e) { /* storage is full or blocked: the choice lasts until reload */ }
+  }
 
   function t(key, vars) {
     let s = (I18N[prefs.lang] && I18N[prefs.lang][key]) || I18N.uk[key] || key;
@@ -985,7 +1011,14 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
     for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
     return btoa(s);
   }
-  function unb64(str) { return Uint8Array.from(atob(str), (c) => c.charCodeAt(0)); }
+  function unb64(str) {
+    const bin = atob(str);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+  // ISO string -> Date, or null when a stored or imported record carries something else
+  function validDate(v) { const d = new Date(typeof v === "string" ? v : NaN); return isNaN(d) ? null : d; }
   function aad(rec) { return enc.encode(FORMAT + "/v" + rec.v + "/" + rec.kdf.iterations + "/" + rec.kdf.salt); }
 
   async function deriveKey(password, salt, iterations) {
@@ -1012,7 +1045,7 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
   function isRecord(r) {
     try {
       return !!r && r.format === FORMAT && r.v === 1 &&
-        r.kdf && r.kdf.name === "PBKDF2" && r.kdf.hash === "SHA-256" && Number.isInteger(r.kdf.iterations) && r.kdf.iterations >= 100000 &&
+        r.kdf && r.kdf.name === "PBKDF2" && r.kdf.hash === "SHA-256" && Number.isInteger(r.kdf.iterations) && r.kdf.iterations >= 100000 && r.kdf.iterations <= MAX_ITERATIONS &&
         unb64(r.kdf.salt).length >= 16 && r.cipher && r.cipher.name === "AES-GCM" && unb64(r.cipher.iv).length === 12 &&
         typeof r.ct === "string" && unb64(r.ct).length > 16;
     } catch (e) { return false; }
@@ -1022,6 +1055,10 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
       const r = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
       return isRecord(r) ? r : null;
     } catch (e) { return null; }
+  }
+  // something is stored under the key, but it is not a readable record
+  function hasDamagedRecord() {
+    try { return localStorage.getItem(STORE_KEY) !== null && !readRecord(); } catch (e) { return false; }
   }
 
   // ----------------------------------------------------------------------------
@@ -1034,18 +1071,31 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
     do { crypto.getRandomValues(buf); x = buf[0]; } while (x >= limit);
     return x % n;
   }
+  // Exact entropy of genChars: only strings that contain every chosen set can come out,
+  // so their share of all pool^length strings is counted by inclusion-exclusion.
+  function charsBits(length, sizes) {
+    const total = sizes.reduce((a, b) => a + b, 0);
+    let share = 0;
+    for (let mask = 0; mask < (1 << sizes.length); mask++) {
+      let left = total, sign = 1;
+      sizes.forEach((size, i) => { if (mask & (1 << i)) { left -= size; sign = -sign; } });
+      share += sign * Math.pow(left / total, length);
+    }
+    return length * Math.log2(total) + Math.log2(share);
+  }
   function genChars(o) {
     const sets = ["lower", "upper", "digits", "symbols"].filter((k) => o[k])
       .map((k) => CHARSETS[k].split("").filter((c) => !(o.avoid && LOOKALIKE.has(c))).join(""));
     if (!sets.length) return null;
     const pool = sets.join("");
+    const strict = o.length >= sets.length;
     let value = "";
     for (let attempt = 0; attempt < 500; attempt++) {
       value = "";
       for (let i = 0; i < o.length; i++) value += pool[randInt(pool.length)];
-      if (o.length < sets.length || sets.every((s) => value.split("").some((c) => s.includes(c)))) break;
+      if (!strict || sets.every((s) => value.split("").some((c) => s.includes(c)))) break;
     }
-    return { value: value, bits: o.length * Math.log2(pool.length) };
+    return { value: value, bits: strict ? charsBits(o.length, sets.map((s) => s.length)) : o.length * Math.log2(pool.length) };
   }
   function genPhrase(o) {
     const words = [];
@@ -1119,11 +1169,11 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
     return { bits: Math.round(cost.reduce((a, b) => a + b, 0)), issues: Array.from(issues) };
   }
   function levelFor(bits) { return bits < 40 ? 0 : bits < 60 ? 1 : bits < 80 ? 2 : bits < 100 ? 3 : 4; }
-  function setMeter(meter, levelEl, bitsEl, bits, show) {
+  function setMeter(meter, levelEl, bitsEl, bits, show, bitsKey) {
     const lvl = show ? levelFor(bits) : -1;
     meter.dataset.level = String(lvl);
     levelEl.textContent = show ? t("level" + lvl) : "";
-    bitsEl.textContent = show ? t("bitsApprox", { n: Math.round(bits) }) : "";
+    bitsEl.textContent = show ? t(bitsKey || "bitsApprox", { n: Math.round(bits) }) : "";
   }
 
   // ----------------------------------------------------------------------------
@@ -1133,6 +1183,7 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
     key: null, record: null, notes: [], selectedId: null, query: "",
     saveTimer: null, saveChain: Promise.resolve(), lastActivity: Date.now(),
     undo: null, toastTimer: null, genContext: null, lastGenerated: null,
+    saveError: "", genMaster: null,
   };
 
   function newId() { return b64(crypto.getRandomValues(new Uint8Array(9))).replace(/[+/=]/g, "x"); }
@@ -1146,8 +1197,9 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
     const el = $("saved");
     el.classList.toggle("is-busy", state === "busy");
     el.classList.toggle("is-error", state === "error");
+    const at = S.record && validDate(S.record.updated);
     el.textContent = state === "busy" ? t("saving") : state === "error" ? t("saveFailed", { msg: msg }) :
-      (S.record ? t("savedAt", { time: fmtTime(new Date(S.record.updated)) }) : "");
+      (at ? t("savedAt", { time: fmtTime(at) }) : "");
   }
   function persist() {
     if (S.saveTimer) { clearTimeout(S.saveTimer); S.saveTimer = null; }
@@ -1158,8 +1210,11 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
       if (!key) return;
       const rec = await encryptPayload(key, base, { notes: notes });
       localStorage.setItem(STORE_KEY, JSON.stringify(rec));
-      if (S.key === key) { S.record = rec; setSaved("ok"); }
-    }).catch((err) => { setSaved("error", err && err.message ? err.message : String(err)); });
+      if (S.key === key) { S.record = rec; S.saveError = ""; if (!S.saveTimer) setSaved("ok"); }
+    }).catch((err) => {
+      S.saveError = /quota/i.test((err && err.name) || "") ? t("quotaFull") : (err && err.message ? err.message : String(err));
+      setSaved("error", S.saveError);
+    });
     return S.saveChain;
   }
   function scheduleSave() {
@@ -1183,7 +1238,7 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
     $("create-form").hidden = hasVault;
     $("unlock-notice").textContent = notice || "";
     $("unlock-error").textContent = "";
-    $("create-error").textContent = "";
+    $("create-error").textContent = !hasVault && hasDamagedRecord() ? t("storedDamaged") : "";
     renderInspector();
     setTimeout(() => { const f = $(hasVault ? "unlock-pw" : "create-pw"); if (f) f.focus(); }, 0);
   }
@@ -1204,12 +1259,13 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
     if (!rec) return;
     const meta = $("insp-meta");
     meta.replaceChildren();
+    const upd = validDate(rec.updated);
     const rows = [
       [t("inspKdf"), "PBKDF2-SHA-256, " + fmtNumber(rec.kdf.iterations)],
       [t("inspCipher"), "AES-GCM 256"],
       [t("inspSalt"), rec.kdf.salt],
       [t("inspIv"), rec.cipher.iv],
-      [t("inspUpdated"), fmtDate(new Date(rec.updated), true) + ", " + fmtTime(new Date(rec.updated))],
+      [t("inspUpdated"), upd ? fmtDate(upd, true) + ", " + fmtTime(upd) : "—"],
     ];
     rows.forEach(([k, v]) => {
       const dt = document.createElement("dt"); dt.textContent = k;
@@ -1340,7 +1396,7 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
       top.append(title, date);
       const snip = document.createElement("span");
       snip.className = "ni-snippet";
-      snip.textContent = n.body.trim().split("\n")[0] || t("noText");
+      snip.textContent = n.body.trimStart().split("\n", 1)[0].slice(0, 200).trim() || t("noText");
       b.append(top, snip);
       if (n.tags.length) {
         const tg = document.createElement("span");
@@ -1446,6 +1502,8 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
   function toast(text, actionLabel, action, ms) {
     const el = $("toast");
     const btn = $("toast-action");
+    // an open modal dialog is in the top layer: the toast goes inside it, otherwise the backdrop covers it
+    (document.querySelector("dialog[open]") || document.body).append(el);
     $("toast-text").textContent = text;
     btn.hidden = !actionLabel;
     btn.textContent = actionLabel || "";
@@ -1454,28 +1512,50 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
     clearTimeout(S.toastTimer);
     S.toastTimer = setTimeout(hideToast, ms || 3200);
   }
-  function hideToast() { $("toast").hidden = true; clearTimeout(S.toastTimer); S.undo = null; }
+  function hideToast() {
+    $("toast").hidden = true;
+    clearTimeout(S.toastTimer);
+    S.undo = null;
+    $("toast-text").textContent = ""; // may hold the title of a deleted note
+    $("toast-action").onclick = null;
+  }
 
   // ----------------------------------------------------------------------------
   // lock / unlock / create
   // ----------------------------------------------------------------------------
-  async function lock(reason) {
-    if (!S.key) return;
-    await flushSave();
+  // nothing decrypted may stay in the page after lock or wipe
+  function clearPlainText() {
     S.key = null;
     S.notes = [];
     S.selectedId = null;
     S.undo = null;
     S.query = "";
-    ["search", "ed-title", "ed-body", "tag-input", "unlock-pw", "gen-out"].forEach((id) => { const el = $(id); if ("value" in el) el.value = ""; });
-    $("gen-out").textContent = "";
+    S.saveError = "";
     S.lastGenerated = null;
-    $("note-list").replaceChildren();
-    $("tagbar").replaceChildren();
+    S.genMaster = null;
+    ["search", "ed-title", "ed-body", "tag-input", "unlock-pw"].forEach((id) => { $(id).value = ""; });
+    $("ed-tags").querySelectorAll(".chip").forEach((c) => c.remove());
+    ["note-list", "tagbar", "gen-out"].forEach((id) => $(id).replaceChildren());
+    ["note-count", "ed-dates", "saved"].forEach((id) => { $(id).textContent = ""; });
+    $("editor").hidden = true;
     document.querySelectorAll("dialog[open]").forEach((d) => d.close());
     hideToast();
-    const notice = reason === "auto" ? t("lockedAuto", { min: fmtMinutes(prefs.autoLockMin) }) : "";
-    showLockView(notice);
+  }
+
+  // reason: "manual", "auto", "external" (another tab changed the vault) or none (import)
+  async function lock(reason) {
+    if (!S.key) return;
+    if (reason === "external") { clearTimeout(S.saveTimer); S.saveTimer = null; await S.saveChain; } // do not overwrite newer data
+    else await flushSave();
+    if (!S.key) return;
+    const lost = reason === "external" ? "" : S.saveError;
+    if (lost && reason === "manual") {
+      const ok = await confirmDialog({ title: t("unsavedTitle"), text: t("unsavedText", { msg: lost }), ok: t("unsavedOk") });
+      if (!ok || !S.key) return;
+    }
+    clearPlainText();
+    showLockView(reason === "auto" ? t("lockedAuto", { min: fmtMinutes(prefs.autoLockMin) }) : reason === "external" ? t("lockedExternal") : "");
+    if (lost && reason === "auto") $("unlock-error").textContent = t("lockedUnsaved", { msg: lost });
   }
 
   async function unlock(ev) {
@@ -1497,6 +1577,7 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
       S.record = rec;
       S.notes = Array.isArray(payload.notes) ? payload.notes : [];
       S.selectedId = null;
+      S.saveError = "";
       $("unlock-pw").value = "";
       showMainView();
     } catch (e) {
@@ -1508,15 +1589,28 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
     }
   }
 
+  // A password taken from the generator has a known entropy; for a typed one there is only an upper estimate.
+  function masterStrength(pw) {
+    if (S.genMaster && S.genMaster.value === pw) return { bits: S.genMaster.bits, issues: [], exact: true };
+    return analyze(pw);
+  }
   function updateCreateMeter() {
     const pw = $("create-pw").value;
-    const a = analyze(pw);
-    setMeter($("create-meter"), $("create-level"), $("create-bits"), a.bits, pw.length > 0);
+    const a = masterStrength(pw);
+    setMeter($("create-meter"), $("create-level"), $("create-bits"), a.bits, pw.length > 0, a.exact ? "bitsApprox" : "bitsUpTo");
     const hints = $("create-hints");
     hints.replaceChildren();
     if (!pw) return;
     const keys = a.issues.length ? a.issues : (a.bits >= 60 ? ["ok"] : []);
     keys.forEach((k) => { const li = document.createElement("li"); li.textContent = t("hint_" + k); hints.append(li); });
+  }
+  function resetCreateForm() {
+    ["create-pw", "create-pw2"].forEach((id) => { $(id).value = ""; });
+    $("create-pw").type = "password"; // "use as master password" shows it as text
+    document.querySelector('[data-toggle="create-pw"]').setAttribute("aria-pressed", "false");
+    $("create-ack").checked = false;
+    S.genMaster = null;
+    updateCreateMeter();
   }
 
   async function create(ev) {
@@ -1525,7 +1619,7 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
     const err = $("create-error");
     err.textContent = "";
     if (!pw) { err.textContent = t("emptyPassword"); return; }
-    if (analyze(pw).bits < MIN_MASTER_BITS) { err.textContent = t("tooWeak", { min: MIN_MASTER_BITS }); return; }
+    if (masterStrength(pw).bits < MIN_MASTER_BITS) { err.textContent = t("tooWeak", { min: MIN_MASTER_BITS }); return; }
     if (pw !== $("create-pw2").value) { err.textContent = t("mismatch"); return; }
     if (!$("create-ack").checked) { err.textContent = t("needAck"); return; }
     prefs.autoLockMin = Number($("create-autolock").value) || prefs.autoLockMin;
@@ -1542,12 +1636,13 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
       S.record = rec;
       S.notes = [];
       await persist();
-      ["create-pw", "create-pw2"].forEach((id) => { $(id).value = ""; });
-      $("create-ack").checked = false;
-      updateCreateMeter();
+      if (S.saveError) throw new Error(S.saveError);
+      resetCreateForm();
       showMainView();
     } catch (e) {
       S.key = null;
+      S.record = null;
+      S.saveError = "";
       err.textContent = t("saveFailed", { msg: e.message || String(e) });
     } finally {
       btn.disabled = false;
@@ -1564,7 +1659,8 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
     const s = Math.ceil(left / 1000);
     const txt = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
     const el = $("timer");
-    el.replaceChildren(document.createTextNode(t("autolockIn") + " "), Object.assign(document.createElement("b"), { textContent: txt }));
+    el.replaceChildren(Object.assign(document.createElement("span"), { className: "lbl", textContent: t("autolockIn") + " " }),
+      Object.assign(document.createElement("b"), { textContent: txt }));
     el.classList.toggle("is-soon", left < 30000);
   }
   function tick() {
@@ -1583,6 +1679,13 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") tick();
     else if (S.key && S.saveTimer) persist();
+  });
+  // The vault was saved, replaced or wiped in another tab. An unlocked tab holds an older copy and would
+  // write it back on the next save, so it locks without saving. A locked tab just redraws.
+  window.addEventListener("storage", (e) => {
+    if (e.key !== null && e.key !== STORE_KEY) return;
+    if (S.key) lock("external");
+    else if (!$("lock-view").hidden) showLockView($("unlock-notice").textContent);
   });
 
   // ----------------------------------------------------------------------------
@@ -1682,6 +1785,7 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
   // ----------------------------------------------------------------------------
   async function exportBackup() {
     await flushSave();
+    if (S.saveError) { toast(t("saveFailed", { msg: S.saveError })); return; } // the stored copy is older than the screen
     const rec = readRecord();
     if (!rec) return;
     const data = Object.assign({}, rec, { exported: nowIso() });
@@ -1700,13 +1804,19 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
     let rec = null;
     try { rec = JSON.parse(await file.text()); } catch (e) { rec = null; }
     if (!isRecord(rec)) { importError(); return; }
-    const clean = { format: rec.format, v: rec.v, kdf: rec.kdf, cipher: rec.cipher, ct: rec.ct, created: rec.created || nowIso(), updated: rec.updated || nowIso() };
+    const clean = { format: FORMAT, v: 1, kdf: { name: "PBKDF2", hash: "SHA-256", iterations: rec.kdf.iterations, salt: rec.kdf.salt },
+      cipher: { name: "AES-GCM", length: 256, iv: rec.cipher.iv }, ct: rec.ct,
+      created: validDate(rec.created) ? rec.created : nowIso(), updated: validDate(rec.updated) ? rec.updated : nowIso() };
     if (readRecord()) {
       const ok = await confirmDialog({ title: t("importTitle"), text: t("importText", { name: file.name }), ok: t("importOk") });
       if (!ok) return;
     }
     if (S.key) await lock();
-    localStorage.setItem(STORE_KEY, JSON.stringify(clean));
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(clean)); } catch (e) {
+      showLockView();
+      $(readRecord() ? "unlock-error" : "create-error").textContent = t("saveFailed", { msg: /quota/i.test(e.name || "") ? t("quotaFull") : e.message });
+      return;
+    }
     showLockView(t("imported"));
   }
   function importError() {
@@ -1718,14 +1828,9 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
     if (!ok) return;
     if (S.saveTimer) { clearTimeout(S.saveTimer); S.saveTimer = null; }
     await S.saveChain;
-    S.key = null;
-    S.notes = [];
     S.record = null;
-    S.selectedId = null;
-    document.querySelectorAll("dialog[open]").forEach((d) => d.close());
     localStorage.removeItem(STORE_KEY);
-    ["ed-title", "ed-body", "search"].forEach((id) => { $(id).value = ""; });
-    $("note-list").replaceChildren();
+    clearPlainText();
     showLockView();
     toast(t("wiped"));
   }
@@ -1809,6 +1914,7 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
     const r = S.lastGenerated;
     if (!r) return;
     if (S.genContext === "master") {
+      S.genMaster = { value: r.value, bits: r.bits };
       $("create-pw").value = r.value;
       $("create-pw").type = "text";
       document.querySelector('[data-toggle="create-pw"]').setAttribute("aria-pressed", "true");
@@ -1831,12 +1937,17 @@ dialog::backdrop { background: rgba(12, 10, 7, 0.74); }
     }
   });
   $("gen-dialog").addEventListener("close", () => { S.lastGenerated = null; $("gen-out").textContent = ""; });
+  // a toast shown inside a dialog must outlive it
+  document.querySelectorAll("dialog").forEach((d) => d.addEventListener("close", () => { if (d.contains($("toast"))) document.body.append($("toast")); }));
 
   // ----------------------------------------------------------------------------
   // start
   // ----------------------------------------------------------------------------
   if (!window.crypto || !crypto.subtle) {
-    document.body.textContent = "WebCrypto is not available in this browser.";
+    // crypto.subtle exists only in a secure context: a local file, localhost or HTTPS
+    document.body.style.padding = "24px";
+    document.body.textContent = "WebCrypto недоступний. Відкрийте сторінку з диска, з localhost або через HTTPS: на звичайному HTTP браузер його вимикає. / " +
+      "WebCrypto is not available. Open the page from disk, from localhost or over HTTPS: browsers turn it off on plain HTTP.";
     return;
   }
   applyI18n();

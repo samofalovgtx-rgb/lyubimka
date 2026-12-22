@@ -5,6 +5,7 @@ from datetime import timedelta
 
 from aiogram.exceptions import TelegramForbiddenError
 
+from barbershop.db import Database
 from barbershop.reminders import send_due_reminders
 from conftest import TUESDAY, at
 
@@ -54,3 +55,16 @@ def test_blocked_user_is_skipped_and_not_retried(db):
     bot = FakeBot(fail_with=blocked)
     assert asyncio.run(send_due_reminders(bot, db, at(TUESDAY, "12:31"))) == 0
     assert db.get(booking.id).reminded is True
+
+
+def test_missed_reminder_is_sent_after_restart_and_only_once(db):
+    make(db, at(TUESDAY, "14:30"))
+    # О 12:30 бот був вимкнений. Після перезапуску все нове: і об'єкт бази, і бот.
+    restarted = Database(db.path)
+    bot = FakeBot()
+    assert asyncio.run(send_due_reminders(bot, restarted, at(TUESDAY, "13:40"))) == 1
+
+    # Ще один перезапуск: позначка «нагадано» зберігається в базі, повтору немає.
+    again = FakeBot()
+    assert asyncio.run(send_due_reminders(again, Database(db.path), at(TUESDAY, "13:41"))) == 0
+    assert again.sent == []

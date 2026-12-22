@@ -34,11 +34,15 @@ def make_config(services: list[Service], lang: str = "uk") -> Config:
 
 
 class LocalServer:
-    """Responds according to ``routes``: path -> (status, body, delay seconds)."""
+    """Responds according to ``routes``: path -> (status, body, delay seconds).
+
+    For a 301 or 302 the body is the address to redirect to.
+    """
 
     def __init__(self, tls_files: tuple[Path, Path] | None = None):
         self.routes: dict[str, tuple[int, str, float]] = {}
-        routes = self.routes
+        self.content_type = "text/html; charset=utf-8"
+        routes, owner = self.routes, self
 
         class Handler(BaseHTTPRequestHandler):
             def log_message(self, *args: object) -> None:
@@ -51,7 +55,9 @@ class LocalServer:
                 data = body.encode("utf-8")
                 try:
                     self.send_response(status)
-                    self.send_header("Content-Type", "text/html; charset=utf-8")
+                    if status in (301, 302):
+                        self.send_header("Location", body)
+                    self.send_header("Content-Type", owner.content_type)
                     self.send_header("Content-Length", str(len(data)))
                     self.end_headers()
                     self.wfile.write(data)

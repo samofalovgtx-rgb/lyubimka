@@ -102,13 +102,10 @@ def _share(t: T, x: float) -> str:
     return ("<" + t.pct(0.001)) if 0 < x < 0.001 else t.pct(x)
 
 
-def _infer_site(entries_referers: Sequence[tuple[str, int]]) -> str:
-    return entries_referers[0][0] if entries_referers else ""
-
-
 def render(stats: TrafficStats, pstats: ParseStats, astats: ParseStats | None, incidents: Sequence[Incident],
            flagged: Sequence[FlaggedIP], th: Thresholds, t: T, now: datetime,
-           block: Sequence[FlaggedIP] = (), block_min: str = "high", site: str = "", command: str = "") -> str:
+           block: Sequence[FlaggedIP] = (), block_min: str = "high", site: str = "", command: str = "",
+           block_skipped: Sequence[str] = (), sample: bool = False) -> str:
     lang = t.lang
     files = [f.rsplit("/", 1)[-1].rsplit("\\", 1)[-1] for f in pstats.files]
     auth_files = [f.rsplit("/", 1)[-1].rsplit("\\", 1)[-1] for f in (astats.files if astats else [])]
@@ -153,6 +150,8 @@ def render(stats: TrafficStats, pstats: ParseStats, astats: ParseStats | None, i
 
     if incidents:
         inc_html = '<ol class="incs">' + "".join(_incident_card(n, inc, t) for n, inc in enumerate(incidents)) + "</ol>"
+    elif not stats.total and not (astats and astats.parsed):
+        inc_html = f'<p class="empty caution">{e(t("no_data"))}</p>'  # an empty or foreign file is not a clean result
     else:
         inc_html = f'<p class="empty">{e(t("none_found"))}</p>'
 
@@ -174,20 +173,24 @@ def render(stats: TrafficStats, pstats: ParseStats, astats: ParseStats | None, i
         f'</tr></thead><tbody>' + "".join(rows) + "</tbody></table></div>"
     ) if flagged else f'<p class="empty">{e(t("none_found"))}</p>'
 
+    warn_icon = f'<svg viewBox="0 0 12 12" aria-hidden="true">{SHAPES["medium"]}</svg>'
+    skipped_html = (f'<p class="note warn">{warn_icon}{e(t("block_internal", ips=", ".join(block_skipped)))}</p>'
+                    if block_skipped else "")
     if block:
-        nginx_txt, ipset_txt = nginx_blocklist(block, now), ipset_blocklist(block, now)
-        block_html = (
+        nginx_txt, ipset_txt = nginx_blocklist(block, now, block_skipped), ipset_blocklist(block, now, block_skipped)
+        block_html = skipped_html + (
             '<div class="tabs" data-tabs>'
             '<div class="tablist" role="tablist">'
             f'<button role="tab" aria-selected="true" aria-controls="bl-nginx" id="tab-nginx">{e(t("nginx_tab"))}</button>'
             f'<button role="tab" aria-selected="false" aria-controls="bl-ipset" id="tab-ipset" tabindex="-1">{e(t("ipset_tab"))}</button>'
-            f'<button class="copy" type="button" data-copy data-label="{e(t("copy"))}" data-done="{e(t("copied"))}">{e(t("copy"))}</button>'
+            f'<button class="copy" type="button" data-copy data-label="{e(t("copy"))}" data-done="{e(t("copied"))}" '
+            f'data-manual="{e(t("copy_manual"))}">{e(t("copy"))}</button>'
             '</div>'
             f'<pre role="tabpanel" id="bl-nginx" aria-labelledby="tab-nginx" tabindex="0"><code>{e(nginx_txt)}</code></pre>'
             f'<pre role="tabpanel" id="bl-ipset" aria-labelledby="tab-ipset" tabindex="0" hidden><code>{e(ipset_txt)}</code></pre>'
             '</div>')
     else:
-        block_html = f'<p class="empty">{e(t("no_flagged", level=t(f"sev_{block_min}")))}</p>'
+        block_html = skipped_html + f'<p class="empty">{e(t("no_flagged", level=t(f"sev_{block_min}")))}</p>'
 
     # general stats
     total = stats.total or 1
@@ -221,6 +224,8 @@ def render(stats: TrafficStats, pstats: ParseStats, astats: ParseStats | None, i
     parse_rows = f'<li><span>{e(", ".join(files))}</span> {e(t("lines_val", parsed=t.num(pstats.parsed), bad=t.num(pstats.malformed)))}</li>'
     if astats and astats.files:
         parse_rows += f'<li><span>{e(", ".join(auth_files))}</span> {e(t("auth_lines_val", parsed=t.num(astats.parsed), bad=t.num(astats.malformed)))}</li>'
+    for name, n in pstats.damaged + (astats.damaged if astats else []):
+        parse_rows += f'<li class="caution">{e(t("damaged_val", file=safe(name, 60), n=t.num(n)))}</li>'
 
     th_rows = "".join(f"<li>{e(x)}</li>" for x in (
         t("th_ssh", n=th.ssh_threshold, w=t.num(th.ssh_window / 60)),
@@ -260,6 +265,7 @@ def render(stats: TrafficStats, pstats: ParseStats, astats: ParseStats | None, i
     <span class="brand">logsift<span class="cursor" aria-hidden="true"></span></span>
     <span class="ver">{e(__version__)}</span>
     {f'<span class="host">{e(site)}</span>' if site else ''}
+    {f'<span class="demo">{e(t("demo_chip"))}</span>' if sample else ''}
     <span class="gen">{e(t("generated", when=now.strftime("%Y-%m-%d %H:%M"), ver=__version__))}</span>
   </div>
   <div class="wrap"><pre class="cmd"><span class="prompt" aria-hidden="true">$ </span>{e(cmd)}</pre></div>
@@ -269,6 +275,7 @@ def render(stats: TrafficStats, pstats: ParseStats, astats: ParseStats | None, i
     <h1>{e(t("html_title"))}</h1>
     <p class="period"><time>{e(period)}</time></p>
     <p class="lead">{e(lead)}</p>
+    {f'<p class="note warn">{warn_icon}{e(t("demo_note"))}</p>' if sample else ''}
   </div>
   <dl class="kpis">{kpi_html}</dl>
 
@@ -292,7 +299,7 @@ def render(stats: TrafficStats, pstats: ParseStats, astats: ParseStats | None, i
 
       <section class="panel" aria-labelledby="h-block">
         <h2 id="h-block">{e(t("sec_blocklist"))}</h2>
-        <p class="note warn"><svg viewBox="0 0 12 12" aria-hidden="true">{SHAPES["medium"]}</svg>{e(t("blocklist_note"))}</p>
+        <p class="note warn">{warn_icon}{e(t("blocklist_note"))}</p>
         {block_html}
       </section>
 
@@ -305,19 +312,15 @@ def render(stats: TrafficStats, pstats: ParseStats, astats: ParseStats | None, i
   </div>
 
   <div class="stats">
-    <div class="stack">
-      <section class="panel" aria-labelledby="h-status"><h2 id="h-status">{e(t("sec_status"))}</h2>{_bar_rows(status_rows, maxv(status_rows), t)}</section>
-      <section class="panel" aria-labelledby="h-bw"><h2 id="h-bw">{e(t("sec_bandwidth"))}</h2>{day_html}</section>
-    </div>
+    <section class="panel" aria-labelledby="h-status"><h2 id="h-status">{e(t("sec_status"))}</h2>{_bar_rows(status_rows, maxv(status_rows), t)}</section>
+    <section class="panel" aria-labelledby="h-bw"><h2 id="h-bw">{e(t("sec_bandwidth"))}</h2>{day_html}</section>
     <section class="panel" aria-labelledby="h-paths"><h2 id="h-paths">{e(t("sec_paths"))}</h2>{_bar_rows(paths_rows, maxv(paths_rows), t, label_title=True)}</section>
-    <section class="panel" aria-labelledby="h-404"><h2 id="h-404">{e(t("sec_404"))}</h2>{_bar_rows(p404_rows, maxv(p404_rows), t, label_title=True)}</section>
     <section class="panel" aria-labelledby="h-ips"><h2 id="h-ips">{e(t("sec_ips"))}</h2>{_bar_rows(ip_rows, maxv(ip_rows), t)}</section>
     <section class="panel" aria-labelledby="h-ua"><h2 id="h-ua">{e(t("sec_uas"))}</h2>{_bar_rows(ua_rows, maxv(ua_rows), t, mono_label=True, label_title=True)}</section>
-    <div class="stack">
-      <section class="panel" aria-labelledby="h-parse"><h2 id="h-parse">{e(t("sec_parse"))}</h2>
-        <ul class="plain">{parse_rows}</ul>{parse_html}</section>
-      <section class="panel" aria-labelledby="h-th"><h2 id="h-th">{e(t("sec_settings"))}</h2><ul class="plain">{th_rows}</ul></section>
-    </div>
+    <section class="panel" aria-labelledby="h-th"><h2 id="h-th">{e(t("sec_settings"))}</h2><ul class="plain">{th_rows}</ul></section>
+    <section class="panel" aria-labelledby="h-404"><h2 id="h-404">{e(t("sec_404"))}</h2>{_bar_rows(p404_rows, maxv(p404_rows), t, label_title=True)}</section>
+    <section class="panel" aria-labelledby="h-parse"><h2 id="h-parse">{e(t("sec_parse"))}</h2>
+      <ul class="plain">{parse_rows}</ul>{parse_html}</section>
   </div>
 </main>
 <footer class="wrap foot"><p>{e(t("footer"))}</p></footer>
@@ -355,6 +358,7 @@ a{color:var(--accent)}
 .cursor{display:inline-block;width:.55em;height:.95em;margin-left:3px;background:var(--accent);vertical-align:-2px}
 .ver{font:400 12px var(--mono);color:var(--ink-3)}
 .host{font:500 13px var(--mono);color:var(--accent);padding:2px 8px;border:1px solid rgba(90,212,230,.35);border-radius:3px}
+.demo{font:500 13px var(--mono);color:var(--med);padding:2px 8px;border:1px solid rgba(242,193,78,.5);border-radius:3px}
 .gen{margin-left:auto;font:400 12px var(--mono);color:var(--ink-3)}
 .cmd{margin:0;padding:8px 0 14px;font:400 13px/1.5 var(--mono);color:var(--ink-2);white-space:pre-wrap;overflow-wrap:anywhere}
 .prompt{color:var(--accent)}
@@ -377,7 +381,6 @@ h1{margin:0;font:650 34px/1.1 var(--mono);font-stretch:87.5%;letter-spacing:-.02
 .split{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);gap:24px;align-items:start}
 .col-main{display:grid;gap:24px;min-width:0}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:20px 22px;min-width:0}
-.stats{margin-top:24px}
 h2{margin:0;font:600 17px/1.3 var(--mono);font-stretch:87.5%;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
 .count{font:500 12px var(--mono);color:var(--ink-2);border:1px solid var(--axis);border-radius:3px;padding:1px 7px}
 .note{margin:6px 0 14px;color:var(--ink-2);font-size:14px;max-width:72ch}
@@ -385,6 +388,8 @@ h2{margin:0;font:600 17px/1.3 var(--mono);font-stretch:87.5%;letter-spacing:-.01
 .note.warn svg{flex:none;width:11px;height:11px;fill:var(--med)}
 .muted{color:var(--ink-3)}
 .empty{color:var(--ink-2);margin:8px 0 0}
+.caution{color:var(--med)}
+.intro .note{margin:12px 0 0}
 
 .chart{position:relative;width:100%;min-height:120px}
 .chart-timeline{height:300px}
@@ -456,8 +461,9 @@ code.ip{font-size:13px;color:var(--accent);white-space:nowrap}
 .tabs pre,pre.code{margin:0;padding:14px 16px;overflow-x:auto;font:400 12.5px/1.65 var(--mono);color:var(--ink)}
 pre.code{background:var(--bg);border:1px solid var(--line);border-radius:4px;color:var(--ink-2);white-space:pre-wrap;overflow-wrap:anywhere}
 
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;align-items:start}
-.stack{display:grid;gap:24px;min-width:0}
+/* columns, not a grid: panels of different height stack without holes between them */
+.stats{margin-top:24px;columns:3;column-gap:24px}
+.stats .panel{break-inside:avoid;margin-bottom:24px}
 .stats .panel h2{margin-bottom:14px}
 .bars{list-style:none;margin:0;padding:0;display:grid;gap:9px}
 .bars li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"l x v" "b b b";column-gap:10px;row-gap:5px;align-items:baseline}
@@ -471,7 +477,7 @@ ul.plain{margin:0;padding:0 0 0 18px;color:var(--ink-2);font-size:14px}
 ul.plain li{margin:4px 0}
 ul.plain li span{font-family:var(--mono);font-size:12.5px;color:var(--ink);margin-right:4px}
 
-.foot{padding-top:28px;padding-bottom:40px;color:var(--ink-3);font-size:13px}
+.foot{padding-top:4px;padding-bottom:40px;color:var(--ink-3);font-size:13px}
 .tip{position:fixed;z-index:10;pointer-events:none;background:#121e27;border:1px solid var(--axis);border-radius:4px;
   padding:8px 10px;font:400 12px/1.45 var(--mono);color:var(--ink-2);max-width:280px;box-shadow:0 6px 20px rgba(0,0,0,.45)}
 .tip b{display:block;font-size:15px;font-weight:600;color:var(--ink)}
@@ -483,7 +489,7 @@ ul.plain li span{font-family:var(--mono);font-size:12.5px;color:var(--ink);margi
   .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
   .kpi:nth-child(4){border-left:0;padding-left:0}
   .kpi:nth-child(n+4){border-top:1px solid var(--line)}
-  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stats{columns:2}
 }
 @media (max-width:720px){
   .wrap{padding-left:16px;padding-right:16px}
@@ -501,7 +507,8 @@ ul.plain li span{font-family:var(--mono);font-size:12.5px;color:var(--ink);margi
   .kpi:nth-child(4){padding-left:14px;border-left:1px solid var(--line)}
   .kpi dd{font-size:20px}
   .panel{padding:16px 14px}
-  .stats{grid-template-columns:minmax(0,1fr)}
+  .stats{columns:1}
+  .demo{font-size:12px;padding:1px 6px}
   .chart-timeline{height:240px}
   .grid th,.grid td{padding-right:10px}
 }
@@ -733,8 +740,14 @@ function tabs(){
     var copy = root.querySelector('[data-copy]');
     if (copy) copy.addEventListener('click', function(){
       var pane = root.querySelector('[role=tabpanel]:not([hidden])');
-      var done = function(){ copy.textContent = copy.dataset.done; setTimeout(function(){ copy.textContent = copy.dataset.label; }, 1600); };
-      if (navigator.clipboard) navigator.clipboard.writeText(pane.textContent).then(done, function(){});
+      var flash = function(text){ copy.textContent = text; setTimeout(function(){ copy.textContent = copy.dataset.label; }, 1600); };
+      var manual = function(){   // no clipboard access (old browser, blocked permission): select the text instead
+        var range = document.createRange(); range.selectNodeContents(pane);
+        var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+        flash(copy.dataset.manual);
+      };
+      if (navigator.clipboard) navigator.clipboard.writeText(pane.textContent).then(function(){ flash(copy.dataset.done); }, manual);
+      else manual();
     });
   });
 }

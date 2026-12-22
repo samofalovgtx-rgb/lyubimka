@@ -81,6 +81,7 @@ class Monitor:
         self.status_page = status_page
         self.clock = clock
         self.tz = cfg.tz()
+        self.page_written = False
 
     # --- one check ----------------------------------------------------------
 
@@ -139,15 +140,22 @@ class Monitor:
         # force_close: every check opens a fresh connection, like a real visitor would
         return aiohttp.ClientSession(connector=aiohttp.TCPConnector(force_close=True))
 
-    def write_page(self) -> None:
-        if self.status_page:
+    def write_page(self) -> bool:
+        """Rebuild the status page. A failed write is reported and must not stop the checks."""
+        if not self.status_page:
+            return False
+        try:
             write_status_page(self.cfg, self.storage, self.status_page, self.clock())
+        except OSError as exc:  # e.g. the file is held open by another program on Windows
+            self.console.line(tr(self.cfg.lang, "con_page_failed", detail=exc))
+            return False
+        return True
 
     async def run_once(self) -> list[CheckResult]:
         """Check every service once, concurrently (for cron / Task Scheduler)."""
         async with self._session() as session:
             results = await asyncio.gather(*(self.check_one(session, s) for s in self.cfg.services))
-        self.write_page()
+        self.page_written = self.write_page()
         return list(results)
 
     async def run_forever(self, page_every: float = 60.0) -> None:
@@ -157,7 +165,10 @@ class Monitor:
             async def loop(service: Service) -> None:
                 while True:
                     started = asyncio.get_running_loop().time()
-                    await self.check_one(session, service)
+                    try:
+                        await self.check_one(session, service)
+                    except Exception as exc:  # one odd failure must not stop the checks of every service
+                        self.console.line(f"{service.name}: {exc.__class__.__name__}: {exc}")
                     elapsed = asyncio.get_running_loop().time() - started
                     await asyncio.sleep(max(0.0, service.interval - elapsed))
 

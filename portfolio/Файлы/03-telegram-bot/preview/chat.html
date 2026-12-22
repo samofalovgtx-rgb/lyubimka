@@ -30,7 +30,7 @@
     -webkit-font-smoothing: antialiased;
   }
   .phone {
-    width: 390px; height: 844px; max-height: 100vh; margin: 0 auto;
+    width: 100%; max-width: 390px; height: 844px; max-height: 100vh; margin: 0 auto;
     display: flex; flex-direction: column; overflow: hidden;
     background: var(--chat-bg);
   }
@@ -50,6 +50,10 @@
   .title b { display: block; font-size: 16px; font-weight: 600; }
   .title small { font-size: 13px; color: var(--muted); }
   header .more { width: 22px; height: 22px; fill: var(--muted); }
+  .demo {
+    flex: none; padding: 3px 8px; border-radius: 7px; border: 1px solid rgba(242,167,102,.45);
+    color: var(--accent-text); font-size: 11px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase;
+  }
   .chat {
     flex: 1; overflow-y: auto; padding: 2px 8px 8px;
     background-color: var(--chat-bg);
@@ -58,6 +62,7 @@
     scrollbar-width: none;
   }
   .chat::-webkit-scrollbar { display: none; }
+  .chat:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; }
   .day { text-align: center; margin: 6px 0 4px; }
   .day span {
     display: inline-block; padding: 3px 10px; border-radius: 11px;
@@ -107,6 +112,12 @@
     display: flex; align-items: center; padding: 0 14px; font-size: 15px;
   }
   footer .mic { width: 24px; height: 24px; stroke: var(--muted); stroke-width: 2; fill: none; stroke-linecap: round; }
+  @media (max-width: 380px) {
+    /* вузький екран: ширші повідомлення, щоб чотири кнопки з часом вміщалися в ряд */
+    .msg { max-width: 94%; }
+    .msg.wide { width: 94%; }
+    .kb-btn { padding: 0 4px; }
+  }
 </style>
 </head>
 <body>
@@ -115,14 +126,17 @@
     <svg class="back" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
     <div class="avatar">ГК</div>
     <div class="title"><b>Гострий кут · запис</b><small>бот</small></div>
+    <span class="demo" title="Демо-проєкт: барбершоп вигаданий">демо</span>
     <svg class="more" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
   </header>
-  <main class="chat" id="chat">
+  <main class="chat" id="chat" tabindex="0" aria-label="Розмова з ботом (демо)">
 <div class="day"><span>21 грудня</span></div>
 <div class="row out"><div class="bubble user">/start<span class="meta">11:20<svg class="ticks" viewBox="0 0 18 11" aria-hidden="true"><path d="M1 6l3.2 3.2L10.5 2.5" /><path d="M7.2 9.2l.8.8L16.5 1.5" /></svg></span></div></div>
 <div class="row in"><div class="msg wide"><div class="bubble bot">Вітаємо в барбершопі <b>«Гострий кут»</b>!
 
-Тут можна записатися на стрижку, переглянути або скасувати свої записи.<span class="meta">11:20</span></div><div class="kb"><div class="kb-row"><div class="kb-btn"><span>Записатися</span></div></div><div class="kb-row"><div class="kb-btn"><span>Мої записи</span></div><div class="kb-btn"><span>Ціни й адреса</span></div></div></div></div></div>
+Тут можна записатися на стрижку, переглянути або скасувати свої записи.
+
+<i>Це демо-бот для портфоліо: барбершоп вигаданий, записи не справжні.</i><span class="meta">11:20</span></div><div class="kb"><div class="kb-row"><div class="kb-btn"><span>Записатися</span></div></div><div class="kb-row"><div class="kb-btn"><span>Мої записи</span></div><div class="kb-btn"><span>Ціни й адреса</span></div></div></div></div></div>
 <div class="row in"><div class="msg wide"><div class="bubble bot"><b>Крок 1 з 4. Послуга</b>
 
 Оберіть послугу:<span class="meta">11:20</span></div><div class="kb"><div class="kb-row"><div class="kb-btn"><span>Чоловіча стрижка · 450 грн · 45 хв</span></div></div><div class="kb-row"><div class="kb-btn"><span>✅ Стрижка + борода · 650 грн · 75 хв</span></div></div><div class="kb-row"><div class="kb-btn"><span>Оформлення бороди · 300 грн · 30 хв</span></div></div><div class="kb-row"><div class="kb-btn"><span>Дитяча стрижка · 350 грн · 30 хв</span></div></div></div></div></div>

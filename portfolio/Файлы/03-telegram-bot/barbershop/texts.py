@@ -57,6 +57,26 @@ def fmt_day_short(day: date) -> str:
     return f"{WEEKDAYS_SHORT[day.weekday()]} {day:%d.%m}"
 
 
+def _plural(n: int, one: str, few: str, many: str) -> str:
+    """«1 годину», «2 години», «5 годин»."""
+    if n % 10 == 1 and n % 100 != 11:
+        return f"{n} {one}"
+    if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14):
+        return f"{n} {few}"
+    return f"{n} {many}"
+
+
+def time_before(total_min: int) -> str:
+    """За скільки до візиту приходить нагадування: «2 години», «1 годину 30 хвилин»."""
+    hours, mins = divmod(total_min, 60)
+    parts = []
+    if hours:
+        parts.append(_plural(hours, "годину", "години", "годин"))
+    if mins or not hours:
+        parts.append(_plural(mins, "хвилину", "хвилини", "хвилин"))
+    return " ".join(parts)
+
+
 def service_line(service: catalog.Service) -> str:
     return f"{service.title} · {service.price} грн · {service.duration} хв"
 
@@ -86,6 +106,8 @@ GREETING = (
     f"Вітаємо в барбершопі <b>«{catalog.SHOP_NAME}»</b>!\n\n"
     "Тут можна записатися на стрижку, переглянути або скасувати свої записи."
 )
+if catalog.DEMO_NOTE:
+    GREETING += f"\n\n<i>{catalog.DEMO_NOTE}</i>"
 
 MENU = "Головне меню. Оберіть, що потрібно:"
 
@@ -174,19 +196,30 @@ def confirm(data: dict, start: datetime) -> str:
 
 
 def booked(b: Booking) -> str:
+    # Нагадування обіцяємо, лише якщо воно справді прийде (див. booking.needs_reminder):
+    # про запис, зроблений менш ніж за 2 години до візиту, бот не нагадує.
+    remind_at = b.start - timedelta(minutes=catalog.REMIND_BEFORE_MINUTES)
+    promise = (
+        f"Нагадаю про візит за {time_before(catalog.REMIND_BEFORE_MINUTES)}. "
+        if b.created_at < remind_at
+        else ""
+    )
     return (
         f"{CHOSEN_MARK}<b>Готово, ви записані!</b>\n\n"
         f"Послуга: {b.service.title}\n"
         f"Майстер: {b.master.name}\n"
         f"Коли: {fmt_day_long(b.start.date())}, {fmt_time(b.start)}\n"
         f"Адреса: {catalog.SHOP_ADDRESS}\n\n"
-        f"Нагадаю про візит за {catalog.REMIND_BEFORE_MINUTES // 60} години. "
-        f"Скасувати можна в «{BTN_MY}»."
+        f"{promise}Скасувати можна в «{BTN_MY}»."
     )
 
 
 FLOW_CANCELLED = "Запис не створено. Повернутися до меню можна кнопкою нижче."
 SLOT_TAKEN = "На жаль, цей час щойно зайняли. Оберіть, будь ласка, інший."
+SLOT_TOO_LATE = (
+    f"До цього часу лишилося менше {minutes(catalog.MIN_LEAD_MINUTES)}, записатися вже не можна. "
+    "Оберіть, будь ласка, інший."
+)
 STEP_DONE = "Цей крок уже пройдено. Продовжуйте в останньому повідомленні."
 STALE_BUTTON = "Ця кнопка вже не активна. Почніть запис знову через «Записатися»."
 SUNDAY_CLOSED = "У неділю барбершоп не працює. Оберіть інший день."
@@ -226,10 +259,13 @@ CANCEL_NOT_FOUND = "Цей запис уже скасовано або він м
 # --- нагадування --------------------------------------------------------------------
 
 
-def reminder(b: Booking) -> str:
+def reminder(b: Booking, today: date) -> str:
+    # «Сьогодні» правильне для нагадування за 2 години; якщо в catalog.py
+    # поставити, наприклад, добу, бот назве день.
+    day = "Сьогодні" if b.start.date() == today else fmt_day_long(b.start.date()).capitalize()
     return (
         "⏰ <b>Нагадування</b>\n\n"
-        f"Сьогодні о {fmt_time(b.start)} у вас запис:\n"
+        f"{day} о {fmt_time(b.start)} у вас запис:\n"
         f"{b.service.title}, майстер {b.master.name}.\n"
         f"Адреса: {catalog.SHOP_ADDRESS}\n\n"
         "Не встигаєте? Скасуйте запис, щоб час звільнився для інших."

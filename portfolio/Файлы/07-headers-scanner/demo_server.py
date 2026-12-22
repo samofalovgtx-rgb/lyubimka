@@ -2,8 +2,11 @@
 """Two local demo sites with "bad" and "good" security headers, so the scanner can be shown
 without touching anyone else's server. Everything listens on 127.0.0.1 only.
 
-  bad   http://localhost:8080/   an outdated PHP-style setup: no HSTS, weak CSP, leaky headers
-  good  http://localhost:8081/   301 to https://localhost:8443/ with a strict header set
+  bad   http://127.0.0.1:8080/   an outdated PHP-style setup: no HSTS, weak CSP, leaky headers
+  good  http://127.0.0.1:8081/   301 to https://127.0.0.1:8443/ with a strict header set
+
+The addresses use 127.0.0.1 and not "localhost": on Windows that name resolves to ::1 first, where
+nothing listens, and every request waits a second or two before it falls back to IPv4.
 
 The HTTPS server uses a throwaway CA and certificate generated at start (needs the
 `cryptography` package). Pass the printed ca.pem to scan.py with --cacert.
@@ -21,6 +24,7 @@ import ssl
 import sys
 import tempfile
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HOST = "127.0.0.1"
@@ -131,39 +135,58 @@ def make_certs(folder: str) -> tuple[str, str, str]:
     return paths
 
 
+class Server(ThreadingHTTPServer):
+    # on Windows SO_REUSEADDR would let a second copy of the demo share a busy port without any error
+    allow_reuse_address = os.name != "nt"
+    daemon_threads = True
+
+
 class DemoServers:
     """Start the demo sites in background threads. Port 0 picks free ports (used by the tests)."""
 
     def __init__(self, bad_port: int = 8080, good_http_port: int = 8081, good_https_port: int = 8443,
                  cert_dir: str | None = None, quiet: bool = True):
         self.cert_dir = cert_dir or os.path.join(tempfile.gettempdir(), "hdrscan-demo")
+        self.servers: list[Server] = []
+        try:
+            self.bad = self._listen(bad_port, make_handler("погана конфігурація", BAD_HEADERS))
+            self.good_tls = self._listen(good_https_port, make_handler("хороша конфігурація", GOOD_HEADERS))
+            https_port = self.good_tls.server_address[1]
+            self.good = self._listen(good_http_port,
+                                     make_handler("redirect", [], redirect_to=f"https://{HOST}:{https_port}"))
+        except OSError:
+            for s in self.servers:             # a later port was busy: free the ones already taken
+                s.server_close()
+            raise
+        # only now, with all ports taken: a second copy started by mistake must not replace the CA of the first
         self.ca, cert, key = make_certs(self.cert_dir)
-        self.bad = ThreadingHTTPServer((HOST, bad_port), make_handler("погана конфігурація", BAD_HEADERS))
-        self.good_tls = ThreadingHTTPServer((HOST, good_https_port), make_handler("хороша конфігурація", GOOD_HEADERS))
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         ctx.minimum_version = ssl.TLSVersion.TLSv1_2
         ctx.load_cert_chain(cert, key)
         self.good_tls.socket = ctx.wrap_socket(self.good_tls.socket, server_side=True)
-        https_port = self.good_tls.server_address[1]
-        self.good = ThreadingHTTPServer((HOST, good_http_port),
-                                        make_handler("redirect", [], redirect_to=f"https://localhost:{https_port}"))
-        self.servers = [self.bad, self.good_tls, self.good]
         for s in self.servers:
             s.quiet = quiet  # type: ignore[attr-defined]
-            s.daemon_threads = True
         self.threads: list[threading.Thread] = []
+
+    def _listen(self, port: int, handler) -> Server:
+        try:
+            server = Server((HOST, port), handler)
+        except OSError as exc:
+            raise OSError(f"port {port} on {HOST} is not available ({exc})") from exc
+        self.servers.append(server)
+        return server
 
     @property
     def bad_url(self) -> str:
-        return f"http://localhost:{self.bad.server_address[1]}/"
+        return f"http://{HOST}:{self.bad.server_address[1]}/"
 
     @property
     def good_url(self) -> str:
-        return f"http://localhost:{self.good.server_address[1]}/"
+        return f"http://{HOST}:{self.good.server_address[1]}/"
 
     @property
     def good_https_url(self) -> str:
-        return f"https://localhost:{self.good_tls.server_address[1]}/"
+        return f"https://{HOST}:{self.good_tls.server_address[1]}/"
 
     def start(self) -> "DemoServers":
         for s in self.servers:
@@ -194,11 +217,17 @@ def main() -> int:
     ap.add_argument("--lang", default="uk", choices=["uk", "en"])
     ap.add_argument("--verbose", action="store_true", help="log every request")
     args = ap.parse_args()
-    demo = DemoServers(args.bad_port, args.good_port, args.tls_port, quiet=not args.verbose).start()
+    try:
+        demo = DemoServers(args.bad_port, args.good_port, args.tls_port, quiet=not args.verbose).start()
+    except OSError as exc:
+        print(f"demo_server: {exc}.\nStop the program that uses the port or pick other ports with "
+              "--bad-port, --good-port and --tls-port.", file=sys.stderr)
+        return 1
     if args.scan:
         import scan
         try:
-            return scan.main([demo.bad_url, demo.good_url, "--cacert", demo.ca, "--out", args.out, "--lang", args.lang])
+            return scan.main([demo.bad_url, demo.good_url, "--cacert", demo.ca, "--demo",
+                              "--out", args.out, "--lang", args.lang])
         finally:
             demo.stop()
     print("Demo sites (127.0.0.1 only):")
@@ -206,10 +235,11 @@ def main() -> int:
     print(f"  good  {demo.good_url}  ->  {demo.good_https_url}")
     print(f"  CA    {demo.ca}")
     print("\nIn another terminal:")
-    print(f'  python scan.py {demo.bad_url} {demo.good_url} --cacert "{demo.ca}"')
+    print(f'  python scan.py {demo.bad_url} {demo.good_url} --cacert "{demo.ca}" --demo')
     print("\nCtrl+C to stop.")
     try:
-        threading.Event().wait()
+        while True:                # not Event().wait(): on Windows that cannot be interrupted with Ctrl+C
+            time.sleep(0.5)
     except KeyboardInterrupt:
         pass
     finally:

@@ -19,6 +19,7 @@ import gzip
 import math
 import os
 import random
+import sys
 from datetime import datetime, timedelta, timezone
 
 TZ = timezone(timedelta(hours=2))
@@ -403,16 +404,24 @@ class Generator:
         return written
 
 
+def day(text: str) -> datetime:
+    try:
+        return datetime.strptime(text, "%Y-%m-%d").replace(tzinfo=TZ)
+    except ValueError:
+        raise argparse.ArgumentTypeError("expected a date like 2026-12-14")
+
+
 def main() -> None:
+    if hasattr(sys.stdout, "reconfigure"):  # a folder name the console code page cannot show must not stop the run
+        sys.stdout.reconfigure(errors="replace")
     ap = argparse.ArgumentParser(description="Generate sample nginx access logs and auth.log with planted incidents.")
     ap.add_argument("--out", default="sample_logs", help="output folder (default: sample_logs)")
     ap.add_argument("--seed", type=int, default=42, help="random seed; the same seed gives the same logs")
     ap.add_argument("--days", type=int, default=4, help="number of days (default: 4, minimum 4)")
-    ap.add_argument("--start", default="2026-12-14", help="first day, YYYY-MM-DD")
+    ap.add_argument("--start", type=day, default="2026-12-14", help="first day, YYYY-MM-DD")
     args = ap.parse_args()
     days = max(4, args.days)
-    start = datetime.strptime(args.start, "%Y-%m-%d").replace(tzinfo=TZ)
-    g = Generator(args.seed, start, days)
+    g = Generator(args.seed, args.start, days)
     g.build()
     total = 0
     for path, n in g.write(args.out):

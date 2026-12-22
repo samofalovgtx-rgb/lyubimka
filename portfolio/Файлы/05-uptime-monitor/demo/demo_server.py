@@ -16,6 +16,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import socket
+import socketserver
 import ssl
 import sys
 import threading
@@ -26,6 +29,10 @@ from urllib.parse import parse_qs, urlsplit
 
 HERE = Path(__file__).resolve().parent
 CERT_DIR = HERE / ".certs"
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent))
+
+from uptime import utf8_output  # noqa: E402
 
 MODES = {
     "up": "працює",
@@ -64,7 +71,8 @@ def page(title: str, body: str) -> bytes:
     return (
         "<!doctype html><html lang='uk'><meta charset='utf-8'>"
         f"<title>{title}</title><body style='font-family:system-ui;background:#16110d;color:#f1e7da;padding:40px'>"
-        f"{body}</body></html>"
+        f"{body}<p style='color:#c9a98a;font-size:14px'>Демо: магазин вигаданий, сторінка потрібна лише для перевірок монітора.</p>"
+        "</body></html>"
     ).encode("utf-8")
 
 
@@ -119,9 +127,12 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        if self.command != "HEAD":
-            self.wfile.write(body)
+        try:
+            self.end_headers()
+            if self.command != "HEAD":
+                self.wfile.write(body)
+        except OSError:
+            pass  # the monitor gave up waiting (slow and timeout modes) and closed the connection
 
     def do_HEAD(self) -> None:
         self.do_GET()
@@ -177,43 +188,81 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def ensure_certs() -> tuple[Path, Path] | None:
-    cert, key = CERT_DIR / "localhost.pem", CERT_DIR / "localhost-key.pem"
-    if not cert.exists() or not key.exists():
-        try:
-            sys.path.insert(0, str(HERE))
-            from make_cert import write_certs
+    """Certificate files for the HTTPS endpoint: made on the first start, renewed once they get old.
 
+    The demo certificate is valid for 9 days on purpose. Left alone it would
+    really expire, and the API check would fail with a TLS error instead of a
+    warning. So it is made again as soon as it has less than 9 days left.
+    """
+    cert, key = CERT_DIR / "localhost.pem", CERT_DIR / "localhost-key.pem"
+    ready = cert.exists() and key.exists()
+    try:
+        from make_cert import DEMO_DAYS, days_until_expiry, write_certs
+
+        if not ready or days_until_expiry(cert) < DEMO_DAYS:
             write_certs(CERT_DIR)
-            print(f"[demo] створено тестовий сертифікат у {CERT_DIR}")
-        except ImportError:
-            return None
+            print(f"[demo] створено тестовий сертифікат у {CERT_DIR}", flush=True)
+    except ImportError:  # no "cryptography": keep what is there
+        return (cert, key) if ready else None
     return cert, key
 
 
 class Server(ThreadingHTTPServer):
     daemon_threads = True
-    allow_reuse_address = True
+    # On Windows this option would let a second copy of the demo take a port that is already in use.
+    allow_reuse_address = os.name != "nt"
+
+    def server_bind(self) -> None:
+        socketserver.TCPServer.server_bind(self)  # without HTTPServer's reverse DNS lookup of its own name
+        self.server_name, self.server_port = "localhost", self.server_address[1]
 
 
-def serve(host: str = "localhost", port: int = 8765, tls_port: int = 8766, verbose: bool = False) -> list[Server]:
+class Server6(Server):
+    address_family = socket.AF_INET6
+
+
+def listen(port: int, tls: ssl.SSLContext | None = None) -> list[Server]:
+    """Listen on both loopback addresses, 127.0.0.1 and ::1.
+
+    "localhost" means both. Windows tries ::1 first and, when nothing listens
+    there, waits a second or two before it falls back to 127.0.0.1, so every
+    check of the demo would look slow.
+    """
+    servers = [Server(("127.0.0.1", port), Handler)]
+    try:
+        servers.append(Server6(("::1", port), Handler))
+    except OSError:
+        pass  # IPv6 is switched off on this computer
+    if tls:
+        for srv in servers:
+            srv.socket = tls.wrap_socket(srv.socket, server_side=True)
+    return servers
+
+
+def serve(port: int = 8765, tls_port: int = 8766, verbose: bool = False) -> list[Server]:
     """Start the servers in background threads and return them (used by run_demo.py too)."""
     Handler.quiet = not verbose
-    servers = [Server((host, port), Handler)]
-    certs = ensure_certs()
-    if certs:
-        tls = Server((host, tls_port), Handler)
-        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-        ctx.load_cert_chain(*certs)
-        tls.socket = ctx.wrap_socket(tls.socket, server_side=True)
-        servers.append(tls)
-    else:
-        print("[demo] HTTPS вимкнено: встановіть cryptography (pip install -r requirements-dev.txt)")
+    try:
+        servers = listen(port)
+        certs = ensure_certs()
+        if certs:
+            ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            ctx.load_cert_chain(*certs)
+            servers += listen(tls_port, ctx)
+        else:
+            print("[demo] HTTPS вимкнено: встановіть cryptography (pip install -r requirements-dev.txt)")
+    except OSError as exc:
+        raise SystemExit(
+            f"[demo] не вдалося зайняти порт {port} або {tls_port}: {exc}\n"
+            "[demo] можливо, демо вже запущене в іншому вікні: зупиніть його (Ctrl+C) і повторіть."
+        )
     for srv in servers:
         threading.Thread(target=srv.serve_forever, daemon=True).start()
     return servers
 
 
 def main() -> None:
+    utf8_output()
     p = argparse.ArgumentParser(description="Demo services for the uptime monitor")
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--tls-port", type=int, default=8766)
