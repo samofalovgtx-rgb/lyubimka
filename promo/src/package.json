@@ -1,0 +1,6 @@
+{
+  "name": "portfolio-promo",
+  "private": true,
+  "description": "Промо-ролик портфолио: 3D-сцены на three.js, музыка на numpy",
+  "dependencies": { "three": "0.188.0" }
+}
